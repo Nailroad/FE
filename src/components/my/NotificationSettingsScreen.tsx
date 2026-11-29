@@ -8,6 +8,7 @@ import MyBackBar from "./MyBackBar";
 
 const STORAGE_KEY = "nailroad:push-preference";
 const SAVE_TOAST_DURATION_MS = 2000;
+const BLOCKED_PERMISSION_MESSAGE = "브라우저의 사이트 설정에서 알림을 허용해 주세요.";
 type PermissionStatus = NotificationPermission | "unsupported";
 
 function readPermission(): PermissionStatus {
@@ -41,10 +42,13 @@ export default function NotificationSettingsScreen() {
     (): PermissionStatus => "default",
   );
   const [draft, setDraft] = useState<boolean | null>(null);
+  const [permissionNotice, setPermissionNotice] = useState("");
+  const [requestingPermission, setRequestingPermission] = useState(false);
   const [toast, setToast] = useState<{ message: string; id: number } | null>(null);
+  const permissionRequest = useRef<symbol | null>(null);
   const timeout = useRef<number | undefined>(undefined);
-  const enabled = draft ?? savedPreference;
   const isAllowed = permission === "granted";
+  const enabled = isAllowed && (draft ?? savedPreference);
   const permissionLabel = isAllowed
     ? "허용됨"
     : permission === "unsupported"
@@ -55,10 +59,62 @@ export default function NotificationSettingsScreen() {
     return () => {
       // Next.js가 화면을 숨겨 보관할 때도 저장 전 변경값을 버립니다.
       window.clearTimeout(timeout.current);
+      permissionRequest.current = null;
+      setRequestingPermission(false);
+      setPermissionNotice("");
       setDraft(null);
       setToast(null);
     };
   }, []);
+
+  async function togglePush() {
+    if (permissionRequest.current) return;
+    setPermissionNotice("");
+
+    if (enabled) {
+      setDraft(false);
+      return;
+    }
+
+    const currentPermission = readPermission();
+    if (currentPermission === "granted") {
+      setDraft(true);
+      return;
+    }
+    if (currentPermission === "denied") {
+      setPermissionNotice(BLOCKED_PERMISSION_MESSAGE);
+      return;
+    }
+    if (currentPermission === "unsupported" || typeof Notification.requestPermission !== "function") {
+      setPermissionNotice("이 브라우저에서는 알림 권한을 요청할 수 없어요.");
+      return;
+    }
+
+    const request = Symbol();
+    permissionRequest.current = request;
+    setRequestingPermission(true);
+    try {
+      const result = await Notification.requestPermission();
+      if (permissionRequest.current !== request) return;
+
+      if (result === "granted") {
+        setDraft(true);
+      } else {
+        setPermissionNotice(
+          result === "denied" ? BLOCKED_PERMISSION_MESSAGE : "브라우저에서 알림을 허용해 주세요.",
+        );
+      }
+    } catch {
+      if (permissionRequest.current === request) {
+        setPermissionNotice("알림 권한을 요청하지 못했어요. 브라우저의 사이트 설정을 확인해 주세요.");
+      }
+    } finally {
+      if (permissionRequest.current === request) {
+        permissionRequest.current = null;
+        setRequestingPermission(false);
+      }
+    }
+  }
 
   function save() {
     let message = "저장되었습니다.";
@@ -84,8 +140,9 @@ export default function NotificationSettingsScreen() {
             role="switch"
             aria-label="푸시 알림"
             aria-checked={enabled}
-            onClick={() => setDraft(!enabled)}
-            className={`relative h-6 w-10 cursor-pointer rounded-full transition-colors ${enabled ? "bg-[#ed5564]" : "bg-gray-500"}`}
+            disabled={requestingPermission}
+            onClick={togglePush}
+            className={`relative h-6 w-10 cursor-pointer rounded-full transition-colors disabled:cursor-wait ${enabled ? "bg-[#ed5564]" : "bg-gray-500"}`}
           >
             <span
               className={`bg-gray-0 absolute top-[3px] left-[3px] size-[18px] rounded-full transition-transform ${enabled ? "translate-x-4" : ""}`}
@@ -100,6 +157,9 @@ export default function NotificationSettingsScreen() {
             {permissionLabel}
           </span>
         </div>
+        {permissionNotice && !isAllowed && (
+          <p role="status" className="typo-caption1-medium text-gray-600">{permissionNotice}</p>
+        )}
       </div>
       <div className="px-medium mt-auto pt-8 pb-[max(34px,env(safe-area-inset-bottom))]">
         <div role="status" className="mb-2 flex justify-center">
@@ -113,7 +173,11 @@ export default function NotificationSettingsScreen() {
             </p>
           )}
         </div>
-        <Button className="h-[50px]! cursor-pointer bg-[#ed5564]!" onClick={save}>
+        <Button
+          className="h-[50px]! cursor-pointer enabled:bg-[#ed5564]!"
+          disabled={requestingPermission}
+          onClick={save}
+        >
           저장
         </Button>
       </div>
