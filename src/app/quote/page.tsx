@@ -1,11 +1,20 @@
-import QuoteStepPlaceholder from "@/components/quote/QuoteStepPlaceholder";
+"use client";
 
-/** TODO: designId 읽어서 디자인 표시, 연장/제거/참고사항 */
+import { useSearchParams } from "next/navigation";
+import { Suspense } from "react";
+
+import QuoteDesignScreen from "@/components/quote/design/QuoteDesignScreen";
+
+function QuoteDesignStep() {
+  const value = Number(useSearchParams().get("designId"));
+  const designId = Number.isInteger(value) && value > 0 ? value : undefined;
+  return <QuoteDesignScreen designId={designId} />;
+}
+
 export default function QuoteDesignPage() {
   return (
-    <QuoteStepPlaceholder
-      title={"선택한 디자인을\n확인해주세요"}
-      nextLinks={[{ href: "/quote/type", label: "다음" }]}
-    />
+    <Suspense>
+      <QuoteDesignStep />
+    </Suspense>
   );
 }

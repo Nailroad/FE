@@ -9,9 +9,28 @@ export type QuoteRequestType = "multi" | "direct";
  * 견적 요청 입력값 보관함 (단계를 넘어가도 유지)
  * TODO: 각 단계 화면을 만들면서 필요한 값 추가 / 수정
  */
+/** 견적 사진: 기존 디자인 사진 / 직접 올린 사진 */
+export type QuoteImage =
+  { type: "design"; designId: number } | { type: "upload"; file: File; previewUrl: string };
+
+/** 제거: 자샵 제거 / 타샵 제거 / 아니요 */
+export type QuoteRemoval = "own" | "other" | "none";
+/** 제거할 항목: 젤 제거 / 연장 제거 (여러 개 선택) */
+export type QuoteRemovalItem = "gel" | "extension";
+
 export type QuoteDraft = {
-  /** 1. 어떤 디자인의 견적인지 */
+  /** 1. 어떤 디자인의 견적인지 (디자인 상세에서 들어온 경우) */
   designId?: number;
+  /** 1. 사진 (직접 올리면 upload로 바뀜) */
+  image?: QuoteImage;
+  /** 1. 연장 필요 여부 + 개수 */
+  extension?: boolean;
+  extensionCount?: number;
+  /** 1. 제거 필요 여부 + 항목 */
+  removal?: QuoteRemoval;
+  removalItems?: QuoteRemovalItem[];
+  /** 1. 시술 참고사항 (선택) */
+  memo?: string;
   /** 2. 요청 방식 */
   requestType?: QuoteRequestType;
   /** 3A. 여러 샵: 선택 위치 + 반경 */
