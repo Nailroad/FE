@@ -1,0 +1,58 @@
+"use client";
+
+import { createContext, type ReactNode, useCallback, useContext, useMemo, useState } from "react";
+
+/** 요청 방식: 여러 샵에 요청 / 지정한 샵에 요청 */
+export type QuoteRequestType = "multi" | "direct";
+
+/**
+ * 견적 요청 입력값 보관함 (단계를 넘어가도 유지)
+ * TODO: 각 단계 화면을 만들면서 필요한 값 추가 / 수정
+ */
+export type QuoteDraft = {
+  /** 1. 어떤 디자인의 견적인지 */
+  designId?: number;
+  /** 2. 요청 방식 */
+  requestType?: QuoteRequestType;
+  /** 3A. 여러 샵: 선택 위치 + 반경 */
+  region?: { address: string; lat: number; lng: number };
+  radiusKm?: 5 | 10 | 15;
+  /** 3B. 지정 샵 */
+  shopId?: number;
+};
+
+type QuoteContextValue = {
+  draft: QuoteDraft;
+  /** 일부 값만 바꾸기 (예: update({ radiusKm: 10 })) */
+  update: (values: Partial<QuoteDraft>) => void;
+  /** 처음부터 다시 */
+  reset: () => void;
+};
+
+const QuoteContext = createContext<QuoteContextValue | null>(null);
+
+/**
+ * quote/layout.tsx에서 감싸서 사용
+ * - 레이아웃은 /quote 안 페이지끼리 이동해도 유지되므로 입력값도 유지됨
+ * - 새로고침하면 비워짐 (필요하면 나중에 sessionStorage 저장 추가)
+ */
+export function QuoteProvider({ children }: { children: ReactNode }) {
+  const [draft, setDraft] = useState<QuoteDraft>({});
+
+  const update = useCallback(
+    (values: Partial<QuoteDraft>) => setDraft((prev) => ({ ...prev, ...values })),
+    [],
+  );
+  const reset = useCallback(() => setDraft({}), []);
+
+  const value = useMemo(() => ({ draft, update, reset }), [draft, update, reset]);
+
+  return <QuoteContext.Provider value={value}>{children}</QuoteContext.Provider>;
+}
+
+/** 견적 요청 페이지 안에서 입력값 읽기 / 바꾸기 */
+export function useQuote() {
+  const context = useContext(QuoteContext);
+  if (!context) throw new Error("useQuote는 QuoteProvider 안에서만 사용할 수 있어요.");
+  return context;
+}

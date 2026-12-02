@@ -1,0 +1,59 @@
+"use client";
+
+import type { ReactNode } from "react";
+import { Map, useKakaoLoader } from "react-kakao-maps-sdk";
+
+/** 위도(lat) / 경도(lng) 좌표 */
+export type LatLng = { lat: number; lng: number };
+
+/** 기본 위치: 홍익대학교 홍문관 (대략 좌표) */
+export const DEFAULT_CENTER: LatLng = { lat: 37.5536, lng: 126.9262 };
+
+type KakaoMapProps = {
+  /** 지도 가운데 좌표 */
+  center?: LatLng;
+  /** 확대 정도. 숫자가 작을수록 가까이 (1 = 가장 확대, 14 = 가장 넓게) */
+  level?: number;
+  /** 지도 영역 크기 / 모양 (높이는 꼭 지정해야 지도가 보임) */
+  className?: string;
+  /** 지도 위에 올릴 것들 (핀, 원 등) */
+  children?: ReactNode;
+};
+
+/**
+ * 카카오 지도 공통 컴포넌트 (샵 / 견적 요청 페이지에서 사용)
+ * 1. useKakaoLoader: .env.local의 키로 카카오 지도 스크립트를 불러옴 (이 컴포넌트가 뜰 때만, 한 번만)
+ * 2. 불러오는 동안은 회색 자리, 실패하면 안내 문구
+ * 3. 다 불러오면 <Map>으로 지도를 그림
+ */
+export default function KakaoMap({
+  center = DEFAULT_CENTER,
+  level = 4,
+  className = "h-[320px] w-full",
+  children,
+}: KakaoMapProps) {
+  const [loading, error] = useKakaoLoader({
+    appkey: process.env.NEXT_PUBLIC_KAKAO_MAP_KEY ?? "",
+    libraries: ["clusterer"], // 핀이 많을 때 숫자로 묶어주는 기능 (나중에 사용)
+  });
+
+  if (error) {
+    return (
+      <div
+        className={`typo-body2-medium flex items-center justify-center bg-gray-100 text-gray-500 ${className}`}
+      >
+        지도를 불러오지 못했어요
+      </div>
+    );
+  }
+
+  if (loading) {
+    return <div className={`bg-gray-100 ${className}`} aria-busy="true" />;
+  }
+
+  return (
+    <Map center={center} level={level} className={className}>
+      {children}
+    </Map>
+  );
+}
