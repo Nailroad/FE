@@ -16,6 +16,8 @@ export type QuoteRemoval = "own" | "other" | "none";
 export type QuoteRemovalItem = "gel" | "extension";
 /** 여러 샵: 선택 반경 (km) */
 export type QuoteRadiusKm = 1 | 3 | 5;
+/** 날짜별 희망 시간: 시간 무관 / 시간 지정(0~23시, 1시간 단위) */
+export type QuoteSchedule = { date: string; time?: "any" | "custom"; hours?: number[] };
 
 export type QuoteDraft = {
   /** 1. 어떤 디자인의 견적인지 (디자인 상세에서 들어온 경우) */
@@ -37,6 +39,8 @@ export type QuoteDraft = {
   radiusKm?: QuoteRadiusKm;
   /** 3B. 지정 샵 */
   shopId?: number;
+  /** 4. 날짜 (최대 3개, YYYY-MM-DD) */
+  schedules?: QuoteSchedule[];
 };
 
 type QuoteContextValue = {
