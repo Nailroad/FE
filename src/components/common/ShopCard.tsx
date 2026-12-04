@@ -3,8 +3,8 @@
 import Image from "next/image";
 import type { HTMLAttributes, MouseEventHandler, ReactNode } from "react";
 
-import BookmarkIcon from "@/components/icons/BookmarkIcon";
-import StarIcon from "@/components/icons/StarIcon";
+import HeartIcon from "@/components/icons/HeartIcon";
+import StarFillIcon from "@/components/icons/StarFillIcon";
 
 type ShopCardProps = HTMLAttributes<HTMLElement> & {
   imageSrc: string;
@@ -14,8 +14,9 @@ type ShopCardProps = HTMLAttributes<HTMLElement> & {
   openLabel?: ReactNode;
   rating: ReactNode;
   reviewCount?: ReactNode;
-  bookmarked?: boolean;
-  onBookmarkClick?: MouseEventHandler<HTMLButtonElement>;
+  liked?: boolean;
+  onLikeClick?: MouseEventHandler<HTMLButtonElement>;
+  selected?: boolean;
 };
 
 export default function ShopCard({
@@ -26,14 +27,15 @@ export default function ShopCard({
   openLabel,
   rating,
   reviewCount,
-  bookmarked = false,
-  onBookmarkClick,
+  liked = false,
+  onLikeClick,
+  selected = false,
   className = "",
   ...props
 }: ShopCardProps) {
   return (
     <article
-      className={`gap-medium2 rounded-medium bg-gray-0 p-medium flex h-[114px] w-full items-start border border-gray-300 ${className}`}
+      className={`gap-medium2 rounded-medium p-medium flex h-[114px] w-full items-start border ${selected ? "border-[#ed5564] bg-[#fff3f5]" : "bg-gray-0 border-gray-300"} ${className}`}
       {...props}
     >
       <Image
@@ -51,7 +53,7 @@ export default function ShopCard({
         <div className="gap-medium flex items-center text-gray-900">
           {openLabel ? <span className="typo-body2-medium">{openLabel}</span> : null}
           <span className="gap-xsmall flex items-center">
-            <StarIcon size={16} className="text-primary-500" />
+            <StarFillIcon size={16} className="text-[#ed5564]" />
             <span className="typo-body2-medium">{rating}</span>
             {reviewCount ? (
               <span className="typo-body2-medium text-gray-600">({reviewCount})</span>
@@ -62,11 +64,12 @@ export default function ShopCard({
       <button
         type="button"
         className="shrink-0 text-gray-900"
-        aria-label={bookmarked ? "Remove bookmark" : "Add bookmark"}
-        aria-pressed={bookmarked}
-        onClick={onBookmarkClick}
+        aria-label={liked ? "Remove like" : "Add like"}
+        aria-pressed={liked}
+        onClick={onLikeClick}
       >
-        <BookmarkIcon size={24} active={bookmarked} />
+        {/* TODO: 찜 전 하트 → 흰 카드용 검은 선 하트 SVG 받으면 교체 */}
+        <HeartIcon size={24} active={liked} />
       </button>
     </article>
   );

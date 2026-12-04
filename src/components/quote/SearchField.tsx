@@ -1,5 +1,6 @@
 import type { FormEvent } from "react";
 
+import CloseIcon from "@/components/icons/CloseIcon";
 import NavArrowBackIcon from "@/components/icons/NavArrowBackIcon";
 import SearchIcon from "@/components/icons/SearchIcon";
 
@@ -11,6 +12,8 @@ type SearchFieldProps = {
   /** 넘기면 왼쪽에 뒤로가기 버튼 표시 */
   onBack?: () => void;
   placeholder?: string;
+  /** map: 지도 위 (반투명 흰색 + 그림자) / plain: 회색 배경, 입력 있으면 X로 지우기 */
+  variant?: "map" | "plain";
   className?: string;
 };
 
@@ -25,6 +28,7 @@ export default function SearchField({
   onSearch,
   onBack,
   placeholder,
+  variant = "map",
   className = "",
 }: SearchFieldProps) {
   // form으로 감싸서 키보드 엔터 / 모바일 "검색" 키도 onSearch로
@@ -33,11 +37,15 @@ export default function SearchField({
     onSearch?.(value);
   };
 
+  const showClear = variant === "plain" && value !== "";
+  const surface =
+    variant === "plain" ? "bg-gray-100" : "bg-white/89 shadow-[0_4px_12px_0_rgba(0,0,0,0.08)]";
+
   return (
     <form
       role="search"
       onSubmit={handleSubmit}
-      className={`rounded-medium px-medium gap-medium flex w-full items-center justify-between bg-white/89 py-3 shadow-[0_4px_12px_0_rgba(0,0,0,0.08)] ${className}`}
+      className={`rounded-medium px-medium gap-medium flex w-full items-center justify-between py-3 ${surface} ${className}`}
     >
       {onBack && (
         <button
@@ -58,9 +66,20 @@ export default function SearchField({
         aria-label={placeholder ?? "검색"}
         className="typo-body2-medium min-w-0 flex-1 bg-transparent text-gray-900 placeholder:text-gray-500 focus:outline-none [&::-webkit-search-cancel-button]:hidden"
       />
-      <button type="submit" aria-label="검색" className="shrink-0 cursor-pointer text-gray-600">
-        <SearchIcon />
-      </button>
+      {showClear ? (
+        <button
+          type="button"
+          aria-label="검색어 지우기"
+          onClick={() => onChange("")}
+          className="flex size-5 shrink-0 cursor-pointer items-center justify-center text-gray-600"
+        >
+          <CloseIcon />
+        </button>
+      ) : (
+        <button type="submit" aria-label="검색" className="shrink-0 cursor-pointer text-gray-600">
+          <SearchIcon />
+        </button>
+      )}
     </form>
   );
 }
