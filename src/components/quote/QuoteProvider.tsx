@@ -48,6 +48,9 @@ type QuoteContextValue = {
   update: (values: Partial<QuoteDraft>) => void;
   /** 처음부터 다시 */
   reset: () => void;
+  /** 요청을 보냈는지 (완료 화면 진입 조건). reset으로 안 지워짐 */
+  submitted: boolean;
+  markSubmitted: () => void;
 };
 
 const QuoteContext = createContext<QuoteContextValue | null>(null);
@@ -65,8 +68,13 @@ export function QuoteProvider({ children }: { children: ReactNode }) {
     [],
   );
   const reset = useCallback(() => setDraft({}), []);
+  const [submitted, setSubmitted] = useState(false);
+  const markSubmitted = useCallback(() => setSubmitted(true), []);
 
-  const value = useMemo(() => ({ draft, update, reset }), [draft, update, reset]);
+  const value = useMemo(
+    () => ({ draft, update, reset, submitted, markSubmitted }),
+    [draft, update, reset, submitted, markSubmitted],
+  );
 
   return <QuoteContext.Provider value={value}>{children}</QuoteContext.Provider>;
 }

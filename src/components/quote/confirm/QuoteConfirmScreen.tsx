@@ -21,7 +21,7 @@ const REMOVAL_LABELS = { own: "자샵 제거", other: "타샵 제거", none: "�
  */
 export default function QuoteConfirmScreen() {
   const router = useRouter();
-  const { draft } = useQuote();
+  const { draft, markSubmitted } = useQuote();
   const { image, extension, removal, memo, requestType, region, radiusKm, schedules = [] } = draft;
 
   const { data: detail } = useDesignDetail(image?.type === "design" ? image.designId : 0);
@@ -45,6 +45,7 @@ export default function QuoteConfirmScreen() {
   ].filter((row) => row.value);
 
   const handleSubmit = () => {
+    markSubmitted();
     router.push("/quote/complete");
   };
 
