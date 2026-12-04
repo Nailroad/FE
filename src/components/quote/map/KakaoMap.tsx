@@ -21,6 +21,8 @@ type KakaoMapProps = {
   onCreate?: (map: kakao.maps.Map) => void;
   /** 드래그 / 확대가 끝나고 지도가 멈췄을 때 */
   onIdle?: (map: kakao.maps.Map) => void;
+  onCenterChanged?: (map: kakao.maps.Map) => void;
+  onZoomChanged?: (map: kakao.maps.Map) => void;
 };
 
 /**
@@ -36,6 +38,8 @@ export default function KakaoMap({
   children,
   onCreate,
   onIdle,
+  onCenterChanged,
+  onZoomChanged,
 }: KakaoMapProps) {
   const [loading, error] = useKakaoLoader({
     appkey: process.env.NEXT_PUBLIC_KAKAO_MAP_KEY ?? "",
@@ -59,7 +63,15 @@ export default function KakaoMap({
   }
 
   return (
-    <Map center={center} level={level} className={className} onCreate={onCreate} onIdle={onIdle}>
+    <Map
+      center={center}
+      level={level}
+      className={className}
+      onCreate={onCreate}
+      onIdle={onIdle}
+      onCenterChanged={onCenterChanged}
+      onZoomChanged={onZoomChanged}
+    >
       {children}
     </Map>
   );
