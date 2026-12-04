@@ -45,7 +45,7 @@ export default function DesignDetailScreen({
   const router = useRouter();
 
   return (
-    <main className="bg-gray-0 min-h-dvh pb-[110px]">
+    <main className="bg-gray-0 min-h-dvh pt-[env(safe-area-inset-top)] pb-[calc(84px+max(34px,env(safe-area-inset-bottom)))]">
       <TopBar
         left={
           <button
@@ -57,28 +57,16 @@ export default function DesignDetailScreen({
             <NavArrowBackIcon />
           </button>
         }
-        right={
-          <button
-            type="button"
-            aria-label={bookmarked ? "찜 해제" : "찜하기"}
-            aria-pressed={bookmarked}
-            onClick={onBookmarkClick}
-            className="cursor-pointer"
-          >
-            {/* 상세 헤더에서는 두 상태에 같은 도형을 쓰고 채우기 색만 바꿉니다. */}
-            <HeartIcon active className={bookmarked ? undefined : "[&>path]:fill-gray-900/24"} />
-          </button>
-        }
       />
 
-      <div className="gap-xlarge flex flex-col">
+      <div className="gap-xlarge flex flex-col pt-2">
         <section className="px-medium gap-medium2 flex flex-col">
-          <div className="rounded-medium2 relative h-[246px] overflow-hidden bg-gray-200">
+          <div className="rounded-medium2 relative h-[280px] overflow-hidden bg-gray-200">
             <Image
               src={designImageUrl}
               alt="선택한 네일 디자인"
               fill
-              sizes="343px"
+              sizes="(max-width: 480px) calc(100vw - 32px), 448px"
               className="object-cover"
               priority
               // S3 서명 URL은 주소가 계속 바뀌어 Vercel 이미지 최적화 한도를 소모함 → S3에서 바로 받음
@@ -86,39 +74,39 @@ export default function DesignDetailScreen({
             />
           </div>
 
-          <article className="rounded-medium2 p-medium flex items-center justify-between bg-gray-100">
-            <div className="gap-medium flex items-center">
+          <article className="rounded-medium2 p-medium flex items-center justify-between gap-2 bg-gray-100">
+            <div className="gap-medium flex min-w-0 items-start">
               <Image
                 src={shop.profileImage}
                 alt=""
                 width={40}
                 height={40}
-                className="size-10 rounded-full object-cover"
+                className="size-10 shrink-0 rounded-full object-cover"
               />
               <div className="flex flex-col gap-0.5">
                 <strong className="typo-body2-semibold text-gray-900">{shop.name}</strong>
                 <span className="typo-caption1-medium text-gray-600">{shop.address}</span>
               </div>
             </div>
-            <NavArrowBackIcon className="rotate-180" />
+            <NavArrowBackIcon className="shrink-0 rotate-180" />
           </article>
         </section>
 
         <section className="gap-large flex flex-col">
           <h1 className="px-medium typo-heading1-semibold text-gray-900">디자인 정보</h1>
-          <div className="px-medium gap-medium2 flex flex-col">
+          <div className="px-medium gap-xlarge flex flex-col">
             <DetailRow title="카테고리" values={categories} />
             <DetailRow title="쉐입" values={shapes} />
-            <ColorRow colors={colors} />
+            <DetailRow title="컬러" values={colors} />
             <DetailRow title="해시태그" values={hashtags} />
           </div>
         </section>
       </div>
 
-      <div className="px-medium fixed inset-x-0 bottom-[max(34px,env(safe-area-inset-bottom))] z-40 mx-auto w-full max-w-[480px]">
+      <div className="bg-gray-0 fixed inset-x-0 bottom-0 z-40 mx-auto w-full max-w-[480px] pb-[max(34px,env(safe-area-inset-bottom))]">
         <div
           role="status"
-          className="pointer-events-none absolute bottom-full left-1/2 mb-3 -translate-x-1/2"
+          className="pointer-events-none absolute bottom-full left-1/2 mb-2 -translate-x-1/2"
         >
           {showBookmarkToast && (
             <p
@@ -129,49 +117,50 @@ export default function DesignDetailScreen({
             </p>
           )}
         </div>
-        {/* API 연동 전에는 요청을 보내지 않고, 화면 상태만 제공합니다. */}
-        <Button aria-label="견적 요청하기">견적 요청하기</Button>
+        <div className="px-medium flex items-center gap-2 border-t-[0.5px] border-gray-300 py-2">
+          <button
+            type="button"
+            aria-label={bookmarked ? "찜 해제" : "찜하기"}
+            aria-pressed={bookmarked}
+            onClick={onBookmarkClick}
+            className="flex w-[41px] shrink-0 cursor-pointer flex-col items-center justify-center"
+          >
+            <HeartIcon active className={bookmarked ? undefined : "[&>path]:fill-gray-900/24"} />
+            {/* 상세 API에 집계값이 추가되면 실제 찜 수로 표시합니다. */}
+            <span className="typo-caption1-medium text-gray-900" aria-hidden="true">—</span>
+          </button>
+          <Button className="h-[50px]! flex-1">견적 요청하기</Button>
+        </div>
       </div>
     </main>
   );
 }
 
-function DetailRow({ title, values }: { title: string; values: string[] }) {
+function DetailRow({ title, values }: { title: string; values: (string | DesignColor)[] }) {
   return (
-    <div className="gap-medium flex flex-col">
-      <h2 className="typo-body1-semibold text-gray-900">{title}</h2>
+    <div className="grid min-h-9 grid-cols-[56px_minmax(0,1fr)] items-start gap-5">
+      <h2 className="typo-body1-medium pt-1 text-gray-900">{title}</h2>
       <div className="gap-medium flex flex-wrap">
-        {values.map((value) => (
-          <span
-            key={value}
-            className="rounded-medium typo-body2-medium border border-gray-300 px-3 py-2 text-gray-900"
-          >
-            {value}
-          </span>
-        ))}
-      </div>
-    </div>
-  );
-}
+        {values.map((value, index) => {
+          const color = typeof value === "string" ? null : value;
+          const label = typeof value === "string" ? value : value.name;
 
-function ColorRow({ colors }: { colors: DesignColor[] }) {
-  return (
-    <div className="gap-medium flex flex-col">
-      <h2 className="typo-body1-semibold text-gray-900">컬러</h2>
-      <div className="gap-medium flex flex-wrap">
-        {colors.map((color) => (
-          <span
-            key={color.name}
-            className="rounded-medium gap-medium typo-body2-medium flex items-center border border-gray-300 px-3 py-2 text-gray-900"
-          >
-            <i
-              aria-hidden="true"
-              className="size-5 rounded-full border border-gray-300"
-              style={{ backgroundColor: color.hex }}
-            />
-            {color.name}
-          </span>
-        ))}
+          return (
+            <span
+              key={`${label}-${index}`}
+              className="rounded-medium typo-body2-medium flex max-w-full items-center gap-1 border border-gray-300 px-2 py-1.5 text-gray-900"
+            >
+              {color && (
+                <i
+                  aria-hidden="true"
+                  className="size-4 shrink-0 rounded-full"
+                  style={{ backgroundColor: color.hex }}
+                />
+              )}
+              <span className="min-w-0 wrap-anywhere">{label}</span>
+            </span>
+          );
+        })}
       </div>
     </div>
   );

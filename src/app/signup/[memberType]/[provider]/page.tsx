@@ -1,7 +1,6 @@
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 
 import { MEMBER_TYPES, SOCIAL_PROVIDERS } from "@/components/auth/options";
-import SignupDetailsScreen from "@/components/auth/SignupDetailsScreen";
 
 export function generateStaticParams() {
   return MEMBER_TYPES.flatMap(({ value: memberType }) =>
@@ -9,7 +8,7 @@ export function generateStaticParams() {
   );
 }
 
-export default async function SignupDetailsPage({
+export default async function LegacySignupDetailsPage({
   params,
 }: {
   params: Promise<{ memberType: string; provider: string }>;
@@ -23,5 +22,5 @@ export default async function SignupDetailsPage({
     notFound();
   }
 
-  return <SignupDetailsScreen previousHref={`/signup/${memberType}`} />;
+  redirect(`/signup/${memberType}`);
 }

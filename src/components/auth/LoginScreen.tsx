@@ -25,7 +25,7 @@ export default function LoginScreen() {
           가장 쉬운 방법
         </p>
       </div>
-      <SocialAuthOptions mode="login" />
+      <SocialAuthOptions />
     </main>
   );
 }
