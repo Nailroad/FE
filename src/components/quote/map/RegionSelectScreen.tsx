@@ -6,13 +6,14 @@ import { useCallback, useRef, useState } from "react";
 import Button from "@/components/common/Button";
 import BottomActionBar from "@/components/quote/BottomActionBar";
 import { getAddress } from "@/components/quote/map/getAddress";
-import KakaoMap, { DEFAULT_CENTER } from "@/components/quote/map/KakaoMap";
+import KakaoMap from "@/components/quote/map/KakaoMap";
 import MyLocationButton from "@/components/quote/map/MyLocationButton";
 import OptionButtons from "@/components/quote/OptionButtons";
 import { type QuoteRadiusKm, useQuote } from "@/components/quote/QuoteProvider";
 import QuoteTitle from "@/components/quote/QuoteTitle";
 import QuoteTopBar from "@/components/quote/QuoteTopBar";
 import SearchField from "@/components/quote/SearchField";
+import { MOCK_DEFAULT_CENTER } from "@/mocks/quote";
 
 const RADIUS_OPTIONS = [
   { value: "1", label: "1km" },
@@ -33,7 +34,7 @@ export default function RegionSelectScreen() {
 
   // 처음 위치: 전에 고른 위치가 있으면 거기, 없으면 기본 위치 (홍문관)
   const [initialCenter] = useState(() =>
-    draft.region ? { lat: draft.region.lat, lng: draft.region.lng } : DEFAULT_CENTER,
+    draft.region ? { lat: draft.region.lat, lng: draft.region.lng } : MOCK_DEFAULT_CENTER,
   );
   const [region, setRegion] = useState(draft.region);
   const [keyword, setKeyword] = useState("");

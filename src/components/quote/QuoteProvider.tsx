@@ -5,11 +5,8 @@ import { createContext, type ReactNode, useCallback, useContext, useMemo, useSta
 /** 요청 방식: 여러 샵에 요청 / 지정한 샵에 요청 */
 export type QuoteRequestType = "multi" | "direct";
 
-/**
- * 견적 요청 입력값 보관함 (단계를 넘어가도 유지)
- * TODO: 각 단계 화면을 만들면서 필요한 값 추가 / 수정
- */
-/** 견적 사진: 기존 디자인 사진 / 직접 올린 사진 */
+/* 견적 요청 입력값 보관함 (단계를 넘어가도 유지) */
+/* 견적 사진: 기존 디자인 사진 / 직접 올린 사진 */
 export type QuoteImage =
   { type: "design"; designId: number } | { type: "upload"; file: File; previewUrl: string };
 
@@ -44,7 +41,6 @@ export type QuoteDraft = {
 
 type QuoteContextValue = {
   draft: QuoteDraft;
-  /** 일부 값만 바꾸기 (예: update({ radiusKm: 3 })) */
   update: (values: Partial<QuoteDraft>) => void;
   /** 처음부터 다시 */
   reset: () => void;

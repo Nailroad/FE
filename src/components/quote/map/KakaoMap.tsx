@@ -3,11 +3,10 @@
 import type { ReactNode } from "react";
 import { Map, useKakaoLoader } from "react-kakao-maps-sdk";
 
+import { MOCK_DEFAULT_CENTER } from "@/mocks/quote";
+
 /** 위도(lat) / 경도(lng) 좌표 */
 export type LatLng = { lat: number; lng: number };
-
-/** 기본 위치: 홍익대학교 홍문관 (대략 좌표) */
-export const DEFAULT_CENTER: LatLng = { lat: 37.5536, lng: 126.9262 };
 
 type KakaoMapProps = {
   /** 지도 가운데 좌표 */
@@ -31,7 +30,7 @@ type KakaoMapProps = {
  * 3. 다 불러오면 <Map>으로 지도를 그림
  */
 export default function KakaoMap({
-  center = DEFAULT_CENTER,
+  center = MOCK_DEFAULT_CENTER,
   level = 4,
   className = "h-[320px] w-full",
   children,
