@@ -31,7 +31,7 @@ export default function MyScreen({ profile }: { profile: MyProfile }) {
           <Link href="/notifications" aria-label="알림">
             <BellIcon />
           </Link>
-          <Link href="/settings" aria-label="설정">
+          <Link href="/settings?from=my" aria-label="설정">
             <SettingIcon />
           </Link>
         </div>

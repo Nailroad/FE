@@ -12,7 +12,7 @@ export default function DesignHeader() {
           <BellIcon />
         </Link>
         {/* TODO: 설정 페이지 생기면 경로 확인 */}
-        <Link href="/settings" aria-label="설정">
+        <Link href="/settings?from=design" aria-label="설정">
           <SettingIcon />
         </Link>
       </div>

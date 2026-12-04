@@ -3,8 +3,10 @@
 import { useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
 
 import Button from "@/components/common/Button";
+import TopBar from "@/components/common/TopBar";
+import NavArrowBackIcon from "@/components/icons/NavArrowBackIcon";
 
-import MyBackBar from "./MyBackBar";
+import SettingsNavigationLink from "./SettingsNavigationLink";
 
 const STORAGE_KEY = "nailroad:push-preference";
 const SAVE_TOAST_DURATION_MS = 2000;
@@ -131,7 +133,19 @@ export default function NotificationSettingsScreen() {
 
   return (
     <main className="bg-gray-0 flex min-h-dvh flex-col pt-[env(safe-area-inset-top)]">
-      <MyBackBar title="알림 설정" href="/settings" />
+      <TopBar
+        title="알림 설정"
+        className="shrink-0"
+        left={
+          <SettingsNavigationLink
+            destination="/settings"
+            aria-label="이전 화면"
+            className="flex size-6 items-center justify-center"
+          >
+            <NavArrowBackIcon />
+          </SettingsNavigationLink>
+        }
+      />
       <div className="px-medium flex flex-col gap-3 pt-4">
         <div className="flex min-h-9 items-center justify-between">
           <span className="typo-body2-medium">푸시 알림</span>

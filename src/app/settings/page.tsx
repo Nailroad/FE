@@ -1,7 +1,5 @@
 "use client";
 
-import Link from "next/link";
-import { useRouter } from "next/navigation";
 import { useState } from "react";
 
 import Button from "@/components/common/Button";
@@ -9,6 +7,7 @@ import TopBar from "@/components/common/TopBar";
 import CloseIcon from "@/components/icons/CloseIcon";
 import NavArrowBackIcon from "@/components/icons/NavArrowBackIcon";
 import MyDialog from "@/components/my/MyDialog";
+import SettingsNavigationLink from "@/components/my/SettingsNavigationLink";
 
 const confirmations = {
   logout: {
@@ -29,18 +28,9 @@ const row =
   "typo-body2-medium flex min-h-12 w-full items-center justify-between rounded-small px-1.5 text-left hover:bg-gray-50";
 
 export default function SettingsPage() {
-  const router = useRouter();
   const [confirmation, setConfirmation] = useState<keyof typeof confirmations | null>(null);
   const [notice, setNotice] = useState("");
   const dialog = confirmation ? confirmations[confirmation] : null;
-
-  function handleBack() {
-    if (window.history.length > 1) {
-      router.back();
-    } else {
-      router.replace("/home");
-    }
-  }
 
   function openConfirmation(next: keyof typeof confirmations) {
     setNotice("");
@@ -52,21 +42,20 @@ export default function SettingsPage() {
       <TopBar
         title="설정"
         left={
-          <button
-            type="button"
+          <SettingsNavigationLink
+            destination="origin"
             aria-label="이전 화면"
             className="flex size-6 cursor-pointer items-center justify-center"
-            onClick={handleBack}
           >
             <NavArrowBackIcon />
-          </button>
+          </SettingsNavigationLink>
         }
       />
       <div className="px-medium mt-2">
-        <Link href="/settings/notifications" className={row}>
+        <SettingsNavigationLink destination="/settings/notifications" className={row}>
           알림 설정
           <NavArrowBackIcon className="rotate-180" />
-        </Link>
+        </SettingsNavigationLink>
         <button
           type="button"
           className={`${row} cursor-pointer`}
