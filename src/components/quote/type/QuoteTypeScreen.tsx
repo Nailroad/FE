@@ -3,9 +3,10 @@
 import { useRouter } from "next/navigation";
 
 import Button from "@/components/common/Button";
-import TopBar from "@/components/common/TopBar";
-import NavArrowBackIcon from "@/components/icons/NavArrowBackIcon";
+import BottomActionBar from "@/components/quote/BottomActionBar";
 import { type QuoteRequestType, useQuote } from "@/components/quote/QuoteProvider";
+import QuoteTitle from "@/components/quote/QuoteTitle";
+import QuoteTopBar from "@/components/quote/QuoteTopBar";
 import RadioCard from "@/components/quote/type/RadioCard";
 
 const REQUEST_TYPES = [
@@ -39,24 +40,11 @@ export default function QuoteTypeScreen() {
   const selected = REQUEST_TYPES.find(({ value }) => value === draft.requestType);
 
   return (
-    <main className="bg-gray-0 flex flex-1 flex-col pb-[calc(12px+52px+max(34px,env(safe-area-inset-bottom))+24px)]">
-      <TopBar
-        left={
-          <button
-            type="button"
-            aria-label="이전 페이지"
-            onClick={() => router.back()}
-            className="cursor-pointer text-gray-900"
-          >
-            <NavArrowBackIcon />
-          </button>
-        }
-      />
+    <main className="bg-gray-0 flex flex-1 flex-col">
+      <QuoteTopBar />
 
       <div className="flex flex-col gap-7">
-        <h1 className="px-medium typo-title1-semibold whitespace-pre-line text-black">
-          {"견적 요청 방식을\n선택해주세요"}
-        </h1>
+        <QuoteTitle>{"견적 요청 방식을\n선택해주세요"}</QuoteTitle>
 
         <div
           role="radiogroup"
@@ -75,11 +63,11 @@ export default function QuoteTypeScreen() {
         </div>
       </div>
 
-      <div className="px-medium bg-gray-0 fixed inset-x-0 bottom-0 z-40 mx-auto w-full max-w-[480px] pt-3 pb-[max(34px,env(safe-area-inset-bottom))]">
+      <BottomActionBar>
         <Button disabled={!selected} onClick={() => selected && router.push(selected.next)}>
           다음
         </Button>
-      </div>
+      </BottomActionBar>
     </main>
   );
 }

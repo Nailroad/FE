@@ -3,8 +3,7 @@
 import { useRouter } from "next/navigation";
 
 import Button from "@/components/common/Button";
-import TopBar from "@/components/common/TopBar";
-import NavArrowBackIcon from "@/components/icons/NavArrowBackIcon";
+import BottomActionBar from "@/components/quote/BottomActionBar";
 import CountStepper from "@/components/quote/design/CountStepper";
 import OptionButtons from "@/components/quote/design/OptionButtons";
 import QuoteImageBox from "@/components/quote/design/QuoteImageBox";
@@ -14,6 +13,8 @@ import {
   type QuoteRemovalItem,
   useQuote,
 } from "@/components/quote/QuoteProvider";
+import QuoteTitle from "@/components/quote/QuoteTitle";
+import QuoteTopBar from "@/components/quote/QuoteTopBar";
 import { useDesignDetail } from "@/hooks/useDesignDetail";
 
 const EXTENSION_OPTIONS = [
@@ -81,24 +82,13 @@ export default function QuoteDesignScreen({ designId }: QuoteDesignScreenProps) 
   };
 
   return (
-    <main className="bg-gray-0 flex flex-1 flex-col pb-[calc(12px+52px+max(34px,env(safe-area-inset-bottom))+24px)]">
-      <TopBar
-        left={
-          <button
-            type="button"
-            aria-label="이전 페이지"
-            onClick={() => router.back()}
-            className="cursor-pointer text-gray-900"
-          >
-            <NavArrowBackIcon />
-          </button>
-        }
-      />
+    <main className="bg-gray-0 flex flex-1 flex-col">
+      <QuoteTopBar />
 
       <div className="flex flex-col gap-7">
-        <h1 className="px-medium typo-title1-semibold whitespace-pre-line text-black">
+        <QuoteTitle>
           {designId ? "선택한 디자인을\n확인해주세요" : "이미지를\n업로드해주세요"}
-        </h1>
+        </QuoteTitle>
 
         <div className="px-medium gap-xlarge flex flex-col">
           <QuoteImageBox
@@ -163,12 +153,11 @@ export default function QuoteDesignScreen({ designId }: QuoteDesignScreenProps) 
         </div>
       </div>
 
-      {/* 하단 버튼: 흰 배경 바를 화면 맨 아래까지 깔아서 스크롤한 내용이 버튼 주변에 비치지 않게 */}
-      <div className="px-medium bg-gray-0 fixed inset-x-0 bottom-0 z-40 mx-auto w-full max-w-[480px] pt-3 pb-[max(34px,env(safe-area-inset-bottom))]">
+      <BottomActionBar>
         <Button disabled={!canNext} onClick={handleNext}>
           다음
         </Button>
-      </div>
+      </BottomActionBar>
     </main>
   );
 }
