@@ -1,5 +1,7 @@
 "use client";
 
+import { useRouter } from "next/navigation";
+
 import Button from "@/components/common/Button";
 import BottomActionBar from "@/components/quote/BottomActionBar";
 import { type QuoteSchedule, useQuote } from "@/components/quote/QuoteProvider";
@@ -16,9 +18,10 @@ const BOOKABLE_DAYS = 14;
  * 4. 날짜 · 시간 선택 (피그마 8286)
  * - 오늘 ~ 2주 뒤, 최대 3개 (다시 누르면 해제)
  * - 날짜마다 시간 무관 / 시간 지정(1칸 이상)을 골라야 다음 버튼 활성
- * - TODO: 다음 화면, 가능 디자이너(지정 샵만)
+ * - TODO: 가능 디자이너(지정 샵만)
  */
 export default function QuoteScheduleScreen() {
+  const router = useRouter();
   const { draft, update } = useQuote();
   const today = useToday();
   const schedules = draft.schedules ?? [];
@@ -84,7 +87,9 @@ export default function QuoteScheduleScreen() {
       </div>
 
       <BottomActionBar>
-        <Button disabled={!canNext}>다음</Button>
+        <Button disabled={!canNext} onClick={() => router.push("/quote/confirm")}>
+          다음
+        </Button>
       </BottomActionBar>
     </main>
   );

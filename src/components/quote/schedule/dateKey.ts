@@ -30,3 +30,9 @@ export function formatDateLabel(key: string) {
   const date = fromDateKey(key);
   return `${date.getMonth() + 1}월 ${date.getDate()}일 (${WEEKDAYS[date.getDay()]})`;
 }
+
+/** "YYYY-MM-DD" → "12월 5일" */
+export function formatMonthDay(key: string) {
+  const date = fromDateKey(key);
+  return `${date.getMonth() + 1}월 ${date.getDate()}일`;
+}
