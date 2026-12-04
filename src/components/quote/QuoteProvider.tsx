@@ -17,6 +17,8 @@ export type QuoteImage =
 export type QuoteRemoval = "own" | "other" | "none";
 /** 제거할 항목: 젤 제거 / 연장 제거 (여러 개 선택) */
 export type QuoteRemovalItem = "gel" | "extension";
+/** 여러 샵: 선택 반경 (km) */
+export type QuoteRadiusKm = 1 | 3 | 5;
 
 export type QuoteDraft = {
   /** 1. 어떤 디자인의 견적인지 (디자인 상세에서 들어온 경우) */
@@ -35,14 +37,14 @@ export type QuoteDraft = {
   requestType?: QuoteRequestType;
   /** 3A. 여러 샵: 선택 위치 + 반경 */
   region?: { address: string; lat: number; lng: number };
-  radiusKm?: 5 | 10 | 15;
+  radiusKm?: QuoteRadiusKm;
   /** 3B. 지정 샵 */
   shopId?: number;
 };
 
 type QuoteContextValue = {
   draft: QuoteDraft;
-  /** 일부 값만 바꾸기 (예: update({ radiusKm: 10 })) */
+  /** 일부 값만 바꾸기 (예: update({ radiusKm: 3 })) */
   update: (values: Partial<QuoteDraft>) => void;
   /** 처음부터 다시 */
   reset: () => void;

@@ -2,7 +2,6 @@ type Option<T extends string> = { value: T; label: string };
 
 type OptionButtonsProps<T extends string> = {
   options: readonly Option<T>[];
-  /** 선택된 값들 (한 개 선택이면 길이 0~1) */
   selected: readonly T[];
   onSelect: (value: T) => void;
 };

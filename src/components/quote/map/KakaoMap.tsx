@@ -18,6 +18,10 @@ type KakaoMapProps = {
   className?: string;
   /** 지도 위에 올릴 것들 (핀, 원 등) */
   children?: ReactNode;
+  /** 지도가 만들어졌을 때 (지도 객체로 직접 이동시키기 등). useCallback으로 넘기기 */
+  onCreate?: (map: kakao.maps.Map) => void;
+  /** 드래그 / 확대가 끝나고 지도가 멈췄을 때 */
+  onIdle?: (map: kakao.maps.Map) => void;
 };
 
 /**
@@ -31,10 +35,14 @@ export default function KakaoMap({
   level = 4,
   className = "h-[320px] w-full",
   children,
+  onCreate,
+  onIdle,
 }: KakaoMapProps) {
   const [loading, error] = useKakaoLoader({
     appkey: process.env.NEXT_PUBLIC_KAKAO_MAP_KEY ?? "",
-    libraries: ["clusterer"], // 핀이 많을 때 숫자로 묶어주는 기능 (나중에 사용)
+    // clusterer: 핀이 많을 때 숫자로 묶어주는 기능 (나중에 사용)
+    // services: 좌표 → 주소 변환 (화면에 보여주기만, 저장 X)
+    libraries: ["clusterer", "services"],
   });
 
   if (error) {
@@ -52,7 +60,7 @@ export default function KakaoMap({
   }
 
   return (
-    <Map center={center} level={level} className={className}>
+    <Map center={center} level={level} className={className} onCreate={onCreate} onIdle={onIdle}>
       {children}
     </Map>
   );

@@ -5,9 +5,9 @@ import { useRouter } from "next/navigation";
 import Button from "@/components/common/Button";
 import BottomActionBar from "@/components/quote/BottomActionBar";
 import CountStepper from "@/components/quote/design/CountStepper";
-import OptionButtons from "@/components/quote/design/OptionButtons";
 import QuoteImageBox from "@/components/quote/design/QuoteImageBox";
 import QuoteMemo from "@/components/quote/design/QuoteMemo";
+import OptionButtons from "@/components/quote/OptionButtons";
 import {
   type QuoteRemoval,
   type QuoteRemovalItem,
