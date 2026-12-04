@@ -1,8 +1,11 @@
+"use client";
+
 import Image, { type StaticImageData } from "next/image";
 import Link from "next/link";
 
 import CalendarIcon from "@/components/icons/CalendarIcon";
 import LocationIcon from "@/components/icons/LocationIcon";
+import { useReviewedTreatments } from "@/hooks/useReviewedTreatments";
 
 import MyBackBar from "./MyBackBar";
 import MyEmptyState from "./MyEmptyState";
@@ -16,7 +19,14 @@ type Treatment = {
   historyImage: StaticImageData;
 };
 
+const reviewButtonClass = "typo-caption1-medium shrink-0 rounded-full px-2 py-1";
+
 export default function TreatmentHistoryScreen({ treatments }: { treatments: Treatment[] }) {
+  const reviewedIds = useReviewedTreatments(treatments.map(({ id }) => id));
+  const orderedTreatments = [...treatments].sort(
+    (first, second) => Number(reviewedIds.has(first.id)) - Number(reviewedIds.has(second.id)),
+  );
+
   return (
     <main className="bg-gray-0 flex flex-1 flex-col pt-[env(safe-area-inset-top)]">
       <MyBackBar title="시술 내역" href="/my" />
@@ -29,7 +39,7 @@ export default function TreatmentHistoryScreen({ treatments }: { treatments: Tre
         />
       ) : (
         <ul className="px-medium gap-medium2 mt-2 flex flex-col">
-          {treatments.map((treatment) => (
+          {orderedTreatments.map((treatment) => (
             <li
               key={treatment.id}
               className="rounded-medium gap-medium2 relative flex border border-gray-300 p-4"
@@ -45,12 +55,18 @@ export default function TreatmentHistoryScreen({ treatments }: { treatments: Tre
               <div className="flex min-w-0 flex-1 flex-col justify-center gap-1">
                 <div className="flex items-start justify-between gap-1">
                   <p className="typo-body2-semibold min-w-0 truncate">{treatment.shopName}</p>
-                  <Link
-                    href={`/my/history/${treatment.id}/review`}
-                    className="typo-caption1-medium text-gray-0 shrink-0 rounded-full bg-[#ed5564] px-2 py-1"
-                  >
-                    리뷰 쓰기
-                  </Link>
+                  {reviewedIds.has(treatment.id) ? (
+                    <button type="button" disabled className={`${reviewButtonClass} bg-gray-200 text-gray-600`}>
+                      작성 완료
+                    </button>
+                  ) : (
+                    <Link
+                      href={`/my/history/${treatment.id}/review`}
+                      className={`${reviewButtonClass} bg-[#ed5564] text-gray-0`}
+                    >
+                      리뷰 쓰기
+                    </Link>
+                  )}
                 </div>
                 <p className="typo-caption1-medium flex items-center gap-1 text-gray-600">
                   <LocationIcon size={16} className="shrink-0" />

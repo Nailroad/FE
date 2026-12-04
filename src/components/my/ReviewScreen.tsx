@@ -8,6 +8,7 @@ import Button from "@/components/common/Button";
 import CloseIcon from "@/components/icons/CloseIcon";
 import PlusIcon from "@/components/icons/PlusIcon";
 import StarIcon from "@/components/icons/StarIcon";
+import { isTreatmentReviewed, markTreatmentReviewed } from "@/hooks/useReviewedTreatments";
 
 import MyBackBar from "./MyBackBar";
 import MyDialog from "./MyDialog";
@@ -18,6 +19,7 @@ const MAX_REVIEW_LENGTH = 100;
 const RATINGS = [1, 2, 3, 4, 5];
 
 type ReviewTreatment = {
+  id: string;
   shopName: string;
   priceLabel: string;
   reviewImage: StaticImageData;
@@ -80,7 +82,15 @@ export default function ReviewScreen({ treatment }: { treatment: ReviewTreatment
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setAttempted(true);
-    if (rating > 0 && review.trim()) setComplete(true);
+    if (rating === 0 || !review.trim()) return;
+
+    if (isTreatmentReviewed(treatment.id)) {
+      returnToHistory();
+      return;
+    }
+
+    markTreatmentReviewed(treatment.id);
+    setComplete(true);
   }
 
   function returnToHistory() {
