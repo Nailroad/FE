@@ -98,7 +98,7 @@ export default function HomeScreen({
               <BellIcon />
             </Link>
             <Link
-              href="/settings"
+              href="/settings?from=home"
               aria-label="설정"
               className="flex size-6 items-center justify-center text-gray-900"
             >
