@@ -13,3 +13,18 @@ export function getAddress(lat: number, lng: number): Promise<string | undefined
     });
   });
 }
+
+export function getCoordinates(address: string): Promise<kakao.maps.LatLng | undefined> {
+  return new Promise((resolve) => {
+    const geocoder = new kakao.maps.services.Geocoder();
+    geocoder.addressSearch(address, (results, status) => {
+      const result = results[0];
+      if (status !== kakao.maps.services.Status.OK || !result) {
+        resolve(undefined);
+        return;
+      }
+
+      resolve(new kakao.maps.LatLng(Number(result.y), Number(result.x)));
+    });
+  });
+}

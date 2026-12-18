@@ -5,7 +5,7 @@ import { useCallback, useRef, useState } from "react";
 
 import Button from "@/components/common/Button";
 import CenterPin from "@/components/quote/map/CenterPin";
-import { getAddress } from "@/components/quote/map/getAddress";
+import { getAddress, getCoordinates } from "@/components/quote/map/getAddress";
 import KakaoMap, { type LatLng } from "@/components/quote/map/KakaoMap";
 import MapShop from "@/components/quote/map/MapShop";
 import MyLocationButton from "@/components/quote/map/MyLocationButton";
@@ -32,8 +32,11 @@ export default function MultiMapScreen() {
   const [center, setCenter] = useState(initialCenter);
   const [radiusPx, setRadiusPx] = useState(0);
   const [address, setAddress] = useState(draft.region?.address ?? "");
+  const [searchQuery, setSearchQuery] = useState<string | null>(null);
+  const [searchNotice, setSearchNotice] = useState("");
   const mapRef = useRef<kakao.maps.Map | null>(null);
   const requestId = useRef(0);
+  const searchId = useRef(0);
 
   const shops = useNearbyShops(center, radiusKm);
   const hasShops = shops.length > 0;
@@ -85,11 +88,25 @@ export default function MultiMapScreen() {
     [updateRadiusPx],
   );
 
-  const moveToMyLocation = () => {
-    navigator.geolocation?.getCurrentPosition(({ coords }) =>
-      mapRef.current?.panTo(new kakao.maps.LatLng(coords.latitude, coords.longitude)),
-    );
+  const moveToMyLocation = ({ latitude, longitude }: GeolocationCoordinates) => {
+    mapRef.current?.panTo(new kakao.maps.LatLng(latitude, longitude));
   };
+
+  async function searchAddress(value: string) {
+    const map = mapRef.current;
+    const keyword = value.trim();
+    if (!map || !keyword) return;
+
+    const id = ++searchId.current;
+    const position = await getCoordinates(keyword);
+    if (id !== searchId.current) return;
+
+    setSearchNotice(position ? "" : "검색 결과가 없어요. 도로명이나 지번을 확인해 주세요.");
+    if (position) {
+      map.panTo(position);
+      setSearchQuery(null);
+    }
+  }
 
   const handleSelect = () => {
     update({ region: { address, ...center } });
@@ -115,11 +132,21 @@ export default function MultiMapScreen() {
 
       <div className="px-medium absolute inset-x-0 top-4 z-10">
         <SearchField
-          value={address}
-          onChange={setAddress}
+          value={searchQuery ?? address}
+          onChange={(value) => {
+            searchId.current++;
+            setSearchQuery(value);
+            setSearchNotice("");
+          }}
           onBack={() => router.back()}
-          // TODO: 검색 연결 (방식 미정)
+          onSearch={(value) => void searchAddress(value)}
+          placeholder="도로명 또는 지번으로 검색"
         />
+        {searchNotice && (
+          <p role="status" className="rounded-medium typo-caption1-medium mt-2 bg-white px-3 py-2">
+            {searchNotice}
+          </p>
+        )}
       </div>
 
       <div className="px-medium gap-medium2 absolute inset-x-0 bottom-[max(34px,env(safe-area-inset-bottom))] z-10 flex flex-col">
@@ -135,7 +162,7 @@ export default function MultiMapScreen() {
           ) : (
             <span />
           )}
-          <MyLocationButton onClick={moveToMyLocation} className="shrink-0" />
+          <MyLocationButton onLocate={moveToMyLocation} className="shrink-0" />
         </div>
         <Button disabled={!hasShops || !address} onClick={handleSelect}>
           {hasShops ? `이 지역으로 선택 (${shops.length})` : "이 지역으로 선택"}
