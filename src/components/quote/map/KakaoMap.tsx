@@ -17,6 +17,8 @@ type KakaoMapProps = {
   className?: string;
   /** 지도 위에 올릴 것들 (핀, 원 등) */
   children?: ReactNode;
+  /** false면 드래그 / 확대 막기 (보기 전용 미리보기) */
+  interactive?: boolean;
   /** 지도가 만들어졌을 때 (지도 객체로 직접 이동시키기 등). useCallback으로 넘기기 */
   onCreate?: (map: kakao.maps.Map) => void;
   /** 드래그 / 확대가 끝나고 지도가 멈췄을 때 */
@@ -36,6 +38,7 @@ export default function KakaoMap({
   level = 4,
   className = "h-[320px] w-full",
   children,
+  interactive = true,
   onCreate,
   onIdle,
   onCenterChanged,
@@ -67,6 +70,8 @@ export default function KakaoMap({
       center={center}
       level={level}
       className={className}
+      draggable={interactive}
+      zoomable={interactive}
       onCreate={onCreate}
       onIdle={onIdle}
       onCenterChanged={onCenterChanged}
