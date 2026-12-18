@@ -135,7 +135,7 @@ export default function SignupDetailsScreen({
             </div>
           </div>
           <Link
-            href={isOwner ? "/onboarding/owner" : "/home"}
+            href={isOwner ? "/onboarding/owner" : "/onboarding/customer"}
             className="rounded-medium2 typo-body1-semibold hover:bg-primary-600 mt-auto flex h-[50px] w-full items-center justify-center bg-[#ed5564] text-white"
           >
             {isOwner ? "샵 기본정보 입력하기" : "내 취향 네일 찾기 시작하기"}
