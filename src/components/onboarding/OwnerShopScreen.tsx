@@ -8,6 +8,7 @@ import CloseIcon from "@/components/icons/CloseIcon";
 import NavArrowBackIcon from "@/components/icons/NavArrowBackIcon";
 import MyBackBar from "@/components/my/MyBackBar";
 import MyDialog from "@/components/my/MyDialog";
+import { MOCK_OWNER_APPLICATION_COOKIE } from "@/mocks/my/owner";
 
 import ShopAddressDialog from "./ShopAddressDialog";
 
@@ -92,7 +93,7 @@ function validateShop(shop: Shop): Shop {
   };
 }
 
-export default function OwnerShopScreen() {
+export default function OwnerShopScreen({ fromMy = false }: { fromMy?: boolean }) {
   const router = useRouter();
   const [shop, setShop] = useState(EMPTY_FIELDS);
   const [attempted, setAttempted] = useState(false);
@@ -119,12 +120,13 @@ export default function OwnerShopScreen() {
     setAttempted(true);
     if (Object.values(validateShop(shop)).some(Boolean)) return;
 
+    document.cookie = `${MOCK_OWNER_APPLICATION_COOKIE}=pending; Path=/my; SameSite=Lax`;
     setComplete(true);
   }
 
   return (
     <main className="bg-gray-0 flex min-h-dvh flex-col pt-[env(safe-area-inset-top)]">
-      <MyBackBar title="샵 기본정보" href="/signup/owner" />
+      <MyBackBar title="샵 기본정보" href={fromMy ? "/my" : "/signup/owner"} />
       <form className="px-medium flex flex-1 flex-col pt-3" onSubmit={handleSubmit} noValidate>
         <div className="gap-xlarge flex flex-col">
           {BASIC_FIELDS.map(({ field, ...presentation }) => (
@@ -215,7 +217,10 @@ export default function OwnerShopScreen() {
             <p className="typo-body1-medium text-gray-600">
               인증 여부는 마이페이지에서 확인할 수 있으며, 인증이 완료되면 알림으로 안내 드릴게요.
             </p>
-            <Button className={`${ACTION_CLASS} mt-3`} onClick={() => router.replace("/home")}>
+            <Button
+              className={`${ACTION_CLASS} mt-3`}
+              onClick={() => router.replace(fromMy ? "/my?shopStatus=pending" : "/home")}
+            >
               확인
             </Button>
           </div>
