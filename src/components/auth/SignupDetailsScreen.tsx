@@ -9,6 +9,7 @@ import Button from "@/components/common/Button";
 import CheckCircleIcon from "@/components/icons/CheckCircleIcon";
 import { SIGNUP_PREVIEW_VERIFICATION_CODE } from "@/mocks/auth";
 
+import type { SignupMemberType } from "./options";
 import SignupBackBar from "./SignupBackBar";
 import SignupTerms, { SIGNUP_TERMS, type SignupTermId } from "./SignupTerms";
 
@@ -23,7 +24,13 @@ function formatPhoneNumber(phone: string) {
   return [phone.slice(0, 3), phone.slice(3, 7), phone.slice(7)].filter(Boolean).join("-");
 }
 
-export default function SignupDetailsScreen({ previousHref }: { previousHref: string }) {
+export default function SignupDetailsScreen({
+  previousHref,
+  memberType,
+}: {
+  previousHref: string;
+  memberType: SignupMemberType;
+}) {
   const [phone, setPhone] = useState("");
   const [phoneError, setPhoneError] = useState("");
   const [verification, setVerification] = useState<PhoneVerification>("idle");
@@ -106,6 +113,8 @@ export default function SignupDetailsScreen({ previousHref }: { previousHref: st
   }
 
   if (complete) {
+    const isOwner = memberType === "owner";
+
     return (
       <main className="bg-gray-0 flex min-h-dvh flex-col pt-[env(safe-area-inset-top)]">
         <SignupBackBar onBack={() => setComplete(false)} />
@@ -119,15 +128,17 @@ export default function SignupDetailsScreen({ previousHref }: { previousHref: st
                 완료되었습니다!
               </h1>
               <p className="typo-body2-medium text-[#8d8d8d]">
-                홈에서 취향에 맞는 네일을 탐색해보세요
+                {isOwner
+                  ? "샵 기본정보를 입력해 등록을 시작해보세요"
+                  : "홈에서 취향에 맞는 네일을 탐색해보세요"}
               </p>
             </div>
           </div>
           <Link
-            href="/home"
+            href={isOwner ? "/onboarding/owner" : "/home"}
             className="rounded-medium2 typo-body1-semibold hover:bg-primary-600 mt-auto flex h-[50px] w-full items-center justify-center bg-[#ed5564] text-white"
           >
-            내 취향 네일 찾기 시작하기
+            {isOwner ? "샵 기본정보 입력하기" : "내 취향 네일 찾기 시작하기"}
           </Link>
         </div>
       </main>
