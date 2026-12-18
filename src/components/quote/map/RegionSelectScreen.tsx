@@ -5,7 +5,7 @@ import { useCallback, useRef, useState } from "react";
 
 import Button from "@/components/common/Button";
 import BottomActionBar from "@/components/quote/BottomActionBar";
-import { getAddress } from "@/components/quote/map/getAddress";
+import { getAddress, getCoordinates } from "@/components/quote/map/getAddress";
 import KakaoMap from "@/components/quote/map/KakaoMap";
 import MyLocationButton from "@/components/quote/map/MyLocationButton";
 import OptionButtons from "@/components/quote/OptionButtons";
@@ -25,7 +25,7 @@ const RADIUS_OPTIONS = [
  * 3A-1. 여러 샵: 지역 · 반경 선택 (피그마 7851)
  * - 지도 가운데 = 선택 위치. 지도를 움직이고 멈추면 가운데 좌표의 주소를 "선택 위치"에 표시
  * - 내 위치 버튼: 위치 권한 허용 시 내 위치로 이동 (거부하면 지도를 직접 움직여 선택)
- * - 검색창: 아직 모양만 (검색 방식 정해지면 연결)
+ * - 주소 검색 결과로 지도를 이동할 수 있음
  * - 선택 위치 + 반경을 골라야 다음 버튼 활성 → QuoteProvider에 저장 후 전체 지도로
  */
 export default function RegionSelectScreen() {
@@ -38,8 +38,10 @@ export default function RegionSelectScreen() {
   );
   const [region, setRegion] = useState(draft.region);
   const [keyword, setKeyword] = useState("");
+  const [searchNotice, setSearchNotice] = useState("");
   const mapRef = useRef<kakao.maps.Map | null>(null);
   const requestId = useRef(0);
+  const searchId = useRef(0);
 
   // 지도가 멈출 때마다 가운데 좌표 → 주소
   const handleIdle = useCallback(async (map: kakao.maps.Map) => {
@@ -61,16 +63,22 @@ export default function RegionSelectScreen() {
     [handleIdle],
   );
 
-  const moveToMyLocation = () => {
-    if (!navigator.geolocation) return;
-    navigator.geolocation.getCurrentPosition(
-      ({ coords }) =>
-        mapRef.current?.panTo(new kakao.maps.LatLng(coords.latitude, coords.longitude)),
-      () => {
-        // 권한 거부 / 실패: 지금 위치 유지 (지도를 직접 움직여 선택)
-      },
-    );
+  const moveToMyLocation = ({ latitude, longitude }: GeolocationCoordinates) => {
+    mapRef.current?.panTo(new kakao.maps.LatLng(latitude, longitude));
   };
+
+  async function searchAddress(value: string) {
+    const map = mapRef.current;
+    const address = value.trim();
+    if (!map || !address) return;
+
+    const id = ++searchId.current;
+    const position = await getCoordinates(address);
+    if (id !== searchId.current) return;
+
+    setSearchNotice(position ? "" : "검색 결과가 없어요. 도로명이나 지번을 확인해 주세요.");
+    if (position) map.panTo(position);
+  }
 
   const radiusKm = draft.radiusKm;
   const canNext = !!region && !!radiusKm;
@@ -99,13 +107,23 @@ export default function RegionSelectScreen() {
             <div className="px-medium absolute inset-x-0 top-4 z-10">
               <SearchField
                 value={keyword}
-                onChange={setKeyword}
+                onChange={(value) => {
+                  searchId.current++;
+                  setKeyword(value);
+                  setSearchNotice("");
+                }}
                 onBack={() => router.back()}
-                // TODO: 검색 방식 정해지면 연결
+                onSearch={(value) => void searchAddress(value)}
+                placeholder="도로명 또는 지번으로 검색"
               />
+              {searchNotice && (
+                <p role="status" className="rounded-medium typo-caption1-medium mt-2 bg-white px-3 py-2">
+                  {searchNotice}
+                </p>
+              )}
             </div>
             <MyLocationButton
-              onClick={moveToMyLocation}
+              onLocate={moveToMyLocation}
               className="absolute right-4 bottom-4 z-10"
             />
           </div>
