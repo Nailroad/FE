@@ -1,8 +1,6 @@
-"use client";
-
 import Image, { type StaticImageData } from "next/image";
 import Link from "next/link";
-import { type ReactNode, useState } from "react";
+import type { ReactNode } from "react";
 
 import BellIcon from "@/components/icons/BellIcon";
 import NavArrowBackIcon from "@/components/icons/NavArrowBackIcon";
@@ -26,8 +24,6 @@ type MyScreenProps = {
 };
 
 export default function MyScreen({ profile, ownerContent }: MyScreenProps) {
-  const [showVerificationNotice, setShowVerificationNotice] = useState(false);
-
   return (
     <main className="bg-gray-0 flex flex-1 flex-col pt-[env(safe-area-inset-top)]">
       <header className="px-medium flex h-14 shrink-0 items-center justify-between">
@@ -85,16 +81,12 @@ export default function MyScreen({ profile, ownerContent }: MyScreenProps) {
                 </Link>
               ))}
             </nav>
-            <button
-              type="button"
+            <Link
+              href="/onboarding/owner?from=my"
               className="rounded-medium2 typo-body1-medium flex min-h-[52px] w-full cursor-pointer items-center justify-center border border-[#ed5564] bg-[#fff3f5] px-3"
-              onClick={() => setShowVerificationNotice(true)}
             >
               사장님 인증하기
-            </button>
-            <p role="status" className="typo-caption1-medium text-center text-gray-600">
-              {showVerificationNotice ? "사장님 인증 기능은 준비 중이에요." : ""}
-            </p>
+            </Link>
           </>
         )}
       </div>

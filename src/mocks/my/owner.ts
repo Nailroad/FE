@@ -1,5 +1,7 @@
 import type { OwnerShopState } from "@/components/my/OwnerMyContent";
 
+export const MOCK_OWNER_APPLICATION_COOKIE = "nailroad-mock-owner-application";
+
 // 인증 및 샵 상태 API 연동 전 마이페이지에서 확인할 수 있는 목 상태입니다.
 export const mockOwnerShopStates: Readonly<Record<string, OwnerShopState>> = {
   pending: { status: "pending" },

@@ -1,15 +1,17 @@
+import { cookies } from "next/headers";
 import { Suspense } from "react";
 
 import MyScreen from "@/components/my/MyScreen";
 import OwnerMyContent from "@/components/my/OwnerMyContent";
-import { mockOwnerShopStates } from "@/mocks/my/owner";
+import { MOCK_OWNER_APPLICATION_COOKIE, mockOwnerShopStates } from "@/mocks/my/owner";
 import { mockMyProfile } from "@/mocks/my/profile";
 
 async function MyPageContent({ searchParams }: PageProps<"/my">) {
-  const { shopStatus } = await searchParams;
+  const [{ shopStatus }, cookieStore] = await Promise.all([searchParams, cookies()]);
+  const hasPendingApplication = cookieStore.get(MOCK_OWNER_APPLICATION_COOKIE)?.value === "pending";
   const ownerState = typeof shopStatus === "string" && Object.hasOwn(mockOwnerShopStates, shopStatus)
     ? mockOwnerShopStates[shopStatus]
-    : undefined;
+    : hasPendingApplication ? mockOwnerShopStates.pending : undefined;
 
   return (
     <MyScreen
@@ -21,7 +23,7 @@ async function MyPageContent({ searchParams }: PageProps<"/my">) {
 
 export default function MyPage(props: PageProps<"/my">) {
   return (
-    <Suspense fallback={<MyScreen profile={mockMyProfile} />}>
+    <Suspense>
       <MyPageContent {...props} />
     </Suspense>
   );
