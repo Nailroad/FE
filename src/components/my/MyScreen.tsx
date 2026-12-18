@@ -2,7 +2,7 @@
 
 import Image, { type StaticImageData } from "next/image";
 import Link from "next/link";
-import { useState } from "react";
+import { type ReactNode, useState } from "react";
 
 import BellIcon from "@/components/icons/BellIcon";
 import NavArrowBackIcon from "@/components/icons/NavArrowBackIcon";
@@ -20,14 +20,19 @@ const menus = [
   { href: "/my/history", label: "시술 내역" },
 ];
 
-export default function MyScreen({ profile }: { profile: MyProfile }) {
+type MyScreenProps = {
+  profile: MyProfile;
+  ownerContent?: ReactNode;
+};
+
+export default function MyScreen({ profile, ownerContent }: MyScreenProps) {
   const [showVerificationNotice, setShowVerificationNotice] = useState(false);
 
   return (
     <main className="bg-gray-0 flex flex-1 flex-col pt-[env(safe-area-inset-top)]">
       <header className="px-medium flex h-14 shrink-0 items-center justify-between">
         <h1 className="typo-heading1-bold pl-[5px]">마이</h1>
-        <div className="gap-medium flex items-center text-gray-900">
+        <div className={`flex items-center text-gray-900 ${ownerContent ? "gap-2" : "gap-medium"}`}>
           <Link href="/notifications" aria-label="알림">
             <BellIcon />
           </Link>
@@ -36,7 +41,7 @@ export default function MyScreen({ profile }: { profile: MyProfile }) {
           </Link>
         </div>
       </header>
-      <div className="px-medium gap-medium2 mt-2 flex flex-col">
+      <div className={`px-medium gap-medium2 flex flex-col ${ownerContent ? "mt-3" : "mt-2"}`}>
         <section
           aria-label="내 프로필"
           className="rounded-medium gap-large flex items-center border border-gray-300 p-3"
@@ -50,7 +55,9 @@ export default function MyScreen({ profile }: { profile: MyProfile }) {
             unoptimized
           />
           <div className="flex min-w-0 flex-col gap-1.5">
-            <p className="typo-body1-semibold truncate">{profile.name}</p>
+            <p className="typo-body1-semibold truncate">
+              {profile.name}{ownerContent && " / 사장님"}
+            </p>
             <div className="gap-small flex min-w-0 items-center">
               <Image
                 src={profile.providerImage}
@@ -64,28 +71,32 @@ export default function MyScreen({ profile }: { profile: MyProfile }) {
             </div>
           </div>
         </section>
-        <nav aria-label="마이페이지 메뉴">
-          {menus.map(({ href, label }) => (
-            <Link
-              key={href}
-              href={href}
-              className="typo-body2-medium rounded-small flex items-center justify-between py-3 pl-1.5 hover:bg-gray-50"
+        {ownerContent ?? (
+          <>
+            <nav aria-label="마이페이지 메뉴">
+              {menus.map(({ href, label }) => (
+                <Link
+                  key={href}
+                  href={href}
+                  className="typo-body2-medium rounded-small flex items-center justify-between py-3 pl-1.5 hover:bg-gray-50"
+                >
+                  {label}
+                  <NavArrowBackIcon className="rotate-180" />
+                </Link>
+              ))}
+            </nav>
+            <button
+              type="button"
+              className="rounded-medium2 typo-body1-medium flex min-h-[52px] w-full cursor-pointer items-center justify-center border border-[#ed5564] bg-[#fff3f5] px-3"
+              onClick={() => setShowVerificationNotice(true)}
             >
-              {label}
-              <NavArrowBackIcon className="rotate-180" />
-            </Link>
-          ))}
-        </nav>
-        <button
-          type="button"
-          className="rounded-medium2 typo-body1-medium flex min-h-[52px] w-full cursor-pointer items-center justify-center border border-[#ed5564] bg-[#fff3f5] px-3"
-          onClick={() => setShowVerificationNotice(true)}
-        >
-          사장님 인증하기
-        </button>
-        <p role="status" className="typo-caption1-medium text-center text-gray-600">
-          {showVerificationNotice ? "사장님 인증 기능은 준비 중이에요." : ""}
-        </p>
+              사장님 인증하기
+            </button>
+            <p role="status" className="typo-caption1-medium text-center text-gray-600">
+              {showVerificationNotice ? "사장님 인증 기능은 준비 중이에요." : ""}
+            </p>
+          </>
+        )}
       </div>
     </main>
   );
