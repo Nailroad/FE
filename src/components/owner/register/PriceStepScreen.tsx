@@ -4,6 +4,8 @@
  */
 "use client";
 
+import { useRouter } from "next/navigation";
+
 import Button from "@/components/common/Button";
 import PriceInfoSection from "@/components/owner/price/PriceInfoSection";
 import ShopRegisterHeader from "@/components/owner/register/ShopRegisterHeader";
@@ -13,9 +15,10 @@ import BottomActionBar from "@/components/quote/BottomActionBar";
 /**
  * 샵 정보 등록 2/4 가격 정보
  * - 다음 버튼: 메뉴명 + 가격을 다 쓴 줄이 1개 이상
- * - TODO: 단계별 저장 API (반만 쓴 줄은 빼고 저장), 3/4 이동
+ * - TODO: 단계별 저장 API (반만 쓴 줄은 빼고 저장)
  */
 export default function PriceStepScreen() {
+  const router = useRouter();
   const { menus, setMenus } = useShopRegister();
   const canNext = menus.some((menu) => menu.name.trim() && menu.price);
 
@@ -29,7 +32,9 @@ export default function PriceStepScreen() {
       </div>
 
       <BottomActionBar>
-        <Button disabled={!canNext}>다음</Button>
+        <Button disabled={!canNext} onClick={() => router.push("/my/shop/register/design")}>
+          다음
+        </Button>
       </BottomActionBar>
     </main>
   );

@@ -6,7 +6,12 @@
 
 import { createContext, type ReactNode, useContext, useMemo, useState } from "react";
 
-import type { ShopBasicInfo, ShopMenu } from "@/components/owner/shopInfo";
+import type {
+  ShopBasicInfo,
+  ShopDesigner,
+  ShopMenu,
+  ShopPhoto,
+} from "@/components/owner/shopInfo";
 import { MOCK_OWNER_PHONE, MOCK_SHOP_LOCATION } from "@/mocks/owner";
 
 type ShopRegisterValue = {
@@ -14,6 +19,10 @@ type ShopRegisterValue = {
   setBasic: (basic: ShopBasicInfo) => void;
   menus: ShopMenu[];
   setMenus: (menus: ShopMenu[]) => void;
+  portfolio: ShopPhoto[];
+  setPortfolio: (portfolio: ShopPhoto[]) => void;
+  designers: ShopDesigner[];
+  setDesigners: (designers: ShopDesigner[]) => void;
 };
 
 const ShopRegisterContext = createContext<ShopRegisterValue | null>(null);
@@ -32,7 +41,13 @@ export function ShopRegisterProvider({ children }: { children: ReactNode }) {
   // 피그마처럼 빈 줄 하나로 시작
   const [menus, setMenus] = useState<ShopMenu[]>([{ id: "menu-0", name: "" }]);
 
-  const value = useMemo(() => ({ basic, setBasic, menus, setMenus }), [basic, menus]);
+  const [portfolio, setPortfolio] = useState<ShopPhoto[]>([]);
+  const [designers, setDesigners] = useState<ShopDesigner[]>([]);
+
+  const value = useMemo(
+    () => ({ basic, setBasic, menus, setMenus, portfolio, setPortfolio, designers, setDesigners }),
+    [basic, menus, portfolio, designers],
+  );
 
   return <ShopRegisterContext.Provider value={value}>{children}</ShopRegisterContext.Provider>;
 }

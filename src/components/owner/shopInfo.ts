@@ -36,3 +36,12 @@ export type ShopBasicInfo = {
 
 /** 시술 메뉴 한 줄 (가격은 원, 아직 안 쓰면 undefined) */
 export type ShopMenu = { id: string; name: string; price?: number };
+
+/** 소속 디자이너 (사진은 선택) */
+export type ShopDesigner = {
+  id: string;
+  name: string;
+  photo?: ShopPhoto;
+  intro: string;
+  specialties: string[];
+};

@@ -1,9 +1,27 @@
 /*
  * 사장님 페이지 - 기본 정보 등록 (1/4) · 디자인 등록 (3/4)
- * 매장사진 섹션 · 포트폴리오 섹션 - 사진 추가 / 삭제 그리드
+ * 매장사진 섹션 · 포트폴리오 섹션 - 사진 추가 / 삭제 / 드래그 순서 변경 그리드
  */
 "use client";
 
+import {
+  closestCenter,
+  DndContext,
+  type DragEndEvent,
+  KeyboardSensor,
+  MouseSensor,
+  TouchSensor,
+  useSensor,
+  useSensors,
+} from "@dnd-kit/core";
+import {
+  arrayMove,
+  rectSortingStrategy,
+  SortableContext,
+  sortableKeyboardCoordinates,
+  useSortable,
+} from "@dnd-kit/sortable";
+import { CSS } from "@dnd-kit/utilities";
 import Image from "next/image";
 import { useRef } from "react";
 
@@ -16,6 +34,8 @@ type PhotoGridProps = {
   /** 사진 선택창에서 고른 파일들 (여러 장) */
   onAdd: (files: File[]) => void;
   onRemove: (id: string) => void;
+  /** 넘기면 드래그로 순서 변경 가능 */
+  onReorder?: (photos: ShopPhoto[]) => void;
   label: string;
 };
 
@@ -24,8 +44,23 @@ type PhotoGridProps = {
  * - 맨 앞 점선 + 칸, 뒤로 사진. 한 줄 4칸, 개수 제한 없음
  * - 사진 오른쪽 위 X로 삭제
  */
-export default function PhotoGrid({ photos, onAdd, onRemove, label }: PhotoGridProps) {
+export default function PhotoGrid({ photos, onAdd, onRemove, onReorder, label }: PhotoGridProps) {
   const inputRef = useRef<HTMLInputElement>(null);
+
+  const sensors = useSensors(
+    // 살짝 움직여야 드래그 시작 → X 버튼 클릭은 그대로 동작
+    useSensor(MouseSensor, { activationConstraint: { distance: 5 } }),
+    // 휴대폰: 꾹 눌러야 드래그 → 그냥 쓸면 화면 스크롤
+    useSensor(TouchSensor, { activationConstraint: { delay: 200, tolerance: 5 } }),
+    useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates }),
+  );
+
+  const handleDragEnd = ({ active, over }: DragEndEvent) => {
+    if (!onReorder || !over || active.id === over.id) return;
+    const from = photos.findIndex((p) => p.id === active.id);
+    const to = photos.findIndex((p) => p.id === over.id);
+    onReorder(arrayMove(photos, from, to));
+  };
 
   return (
     <div className="gap-x-medium2 gap-y-xlarge grid grid-cols-4">
@@ -49,19 +84,62 @@ export default function PhotoGrid({ photos, onAdd, onRemove, label }: PhotoGridP
           e.target.value = ""; // 같은 사진을 다시 골라도 onChange 되게
         }}
       />
-      {photos.map((photo) => (
-        <div key={photo.id} className="rounded-medium relative aspect-square overflow-hidden">
-          <Image src={photo.src} alt="" fill sizes="80px" className="object-cover" unoptimized />
-          <button
-            type="button"
-            aria-label={`${label} 삭제`}
-            onClick={() => onRemove(photo.id)}
-            className="absolute top-1 right-[3px] cursor-pointer text-gray-900"
-          >
-            <CloseCircleIcon />
-          </button>
-        </div>
-      ))}
+      <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={handleDragEnd}>
+        <SortableContext items={photos} strategy={rectSortingStrategy} disabled={!onReorder}>
+          {photos.map((photo) => (
+            <PhotoItem
+              key={photo.id}
+              photo={photo}
+              label={label}
+              sortable={!!onReorder}
+              onRemove={onRemove}
+            />
+          ))}
+        </SortableContext>
+      </DndContext>
+    </div>
+  );
+}
+
+type PhotoItemProps = {
+  photo: ShopPhoto;
+  label: string;
+  sortable: boolean;
+  onRemove: (id: string) => void;
+};
+
+function PhotoItem({ photo, label, sortable, onRemove }: PhotoItemProps) {
+  const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({
+    id: photo.id,
+  });
+
+  return (
+    <div
+      ref={setNodeRef}
+      style={{ transform: CSS.Transform.toString(transform), transition }}
+      {...attributes}
+      {...listeners}
+      className={`rounded-medium relative aspect-square overflow-hidden select-none ${
+        sortable ? "cursor-grab" : ""
+      } ${isDragging ? "z-10 opacity-80" : ""}`}
+    >
+      <Image
+        src={photo.src}
+        alt=""
+        fill
+        sizes="80px"
+        draggable={false}
+        className="object-cover"
+        unoptimized
+      />
+      <button
+        type="button"
+        aria-label={`${label} 삭제`}
+        onClick={() => onRemove(photo.id)}
+        className="absolute top-1 right-[3px] cursor-pointer text-gray-900"
+      >
+        <CloseCircleIcon />
+      </button>
     </div>
   );
 }
