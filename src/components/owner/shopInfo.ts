@@ -1,6 +1,6 @@
 /*
- * 사장님 페이지 - 샵 정보 등록 / 수정 (공용)
- * 샵 정보 입력값 타입 (팀원과 같이 사용)
+ * 사장님 페이지 - 샵 정보 등록 (1/4 ~ 4/4 공통)
+ * 입력값 타입 - 섹션들이 주고받는 샵 정보 (팀원과 같이 사용)
  */
 
 /** 매장 / 포트폴리오 사진. 새로 올린 사진은 file + 미리보기(blob:) URL */
@@ -33,3 +33,6 @@ export type ShopBasicInfo = {
   /** 회원가입 때 입력, 8443에서 수정 */
   location: { address: string; lat: number; lng: number };
 };
+
+/** 시술 메뉴 한 줄 (가격은 원, 아직 안 쓰면 undefined) */
+export type ShopMenu = { id: string; name: string; price?: number };

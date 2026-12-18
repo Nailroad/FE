@@ -1,12 +1,13 @@
 /*
- * 사장님 페이지 - 샵 정보 등록 1/4 · 샵 수정 '기본 정보' 탭
- * 기본 정보 섹션 전체: 매장사진 ~ 위치정보 입력 칸 모음
+ * 사장님 페이지 - 기본 정보 등록 (1/4) · 샵 수정 기본 정보 탭
+ * 섹션 모음 - 매장사진 / 영업정보 / 영업시간 / 사장님 연락처 / 매장 연락처 /
+ * 매장 소개 / 이벤트 / 편의시설 / 위치정보
  */
 "use client";
 
 import { useState } from "react";
 
-import PlusIcon from "@/components/icons/PlusIcon";
+import AddButton from "@/components/owner/AddButton";
 import BusinessHoursField from "@/components/owner/basic/BusinessHoursField";
 import EventCard from "@/components/owner/basic/EventCard";
 import EventSheet from "@/components/owner/basic/EventSheet";
@@ -17,7 +18,6 @@ import type { ShopBasicInfo } from "@/components/owner/shopInfo";
 import OptionButtons from "@/components/quote/OptionButtons";
 import { formatPhone } from "@/utils/formatPhone";
 
-// TODO: 입력칸 패딩 규격 (영업시간 칸과 같게 12px)
 const FIELD =
   "rounded-medium typo-body2-medium p-small2 w-full border border-gray-300 focus:outline-none";
 
@@ -118,7 +118,6 @@ export default function BasicInfoSection({ value, onChange }: BasicInfoSectionPr
             id="store-intro"
             value={value.intro}
             onChange={(e) => onChange({ ...value, intro: e.target.value })}
-            // TODO: 실제 안내 문구
             placeholder="매장을 소개해주세요"
             className="rounded-medium typo-body2-medium p-medium h-[104px] w-full resize-none border border-gray-300 bg-white text-gray-900 placeholder:text-gray-500 focus:outline-none"
           />
@@ -128,7 +127,6 @@ export default function BasicInfoSection({ value, onChange }: BasicInfoSectionPr
       </section>
 
       <section className="gap-medium flex flex-col">
-        {/* TODO: "(선택)" 규격 */}
         <h2 className="typo-body1-semibold text-gray-900">
           이벤트 <span className="typo-body2-medium text-gray-500">(선택)</span>
         </h2>
@@ -141,17 +139,14 @@ export default function BasicInfoSection({ value, onChange }: BasicInfoSectionPr
             }
           />
         ))}
-        <button
-          type="button"
+        <AddButton
           onClick={() => {
             setEventSheetKey((k) => k + 1);
             requestAnimationFrame(() => setEventSheetOpen(true));
           }}
-          className="rounded-medium2 gap-medium typo-body1-semibold flex w-full cursor-pointer items-center justify-center border border-gray-300 bg-white py-3.5 text-gray-900"
         >
-          <PlusIcon size={20} />
           이벤트 추가
-        </button>
+        </AddButton>
         <EventSheet
           key={eventSheetKey}
           open={eventSheetOpen}

@@ -1,6 +1,6 @@
 /*
- * 사장님 페이지 - 샵 정보 등록 (1/4 ~ 4/4 공용)
- * 상단 뒤로가기 + n/4 + 진행 바
+ * 사장님 페이지 - 샵 정보 등록 (1/4 ~ 4/4 공통)
+ * 상단 영역 - 뒤로가기 + n/4 + 진행 바
  */
 "use client";
 
@@ -33,7 +33,6 @@ export default function ShopRegisterHeader({ step, total }: ShopRegisterHeaderPr
           </button>
         }
         right={
-          // TODO: n/4 글자 규격
           <span className="typo-body2-medium whitespace-nowrap text-gray-500">
             {step}/{total}
           </span>

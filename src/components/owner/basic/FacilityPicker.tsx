@@ -1,6 +1,6 @@
 /*
- * 사장님 페이지 - 샵 정보 기본 정보 섹션
- * '편의시설' 여러 개 선택 칸
+ * 사장님 페이지 - 기본 정보 등록 (1/4)
+ * 편의시설 섹션 - 여러 개 선택 칸
  */
 
 import CheckBadgeIcon from "@/components/icons/CheckBadgeIcon";

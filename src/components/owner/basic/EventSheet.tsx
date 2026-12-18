@@ -1,6 +1,6 @@
 /*
- * 사장님 페이지 - 샵 정보 기본 정보 섹션
- * '이벤트 추가' 바텀시트 (피그마 8445)
+ * 사장님 페이지 - 기본 정보 등록 (1/4)
+ * 이벤트 섹션 - 이벤트 추가 바텀시트 (피그마 8445)
  */
 "use client";
 
@@ -64,7 +64,6 @@ export default function EventSheet({ open, onClose, onSubmit }: EventSheetProps)
       heightClassName="max-h-[90dvh] overflow-y-auto"
     >
       <div className="px-medium gap-large flex flex-col">
-        {/* TODO: 시트 제목 규격 */}
         <h2 className="typo-heading1-semibold text-gray-900">이벤트 추가</h2>
 
         <div className="gap-medium flex flex-col">
