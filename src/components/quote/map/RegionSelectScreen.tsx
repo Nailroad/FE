@@ -16,9 +16,9 @@ import SearchField from "@/components/quote/SearchField";
 import { MOCK_DEFAULT_CENTER } from "@/mocks/quote";
 
 const RADIUS_OPTIONS = [
+  { value: "0.5", label: "0.5km" },
   { value: "1", label: "1km" },
-  { value: "3", label: "3km" },
-  { value: "5", label: "5km" },
+  { value: "1.5", label: "1.5km" },
 ] as const;
 
 /**
@@ -117,7 +117,10 @@ export default function RegionSelectScreen() {
                 placeholder="도로명 또는 지번으로 검색"
               />
               {searchNotice && (
-                <p role="status" className="rounded-medium typo-caption1-medium mt-2 bg-white px-3 py-2">
+                <p
+                  role="status"
+                  className="rounded-medium typo-caption1-medium mt-2 bg-white px-3 py-2"
+                >
                   {searchNotice}
                 </p>
               )}
