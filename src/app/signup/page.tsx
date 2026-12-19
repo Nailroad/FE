@@ -1,12 +1,14 @@
 import Link from "next/link";
 
+import AuthEntry from "@/components/auth/AuthEntry";
 import { MEMBER_TYPES } from "@/components/auth/options";
 import SignupIntro from "@/components/auth/SignupIntro";
 import NavArrowBackIcon from "@/components/icons/NavArrowBackIcon";
 
 export default function SignupPage() {
   return (
-    <SignupIntro>
+    <AuthEntry>
+      <SignupIntro>
       <div className="gap-medium2 flex w-full flex-col">
         {MEMBER_TYPES.map(({ value, title, description }) => (
           <Link
@@ -22,6 +24,7 @@ export default function SignupPage() {
           </Link>
         ))}
       </div>
-    </SignupIntro>
+      </SignupIntro>
+    </AuthEntry>
   );
 }

@@ -3,29 +3,24 @@
 import { useState } from "react";
 
 import NavArrowDownIcon from "@/components/icons/NavArrowDownIcon";
-
-export const SIGNUP_TERMS = [
-  { id: "terms", label: "이용 약관 동의", required: true },
-  { id: "privacy", label: "개인정보 수집 및 이용동의", required: true },
-  { id: "marketing", label: "SMS 광고 수신 동의", required: false },
-] as const;
-
-export type SignupTermId = (typeof SIGNUP_TERMS)[number]["id"];
+import type { SignupTerm } from "@/types/auth";
 
 const checkboxStyle =
   "size-5 shrink-0 cursor-pointer appearance-none rounded-full border border-gray-400 checked:bg-gray-400 checked:shadow-[inset_0_0_0_3px_white]";
 
 export default function SignupTerms({
+  terms,
   agreed,
   onChange,
   showError,
 }: {
-  agreed: SignupTermId[];
-  onChange: (agreed: SignupTermId[]) => void;
+  terms: SignupTerm[];
+  agreed: number[];
+  onChange: (agreed: number[]) => void;
   showError: boolean;
 }) {
-  const [expanded, setExpanded] = useState<SignupTermId[]>([]);
-  const allAgreed = agreed.length === SIGNUP_TERMS.length;
+  const [expanded, setExpanded] = useState<number[]>([]);
+  const allAgreed = terms.every(({ termId }) => agreed.includes(termId));
 
   return (
     <fieldset className="gap-medium2 flex min-w-0 flex-col">
@@ -36,12 +31,14 @@ export default function SignupTerms({
           className={checkboxStyle}
           checked={allAgreed}
           onChange={(event) =>
-            onChange(event.target.checked ? SIGNUP_TERMS.map(({ id }) => id) : [])
+            onChange(event.target.checked ? terms.map(({ termId }) => termId) : [])
           }
         />
         약관 전체 동의
       </label>
-      {SIGNUP_TERMS.map(({ id, label, required }) => {
+      {terms.map(({ termId: id, content, required }, index) => {
+        const heading = content.match(/^\s*#{1,6}\s+([^\r\n]+)/)?.[1];
+        const label = heading ?? `약관 ${index + 1}`;
         const isExpanded = expanded.includes(id);
         const detailsId = `signup-term-${id}`;
 
@@ -79,9 +76,9 @@ export default function SignupTerms({
             <p
               id={detailsId}
               hidden={!isExpanded}
-              className="rounded-medium typo-caption1-medium mt-2 bg-gray-50 p-3 text-gray-600"
+              className="rounded-medium typo-caption1-medium mt-2 whitespace-pre-wrap bg-gray-50 p-3 text-gray-600"
             >
-              약관 본문은 준비 중이에요.
+              {content}
             </p>
           </div>
         );
