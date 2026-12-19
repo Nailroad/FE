@@ -11,8 +11,19 @@ import type { ShopBasicInfo } from "@/components/owner/shopInfo";
 import KakaoMap from "@/components/quote/map/KakaoMap";
 import { MOCK_NEARBY_STATIONS } from "@/mocks/owner";
 
-// TODO: 호선별 색 (지금은 2호선 초록만) 추후 1-9호선 추가 필요
-const LINE_COLOR: Record<string, string> = { "2": "bg-[#4d9b3a]" };
+// 2호선만 피그마 색, 나머지는 서울 지하철 노선 색으로 임의 지정
+// Tailwind가 클래스를 찾을 수 있게 전체 클래스명으로 적음
+const LINE_COLOR: Record<string, string> = {
+  "1": "bg-[#0052a4]",
+  "2": "bg-[#4d9b3a]",
+  "3": "bg-[#ef7c1c]",
+  "4": "bg-[#00a5de]",
+  "5": "bg-[#996cac]",
+  "6": "bg-[#cd7c2f]",
+  "7": "bg-[#747f00]",
+  "8": "bg-[#e6186c]",
+  "9": "bg-[#bdb092]",
+};
 
 type LocationInfoProps = {
   location: ShopBasicInfo["location"];
