@@ -65,7 +65,6 @@ export default function HomePage() {
       banners={banners}
       nailItems={nailItems}
       magazineItems={magazineItems}
-      isLoggedIn={false}
     />
   );
 }

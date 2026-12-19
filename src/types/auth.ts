@@ -1,0 +1,29 @@
+export type AccountType = "CUSTOMER" | "SHOP_OWNER";
+
+export type AuthUser = {
+  userId: number;
+  name: string;
+  email: string;
+  accountType: AccountType | null;
+  onboardingComplete: boolean;
+};
+
+export type AuthSession = {
+  accessToken: string;
+  tokenType: string;
+  expiresInSeconds: number;
+  user: AuthUser;
+};
+
+export type SignupTerm = {
+  termId: number;
+  version: string;
+  content: string;
+  required: boolean;
+};
+
+export type CompleteSignupRequest = {
+  accountType: AccountType;
+  phone: string;
+  agreements: { termId: number; agreed: boolean }[];
+};

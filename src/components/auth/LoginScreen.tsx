@@ -1,10 +1,11 @@
 import Image from "next/image";
 
+import { getKakaoLoginUrl } from "@/apis/auth";
 import nailroadLogo from "@/assets/icons/nailroad-logo.svg";
 
 import SocialAuthOptions from "./SocialAuthOptions";
 
-export default function LoginScreen() {
+export default function LoginScreen({ failed = false }: { failed?: boolean }) {
   return (
     <main className="bg-gray-0 px-medium flex min-h-dvh flex-col items-center justify-center gap-[clamp(40px,14dvh,112px)] pt-[env(safe-area-inset-top)] pb-[max(30px,env(safe-area-inset-bottom))]">
       <div className="flex flex-col items-center text-center">
@@ -25,7 +26,8 @@ export default function LoginScreen() {
           가장 쉬운 방법
         </p>
       </div>
-      <SocialAuthOptions />
+      {failed && <p role="alert">카카오 로그인을 완료하지 못했어요. 다시 시도해 주세요.</p>}
+      <SocialAuthOptions kakaoLoginUrl={getKakaoLoginUrl()} />
     </main>
   );
 }

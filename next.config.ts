@@ -4,6 +4,11 @@ const nextConfig: NextConfig = {
   /* config options here */
   cacheComponents: true,
   partialPrefetching: true,
+  env: {
+    NEXT_PUBLIC_AUTH_API_ORIGIN: process.env.API_PROXY_TARGET
+      ? new URL(process.env.API_PROXY_TARGET).origin
+      : "",
+  },
   // /api/* 요청을 실제 API 서버로 전달 (브라우저 입장에선 같은 주소라 CORS 안 걸림)
   async rewrites() {
     const target = process.env.API_PROXY_TARGET;
