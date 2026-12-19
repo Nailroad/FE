@@ -9,6 +9,7 @@ import Header from "@/components/common/Header";
 import CustomNailEmptyState from "@/components/custom-nail/CustomNailEmptyState";
 import BellIcon from "@/components/icons/BellIcon";
 import SettingIcon from "@/components/icons/SettingIcon";
+import { useAuthSession } from "@/hooks/useAuthSession";
 import { useBookmarks } from "@/hooks/useBookmarks";
 
 export type HomeBanner = {
@@ -40,7 +41,6 @@ type HomeScreenProps = {
   banners: HomeBanner[];
   nailItems: HomeNailItem[];
   magazineItems: HomeMagazineItem[];
-  isLoggedIn: boolean;
   notificationHref?: string;
 };
 
@@ -59,9 +59,10 @@ export default function HomeScreen({
   banners,
   nailItems,
   magazineItems,
-  isLoggedIn,
   notificationHref = "/notifications",
 }: HomeScreenProps) {
+  const { data: session } = useAuthSession();
+  const isLoggedIn = session?.user.onboardingComplete === true;
   const { ids: bookmarkedDesignIds } = useBookmarks();
   const showPersonalizedNails = isLoggedIn && bookmarkedDesignIds.length > 0 && nailItems.length > 0;
   const visibleBanners = banners.length > 1 ? [banners[0], banners[1], banners[0]] : banners;

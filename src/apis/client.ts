@@ -24,6 +24,7 @@ export class ApiError extends Error {
   constructor(
     public code: string,
     message: string,
+    public status?: number,
   ) {
     super(message);
   }
@@ -49,11 +50,15 @@ export async function apiGet<T>(path: string, query?: Record<string, QueryValue>
     }
   }
 
-  const res = await fetch(url);
-  const json = (await res.json()) as ApiResponse<T>;
+  return requestResult<T>(url);
+}
 
-  if (!res.ok || !json.isSuccess) {
-    throw new ApiError(json.code, json.message);
+export async function requestResult<T>(url: URL, init?: RequestInit): Promise<T> {
+  const res = await fetch(url, init);
+  const json: ApiResponse<T> | null = await res.json().catch(() => null);
+
+  if (!res.ok || !json?.isSuccess) {
+    throw new ApiError(json?.code ?? "REQUEST_FAILED", json?.message ?? "요청을 처리하지 못했어요.", res.status);
   }
   return json.result;
 }

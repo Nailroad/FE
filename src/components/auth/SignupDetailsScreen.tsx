@@ -1,17 +1,20 @@
 "use client";
 
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import Image from "next/image";
 import Link from "next/link";
-import { type FormEvent, useState } from "react";
+import { type FormEvent, useRef, useState } from "react";
 
+import { completeSignup, getSignupTerms, sendSignupCode, verifySignupCode } from "@/apis/auth";
+import { ApiError } from "@/apis/client";
 import successIcon from "@/assets/icons/success.svg";
 import Button from "@/components/common/Button";
 import CheckCircleIcon from "@/components/icons/CheckCircleIcon";
-import { SIGNUP_PREVIEW_VERIFICATION_CODE } from "@/mocks/auth";
+import { authSessionQuery, useAuthSession } from "@/hooks/useAuthSession";
 
 import type { SignupMemberType } from "./options";
 import SignupBackBar from "./SignupBackBar";
-import SignupTerms, { SIGNUP_TERMS, type SignupTermId } from "./SignupTerms";
+import SignupTerms from "./SignupTerms";
 
 type PhoneVerification = "idle" | "code-sent" | "verified";
 
@@ -36,14 +39,53 @@ export default function SignupDetailsScreen({
   const [verification, setVerification] = useState<PhoneVerification>("idle");
   const [code, setCode] = useState("");
   const [codeError, setCodeError] = useState("");
-  const [agreed, setAgreed] = useState<SignupTermId[]>([]);
+  const [agreed, setAgreed] = useState<number[]>([]);
   const [showTermsError, setShowTermsError] = useState(false);
   const [complete, setComplete] = useState(false);
+  const [pending, setPending] = useState<"send" | "verify" | "signup" | null>(null);
+  const [submitError, setSubmitError] = useState("");
+  const inFlight = useRef(false);
+  const queryClient = useQueryClient();
+  const auth = useAuthSession();
+  const user = auth.data?.user;
+
+  async function getAccessToken() {
+    const session = await queryClient.fetchQuery(authSessionQuery);
+    if (!session) throw new ApiError("AUTH_REQUIRED", "카카오 로그인을 다시 해 주세요.", 401);
+    return session.accessToken;
+  }
+
+  const termsQuery = useQuery({
+    queryKey: ["signup-terms", user?.userId],
+    enabled: Boolean(user && !user.onboardingComplete),
+    queryFn: async () => getSignupTerms(await getAccessToken()),
+    retry: false,
+  });
+  const terms = termsQuery.data ?? [];
 
   const verified = verification === "verified";
-  const hasRequiredAgreements = SIGNUP_TERMS.every(
-    ({ id, required }) => !required || agreed.includes(id),
+  const hasRequiredAgreements = terms.every(
+    ({ termId, required }) => !required || agreed.includes(termId),
   );
+
+  async function runRequest(
+    action: NonNullable<typeof pending>,
+    request: (accessToken: string) => Promise<void>,
+    showError: (message: string) => void,
+  ) {
+    if (inFlight.current) return;
+    inFlight.current = true;
+    setPending(action);
+    showError("");
+    try {
+      await request(await getAccessToken());
+    } catch (error) {
+      showError(error instanceof ApiError ? error.message : "요청에 실패했어요. 다시 시도해 주세요.");
+    } finally {
+      inFlight.current = false;
+      setPending(null);
+    }
+  }
 
   function changePhone(value: string) {
     const digits = value.replace(/\D/g, "").slice(0, 11);
@@ -74,25 +116,31 @@ export default function SignupDetailsScreen({
   function requestCode() {
     if (!validatePhone()) return;
 
-    setVerification("code-sent");
-    setCode("");
-    setCodeError("");
+    void runRequest("send", async (token) => {
+      await sendSignupCode(token, phone);
+      setVerification("code-sent");
+      setCode("");
+      setCodeError("");
+    }, setPhoneError);
   }
 
   function verifyCode() {
     if (verification !== "code-sent") return;
 
-    if (code !== SIGNUP_PREVIEW_VERIFICATION_CODE) {
-      setCodeError("인증번호가 올바르지 않아요.");
+    if (code.length !== 6) {
+      setCodeError("인증번호 6자리를 입력해 주세요.");
       return;
     }
 
-    setCodeError("");
-    setVerification("verified");
+    void runRequest("verify", async (token) => {
+      await verifySignupCode(token, phone, code);
+      setVerification("verified");
+    }, setCodeError);
   }
 
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (inFlight.current || terms.length === 0 || termsQuery.isError) return;
     if (!validatePhone()) return;
 
     if (!verified) {
@@ -109,7 +157,17 @@ export default function SignupDetailsScreen({
       return;
     }
 
-    setComplete(true);
+    void runRequest("signup", async (token) => {
+      const nextUser = await completeSignup(token, {
+        accountType: memberType === "owner" ? "SHOP_OWNER" : "CUSTOMER",
+        phone,
+        agreements: terms.map(({ termId }) => ({ termId, agreed: agreed.includes(termId) })),
+      });
+      const updatedAt = queryClient.getQueryState(authSessionQuery.queryKey)?.dataUpdatedAt;
+      queryClient.setQueryData(authSessionQuery.queryKey,
+        (previous) => previous && { ...previous, user: nextUser }, { updatedAt });
+      setComplete(true);
+    }, setSubmitError);
   }
 
   if (complete) {
@@ -117,7 +175,7 @@ export default function SignupDetailsScreen({
 
     return (
       <main className="bg-gray-0 flex min-h-dvh flex-col pt-[env(safe-area-inset-top)]">
-        <SignupBackBar onBack={() => setComplete(false)} />
+        <SignupBackBar href="/home" />
         <div className="px-medium flex flex-1 flex-col items-center gap-8 pt-[clamp(64px,19dvh,157px)] pb-[max(34px,env(safe-area-inset-bottom))]">
           <div className="gap-xlarge flex flex-col items-center text-center">
             <Image src={successIcon} alt="" width={72} height={72} unoptimized />
@@ -142,6 +200,15 @@ export default function SignupDetailsScreen({
           </Link>
         </div>
       </main>
+    );
+  }
+
+  if (auth.isPending) return <p role="status" className="p-medium">로그인 상태를 확인하고 있어요.</p>;
+  if (!user || user.onboardingComplete) {
+    return (
+      <Link className="p-medium underline" href={user ? "/home" : "/login"}>
+        {user ? "홈으로 이동" : "카카오 로그인 후 회원가입을 진행해 주세요"}
+      </Link>
     );
   }
 
@@ -174,7 +241,7 @@ export default function SignupDetailsScreen({
               value={formatPhoneNumber(phone)}
               onChange={(event) => changePhone(event.target.value)}
               placeholder="010-1234-5678"
-              readOnly={verified}
+              disabled={pending !== null}
               aria-invalid={Boolean(phoneError)}
               aria-describedby={phoneError ? "signup-phone-error" : undefined}
               className="min-w-0 flex-1 placeholder:text-gray-500 focus:outline-none"
@@ -185,8 +252,8 @@ export default function SignupDetailsScreen({
                 <span className="sr-only">전화번호 인증 완료</span>
               </span>
             ) : phone ? (
-              <button type="button" className="shrink-0 cursor-pointer" onClick={requestCode}>
-                인증번호 발송
+              <button type="button" disabled={pending !== null} className="shrink-0 cursor-pointer" onClick={requestCode}>
+                {pending === "send" ? "발송 중" : verification === "code-sent" ? "재발송" : "인증번호 발송"}
               </button>
             ) : null}
           </div>
@@ -207,6 +274,7 @@ export default function SignupDetailsScreen({
                   type="text"
                   inputMode="numeric"
                   autoComplete="one-time-code"
+                  disabled={pending !== null}
                   placeholder="인증번호 입력"
                   value={code}
                   onChange={(event) => {
@@ -223,7 +291,7 @@ export default function SignupDetailsScreen({
                   }}
                   className="min-w-0 flex-1 placeholder:text-gray-500 focus:outline-none"
                 />
-                <button type="button" className="shrink-0 cursor-pointer" onClick={verifyCode}>
+                <button type="button" disabled={pending !== null} className="shrink-0 cursor-pointer" onClick={verifyCode}>
                   확인
                 </button>
               </div>
@@ -240,18 +308,27 @@ export default function SignupDetailsScreen({
           )}
         </div>
         <div className="mt-[64px] mb-8">
-          <SignupTerms
+          {termsQuery.isPending ? <p role="status">약관을 불러오고 있어요.</p> : null}
+          {termsQuery.isError || (termsQuery.isSuccess && terms.length === 0) ? (
+            <div role="status">
+              약관을 불러오지 못했어요.{" "}
+              <button type="button" className="underline" onClick={() => void termsQuery.refetch()}>다시 시도</button>
+            </div>
+          ) : null}
+          {terms.length > 0 && <SignupTerms
+            terms={terms}
             agreed={agreed}
             onChange={(next) => {
               setAgreed(next);
-              if (SIGNUP_TERMS.every(({ id, required }) => !required || next.includes(id))) {
+              if (terms.every(({ termId, required }) => !required || next.includes(termId))) {
                 setShowTermsError(false);
               }
             }}
             showError={showTermsError}
-          />
+          />}
         </div>
-        <Button type="submit" className={`mt-auto shrink-0 cursor-pointer ${ACTION_CLASS}`}>
+        {submitError && <p role="alert" className="mb-2 text-red-500">{submitError}</p>}
+        <Button type="submit" disabled={terms.length === 0 || termsQuery.isError || pending === "send" || pending === "verify"} loading={pending === "signup"} className={`mt-auto shrink-0 cursor-pointer ${ACTION_CLASS}`}>
           회원가입 완료
         </Button>
       </form>
