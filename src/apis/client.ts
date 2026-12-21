@@ -37,8 +37,13 @@ type QueryValue = string | number | readonly string[] | null | undefined;
  * - 쿼리 값이 배열이면 같은 이름으로 여러 번 붙임 (colorCode=RED&colorCode=BLUE)
  * - 비어 있는 값은 빼고 보냄
  * - 응답에서 result만 꺼내서 돌려줌
+ * - accessToken을 주면 같이 보냄 (비로그인도 되는 API에서 로그인 시 찜 여부 등을 받을 때)
  */
-export async function apiGet<T>(path: string, query?: Record<string, QueryValue>): Promise<T> {
+export async function apiGet<T>(
+  path: string,
+  query?: Record<string, QueryValue>,
+  accessToken?: string,
+): Promise<T> {
   const url = new URL(path, getBaseUrl());
 
   for (const [key, value] of Object.entries(query ?? {})) {
@@ -50,7 +55,10 @@ export async function apiGet<T>(path: string, query?: Record<string, QueryValue>
     }
   }
 
-  return requestResult<T>(url);
+  return requestResult<T>(
+    url,
+    accessToken ? { headers: { Authorization: `Bearer ${accessToken}` } } : undefined,
+  );
 }
 
 type ApiRequestOptions = {

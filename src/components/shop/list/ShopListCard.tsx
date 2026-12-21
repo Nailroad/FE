@@ -1,6 +1,6 @@
 /*
  * 샵 목록 카드 (피그마 Card/ShopPreview)
- * 샵 이름 + 찜(수) / 영업중 · 별점 / 사진 가로 스크롤. 카드를 누르면 샵 상세
+ * 샵 이름 + 찜 / 영업중 · 별점 / 사진 가로 스크롤. 카드를 누르면 샵 상세
  */
 "use client";
 
@@ -33,18 +33,16 @@ export default function ShopListCard({ shop, onLikeChange }: ShopListCardProps) 
             aria-pressed={shop.isLiked}
             aria-label={shop.isLiked ? "찜 해제" : "찜하기"}
             onClick={() => onLikeChange(shop.shopId, !shop.isLiked)}
-            className="relative z-10 flex shrink-0 cursor-pointer items-center gap-0.5"
+            className="relative z-10 flex shrink-0 cursor-pointer items-center"
           >
+            {/* TODO: 찜 수는 API에 없어서 숨김 */}
             <HeartIcon active={shop.isLiked} />
-            <span
-              className={`typo-caption1-medium ${shop.isLiked ? "text-[#ed5564]" : "text-gray-600"}`}
-            >
-              {shop.likeCount.toLocaleString()}
-            </span>
           </button>
         </div>
         <p className="gap-medium flex items-center text-gray-900">
-          <span className="typo-body2-medium">{shop.status === "OPERATING" ? "영업중" : "휴무중"}</span>
+          <span className="typo-body2-medium">
+            {shop.status === "OPERATING" ? "영업중" : "휴무중"}
+          </span>
           <span className="flex items-center gap-0.5">
             <StarFillIcon size={16} className="text-[#ed5564]" />
             <span className="typo-body2-medium">{shop.averageRating}</span>
@@ -55,15 +53,32 @@ export default function ShopListCard({ shop, onLikeChange }: ShopListCardProps) 
         </p>
       </div>
 
-      <ul className="gap-medium relative z-10 -mr-4 flex overflow-x-auto pr-4 [scrollbar-width:none]">
-        {shop.imageUrls.map((src, index) => (
-          <li key={src} className="rounded-medium relative h-[120px] w-[156px] shrink-0 overflow-hidden bg-gray-200">
-            <Link href={`/shop/${shop.shopId}`} tabIndex={-1} aria-hidden="true" className="absolute inset-0">
-              <Image src={src} alt={`${shop.shopName} 사진 ${index + 1}`} fill sizes="156px" className="object-cover" />
-            </Link>
-          </li>
-        ))}
-      </ul>
+      {shop.imageUrls.length > 0 && (
+        <ul className="gap-medium relative z-10 -mr-4 flex [scrollbar-width:none] overflow-x-auto pr-4">
+          {shop.imageUrls.map((src, index) => (
+            <li
+              key={src}
+              className="rounded-medium relative h-[120px] w-[156px] shrink-0 overflow-hidden bg-gray-200"
+            >
+              <Link
+                href={`/shop/${shop.shopId}`}
+                tabIndex={-1}
+                aria-hidden="true"
+                className="absolute inset-0"
+              >
+                <Image
+                  src={src}
+                  alt={`${shop.shopName} 사진 ${index + 1}`}
+                  fill
+                  sizes="156px"
+                  unoptimized
+                  className="object-cover"
+                />
+              </Link>
+            </li>
+          ))}
+        </ul>
+      )}
     </article>
   );
 }

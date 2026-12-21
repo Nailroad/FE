@@ -1,5 +1,5 @@
 /*
- * 샵 상세 - 아래 고정 바 (찜 + 찜 수, 견적 요청하기)
+ * 샵 상세 - 아래 고정 바 (찜, 견적 요청하기)
  */
 "use client";
 
@@ -10,11 +10,10 @@ import HeartIcon from "@/components/icons/HeartIcon";
 
 type ShopDetailBottomBarProps = {
   liked: boolean;
-  likeCount: number;
   onLikeChange: (liked: boolean) => void;
 };
 
-export default function ShopDetailBottomBar({ liked, likeCount, onLikeChange }: ShopDetailBottomBarProps) {
+export default function ShopDetailBottomBar({ liked, onLikeChange }: ShopDetailBottomBarProps) {
   const router = useRouter();
 
   return (
@@ -29,8 +28,8 @@ export default function ShopDetailBottomBar({ liked, likeCount, onLikeChange }: 
           onClick={() => onLikeChange(!liked)}
           className="flex w-[41px] shrink-0 cursor-pointer flex-col items-center"
         >
+          {/* TODO: 찜 수는 API에 없어서 숨김 */}
           <HeartIcon active={liked} />
-          <span className="typo-caption1-medium text-gray-900">{likeCount.toLocaleString()}</span>
         </button>
         {/* TODO: 견적 요청에 이 샵을 지정 샵으로 미리 선택 */}
         <Button onClick={() => router.push("/quote")} className="flex-1">

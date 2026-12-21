@@ -71,6 +71,8 @@ export type ShopDetailResponse = {
   introduction: string | null;
   events: ShopEventDto[];
   prices: ShopPriceDto[];
+  /** 등록순 */
+  designers: DesignerResponse[];
   averageRating: number;
   reviewCount: number;
   isLiked: boolean;
@@ -79,7 +81,19 @@ export type ShopDetailResponse = {
 /** GET /shops 정렬 */
 export type ShopSort = "DISTANCE" | "LATEST" | "RATING" | "REVIEW_COUNT";
 
-/** GET /shops 목록 한 칸 + 찜 수 (TODO: API에 찜 수 없음) */
+/** GET /shops 요청 값 (지도 범위가 있어야 정렬이 적용됨) */
+export type ShopListParams = {
+  keyword?: string;
+  cursor?: number;
+  size?: number;
+  south?: number;
+  north?: number;
+  west?: number;
+  east?: number;
+  sort?: ShopSort;
+};
+
+/** GET /shops 목록 한 칸 */
 export type ShopListItem = {
   shopId: number;
   shopName: string;
@@ -91,32 +105,50 @@ export type ShopListItem = {
   averageRating: number;
   reviewCount: number;
   isLiked: boolean;
-  likeCount: number;
 };
 
-/* ───────────── 샵 상세 화면용 (API에 아직 없는 값 포함) ───────────── */
+export type ShopListResponse = {
+  items: ShopListItem[];
+  size: number;
+  hasNext: boolean;
+  /** 다음 페이지 cursor (마지막 샵 ID) */
+  nextCursor: number | null;
+};
 
+/** GET /shops/{shopId}/reviews 한 칸 */
 export type ShopReview = {
-  id: number;
+  reviewId: number;
+  /** 익명 닉네임 (같은 회원은 항상 같음) */
   nickname: string;
   /** 1 ~ 5 */
   rating: number;
-  imageUrls: string[];
   content: string;
+  imageUrls: string[];
+  createdAt: string | null;
+};
+
+export type ShopReviewListResponse = {
+  items: ShopReview[];
+  size: number;
+  hasNext: boolean;
+  nextCursor: number | null;
+};
+
+/** GET /shops/{shopId}/reviews/summary */
+export type ShopReviewSummary = {
+  totalCount: number;
+  averageRating: number;
+  /** 5점부터 1점까지 항상 5개 */
+  ratingCounts: { rating: number; count: number }[];
 };
 
 /**
- * 샵 상세 화면 데이터 = 샵 상세 조회 응답 + 아직 API에 없는 값
- * TODO: 찜 수 / 가까운 역 / 디자인 / 디자이너 / 리뷰 API 나오면 교체
+ * 샵 상세 화면 데이터 = 샵 상세 조회 응답 + 아직 API에 없는 값 (목업)
+ * TODO: 가까운 역 / 샵 디자인 API 나오면 교체
  */
 export type ShopDetail = ShopDetailResponse & {
-  likeCount: number;
   stations: { line: string; name: string; distance: number }[];
   designs: { id: number; imageUrl: string; width: number; height: number; bookmarked: boolean }[];
-  designers: DesignerResponse[];
-  reviews: ShopReview[];
-  /** 5점 ~ 1점 순서로 리뷰 개수 */
-  ratingCounts: [number, number, number, number, number];
 };
 
 /** 디자이너 추가 / 수정 요청 (수정은 보낸 칸만 바뀜) */

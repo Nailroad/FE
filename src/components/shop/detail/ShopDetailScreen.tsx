@@ -7,9 +7,13 @@
 import { notFound, useParams, useRouter } from "next/navigation";
 import { useState } from "react";
 
+import { ApiError } from "@/apis/client";
 import TopBar from "@/components/common/TopBar";
 import NavArrowBackIcon from "@/components/icons/NavArrowBackIcon";
-import { findMockShopDetail } from "@/mocks/shop";
+import { useShopDetail } from "@/hooks/useShopDetail";
+import { useShopLike } from "@/hooks/useShopLike";
+import { MOCK_SHOP_EXTRAS } from "@/mocks/shop";
+import type { ShopDetail } from "@/types/shop";
 
 import BasicInfoTab from "./BasicInfoTab";
 import DesignerTab from "./DesignerTab";
@@ -31,27 +35,43 @@ const TAB_PANELS = {
 export default function ShopDetailScreen() {
   const router = useRouter();
   const { shopId } = useParams<{ shopId: string }>();
-  // TODO: 샵 상세 조회 API (GET /shops/{shopId})
-  const shop = findMockShopDetail(Number(shopId));
+  const id = Number(shopId);
+  const { data, isPending, error } = useShopDetail(id);
+  const changeLike = useShopLike();
 
   const [tab, setTab] = useState<ShopDetailTab>("basic");
-  // TODO: 찜 API (PUT / DELETE /shops/{shopId}/like)
-  const [liked, setLiked] = useState(shop?.isLiked ?? false);
 
-  if (!shop) notFound();
+  if (!Number.isInteger(id) || id <= 0) notFound();
+  if (error instanceof ApiError && error.status === 404) notFound();
 
+  const topBar = (
+    <TopBar
+      left={
+        <button type="button" aria-label="뒤로 가기" onClick={() => router.back()} className="cursor-pointer">
+          <NavArrowBackIcon />
+        </button>
+      }
+    />
+  );
+
+  if (!data) {
+    return (
+      <main className="flex min-h-dvh flex-col bg-white">
+        {topBar}
+        <p className="typo-body2-medium py-10 text-center text-gray-600">
+          {isPending ? "불러오는 중..." : "샵 정보를 불러오지 못했어요."}
+        </p>
+      </main>
+    );
+  }
+
+  // TODO: 가까운 역 / 샵 디자인은 API에 없어서 목업
+  const shop: ShopDetail = { ...data, ...MOCK_SHOP_EXTRAS };
   const Panel = TAB_PANELS[tab];
-  const likeCount = shop.likeCount + (liked === shop.isLiked ? 0 : liked ? 1 : -1);
 
   return (
     <main className="flex min-h-dvh flex-col bg-white">
-      <TopBar
-        left={
-          <button type="button" aria-label="뒤로 가기" onClick={() => router.back()} className="cursor-pointer">
-            <NavArrowBackIcon />
-          </button>
-        }
-      />
+      {topBar}
 
       <div className="flex flex-col gap-8">
         <ShopDetailHeader shop={shop} />
@@ -65,7 +85,10 @@ export default function ShopDetailScreen() {
         </div>
       </div>
 
-      <ShopDetailBottomBar liked={liked} likeCount={likeCount} onLikeChange={setLiked} />
+      <ShopDetailBottomBar
+        liked={shop.isLiked}
+        onLikeChange={(liked) => changeLike(shop.shopId, liked)}
+      />
     </main>
   );
 }

@@ -8,21 +8,23 @@
 import { useRouter } from "next/navigation";
 import { useCallback, useRef, useState } from "react";
 
+import defaultPhoto from "@/assets/images/default_photo.png";
 import ShopCard from "@/components/common/ShopCard";
-import KakaoMap, { type LatLng } from "@/components/quote/map/KakaoMap";
+import KakaoMap from "@/components/quote/map/KakaoMap";
 import MapShop from "@/components/quote/map/MapShop";
 import MyLocationButton from "@/components/quote/map/MyLocationButton";
 import SearchField from "@/components/quote/SearchField";
+import { useShopLike } from "@/hooks/useShopLike";
 import { MOCK_DEFAULT_CENTER } from "@/mocks/quote";
 
 import ShopFilterBar from "./ShopFilterBar";
-import ShopListCard from "./ShopListCard";
+import ShopListResults from "./ShopListResults";
 import ShopListSheet, { type SheetState } from "./ShopListSheet";
-import { useShopList } from "./useShopList";
+import { type MapBounds, useShopList } from "./useShopList";
 
 export default function ShopMapScreen() {
   const router = useRouter();
-  const [center, setCenter] = useState<LatLng>(MOCK_DEFAULT_CENTER);
+  const [bounds, setBounds] = useState<MapBounds>();
   const [sheet, setSheet] = useState<Exclude<SheetState, "hidden">>("expanded");
   const [selectedId, setSelectedId] = useState<number | null>(null);
   const [keyword, setKeyword] = useState("");
@@ -30,18 +32,28 @@ export default function ShopMapScreen() {
   // 말풍선을 누를 때 지도 클릭도 같이 들어오는 경우 무시
   const markerClickedAt = useRef(0);
 
-  const { shops, sort, setSort, openOnly, setOpenOnly, changeLike } = useShopList({ center });
+  // 지도가 처음 멈춰서 범위를 알게 된 뒤부터 요청
+  const list = useShopList({ bounds, enabled: !!bounds });
+  const { shops, sort, setSort, openOnly, setOpenOnly } = list;
+  const changeLike = useShopLike();
   const selected = shops.find((shop) => shop.shopId === selectedId);
 
-  const handleCreate = useCallback((map: kakao.maps.Map) => {
-    mapRef.current = map;
+  // 지도에 보이는 범위로 다시 조회
+  const updateBounds = useCallback((map: kakao.maps.Map) => {
+    const range = map.getBounds();
+    const sw = range.getSouthWest();
+    const ne = range.getNorthEast();
+    setBounds({ south: sw.getLat(), north: ne.getLat(), west: sw.getLng(), east: ne.getLng() });
   }, []);
 
-  // TODO: 지도 범위(south / north / west / east)로 GET /shops
-  const handleIdle = useCallback((map: kakao.maps.Map) => {
-    const c = map.getCenter();
-    setCenter({ lat: c.getLat(), lng: c.getLng() });
-  }, []);
+  // idle은 처음 뜰 때는 안 불려서 만들어질 때도 범위를 읽음
+  const handleCreate = useCallback(
+    (map: kakao.maps.Map) => {
+      mapRef.current = map;
+      updateBounds(map);
+    },
+    [updateBounds],
+  );
 
   const handleMapClick = useCallback(() => {
     if (Date.now() - markerClickedAt.current < 300) return;
@@ -61,7 +73,7 @@ export default function ShopMapScreen() {
         level={5}
         className="size-full"
         onCreate={handleCreate}
-        onIdle={handleIdle}
+        onIdle={updateBounds}
         onClick={handleMapClick}
       >
         {shops.map((shop) => (
@@ -106,18 +118,16 @@ export default function ShopMapScreen() {
           />
         }
       >
-        <ul className="px-medium">
-          {shops.map((shop) => (
-            <li key={shop.shopId}>
-              <ShopListCard shop={shop} onLikeChange={changeLike} />
-            </li>
-          ))}
-        </ul>
-        {shops.length === 0 && (
-          <p className="typo-body2-medium px-medium py-10 text-center text-gray-600">
-            조건에 맞는 샵이 없어요.
-          </p>
-        )}
+        <ShopListResults
+          shops={shops}
+          isPending={list.isPending}
+          isError={list.isError}
+          hasNextPage={list.hasNextPage}
+          isFetchingNextPage={list.isFetchingNextPage}
+          fetchNextPage={list.fetchNextPage}
+          onLikeChange={changeLike}
+          emptyText="이 지역에 샵이 없어요."
+        />
       </ShopListSheet>
 
       {selected && (
@@ -129,7 +139,7 @@ export default function ShopMapScreen() {
             onClick={() => router.push(`/shop/${selected.shopId}`)}
             onKeyDown={(e) => e.key === "Enter" && router.push(`/shop/${selected.shopId}`)}
             className="cursor-pointer"
-            imageSrc={selected.imageUrls[0]}
+            imageSrc={selected.imageUrls[0] ?? defaultPhoto.src}
             imageAlt={selected.shopName}
             name={selected.shopName}
             address={selected.shopAddress}

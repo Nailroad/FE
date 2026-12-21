@@ -1,6 +1,6 @@
 /*
  * 샵 검색 결과 (피그마 핸드오프 > 샵: Frame 8300)
- * 검색창 + 정렬 · 영업중 + 샵 목록 (샵 이름 / 주소로 거름)
+ * 검색창 + 정렬 · 영업중 + 샵 목록 (GET /shops keyword)
  */
 "use client";
 
@@ -8,9 +8,10 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { useState } from "react";
 
 import SearchField from "@/components/quote/SearchField";
+import { useShopLike } from "@/hooks/useShopLike";
 
 import ShopFilterBar, { SORT_OPTIONS } from "./ShopFilterBar";
-import ShopListCard from "./ShopListCard";
+import ShopListResults from "./ShopListResults";
 import { useShopList } from "./useShopList";
 
 // 검색 화면은 지도 위치가 없어서 거리순 제외
@@ -22,10 +23,10 @@ export default function ShopSearchScreen() {
   const [input, setInput] = useState(searchParams.get("keyword") ?? "");
   const [keyword, setKeyword] = useState(input);
 
-  const { shops, sort, setSort, openOnly, setOpenOnly, changeLike } = useShopList({
-    keyword,
-    initialSort: "LATEST",
-  });
+  // TODO: 지도 범위 없이 보내면 정렬이 적용되지 않음 (백엔드 확인 필요)
+  const list = useShopList({ keyword, initialSort: "LATEST" });
+  const { shops, sort, setSort, openOnly, setOpenOnly } = list;
+  const changeLike = useShopLike();
 
   const search = (value: string) => {
     setKeyword(value);
@@ -57,19 +58,16 @@ export default function ShopSearchScreen() {
         sortOptions={SEARCH_SORT_OPTIONS}
       />
 
-      {shops.length > 0 ? (
-        <ul className="px-medium">
-          {shops.map((shop) => (
-            <li key={shop.shopId}>
-              <ShopListCard shop={shop} onLikeChange={changeLike} />
-            </li>
-          ))}
-        </ul>
-      ) : (
-        <p className="typo-body2-medium px-medium py-10 text-center text-gray-600">
-          검색 결과가 없어요.
-        </p>
-      )}
+      <ShopListResults
+        shops={shops}
+        isPending={list.isPending}
+        isError={list.isError}
+        hasNextPage={list.hasNextPage}
+        isFetchingNextPage={list.isFetchingNextPage}
+        fetchNextPage={list.fetchNextPage}
+        onLikeChange={changeLike}
+        emptyText="검색 결과가 없어요."
+      />
     </main>
   );
 }

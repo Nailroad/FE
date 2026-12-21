@@ -42,6 +42,7 @@ export default function ShopDetailHeader({ shop }: ShopDetailHeaderProps) {
               sizes="294px"
               className="object-cover"
               priority={index === 0}
+              unoptimized
             />
           </li>
         ))}
