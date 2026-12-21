@@ -1,29 +1,56 @@
 /**
- * 사장님 샵 / 디자이너 API
- * - 모두 로그인 토큰 필요 (샵 상세 조회만 비로그인 가능)
- * - 샵 수정 · 디자이너 API는 승인된 샵만 가능
+ * 샵 / 디자이너 / 리뷰 API
+ * - 조회(목록 / 상세 / 리뷰)는 비로그인 가능. 토큰을 주면 찜 여부가 반영됨
+ * - 나머지는 로그인 토큰 필요. 샵 수정 · 디자이너 API는 승인된 샵만 가능
  */
 
 import type {
   DesignerRequest,
   DesignerResponse,
   ShopDetailResponse,
+  ShopListParams,
+  ShopListResponse,
   ShopRegistrationRequest,
   ShopRegistrationResponse,
+  ShopReviewListResponse,
+  ShopReviewSummary,
   ShopUpdateRequest,
   ShopUpdateResponse,
 } from "@/types/shop";
 
-import { apiRequest } from "./client";
+import { apiGet, apiRequest } from "./client";
 
 /** 샵 신청 (온보딩) */
 export function createShop(accessToken: string, body: ShopRegistrationRequest) {
   return apiRequest<ShopRegistrationResponse>("/api/v1/shops", { method: "POST", accessToken, body });
 }
 
+/** 샵 목록 조회 (이름 검색 / 지도 범위 / 정렬) */
+export function getShops(params: ShopListParams, accessToken?: string) {
+  return apiGet<ShopListResponse>("/api/v1/shops", params, accessToken);
+}
+
 /** 샵 상세 조회 */
-export function getShop(accessToken: string, shopId: number) {
-  return apiRequest<ShopDetailResponse>(`/api/v1/shops/${shopId}`, { accessToken });
+export function getShop(shopId: number, accessToken?: string) {
+  return apiGet<ShopDetailResponse>(`/api/v1/shops/${shopId}`, undefined, accessToken);
+}
+
+/** 샵 찜 추가 / 해제 (이미 그 상태여도 성공) */
+export function setShopLike(accessToken: string, shopId: number, liked: boolean) {
+  return apiRequest<void>(`/api/v1/shops/${shopId}/like`, {
+    method: liked ? "PUT" : "DELETE",
+    accessToken,
+  });
+}
+
+/** 리뷰 목록 (최신순) */
+export function getShopReviews(shopId: number, params: { cursor?: number; size?: number }) {
+  return apiGet<ShopReviewListResponse>(`/api/v1/shops/${shopId}/reviews`, params);
+}
+
+/** 리뷰 요약 (전체 수 / 평균 / 점수별 수) */
+export function getShopReviewSummary(shopId: number) {
+  return apiGet<ShopReviewSummary>(`/api/v1/shops/${shopId}/reviews/summary`);
 }
 
 /** 샵 정보 수정 */

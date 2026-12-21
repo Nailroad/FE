@@ -20,7 +20,7 @@ type Facility = {
   Icon: ComponentType<{ className?: string }>;
 };
 
-const FACILITIES: Facility[] = [
+export const FACILITIES: Facility[] = [
   { value: "parking", label: "주차 가능", Icon: ParkingIcon },
   { value: "wifi", label: "와이파이", Icon: WifiIcon },
   { value: "card", label: "카드 결제", Icon: CardIcon },
