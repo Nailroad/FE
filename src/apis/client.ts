@@ -53,6 +53,29 @@ export async function apiGet<T>(path: string, query?: Record<string, QueryValue>
   return requestResult<T>(url);
 }
 
+type ApiRequestOptions = {
+  method?: "GET" | "POST" | "PUT" | "PATCH" | "DELETE";
+  /** 로그인 토큰 (useAuthSession().data.accessToken) */
+  accessToken: string;
+  body?: unknown;
+};
+
+/**
+ * 로그인이 필요한 API 요청 공통 함수
+ * - Authorization: Bearer 토큰을 붙여서 보냄
+ * - body가 있으면 JSON으로 보냄
+ */
+export function apiRequest<T>(path: string, { method = "GET", accessToken, body }: ApiRequestOptions) {
+  const headers = new Headers({ Authorization: `Bearer ${accessToken}` });
+  if (body !== undefined) headers.set("Content-Type", "application/json");
+
+  return requestResult<T>(new URL(path, getBaseUrl()), {
+    method,
+    headers,
+    body: body === undefined ? undefined : JSON.stringify(body),
+  });
+}
+
 export async function requestResult<T>(url: URL, init?: RequestInit): Promise<T> {
   const res = await fetch(url, init);
   const json: ApiResponse<T> | null = await res.json().catch(() => null);
