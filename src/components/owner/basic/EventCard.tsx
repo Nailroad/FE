@@ -15,7 +15,9 @@ type EventCardProps = {
 /** 저장한 이벤트 한 줄: 이름 + 할인(10% / 5,000원), 설명, X로 삭제 */
 export default function EventCard({ event, onRemove }: EventCardProps) {
   const discount =
-    event.discountType === "percent" ? `${event.discount}%` : `${event.discount.toLocaleString()}원`;
+    event.discountType === "percent"
+      ? `${event.discount}%`
+      : `${event.discount.toLocaleString()}원`;
 
   return (
     <div className="rounded-medium p-small gap-medium flex items-center border border-gray-300 bg-white">

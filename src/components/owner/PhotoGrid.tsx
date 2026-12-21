@@ -23,7 +23,7 @@ import {
 } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
 import Image from "next/image";
-import { useRef } from "react";
+import { useId, useRef } from "react";
 
 import CloseCircleIcon from "@/components/icons/CloseCircleIcon";
 import PlusIcon from "@/components/icons/PlusIcon";
@@ -46,6 +46,8 @@ type PhotoGridProps = {
  */
 export default function PhotoGrid({ photos, onAdd, onRemove, onReorder, label }: PhotoGridProps) {
   const inputRef = useRef<HTMLInputElement>(null);
+  // dnd-kit 내부 id가 서버 / 브라우저에서 달라지는 것 방지 (처음부터 사진이 있을 때 hydration 경고)
+  const dndId = useId();
 
   const sensors = useSensors(
     // 살짝 움직여야 드래그 시작 → X 버튼 클릭은 그대로 동작
@@ -84,7 +86,12 @@ export default function PhotoGrid({ photos, onAdd, onRemove, onReorder, label }:
           e.target.value = ""; // 같은 사진을 다시 골라도 onChange 되게
         }}
       />
-      <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={handleDragEnd}>
+      <DndContext
+        id={dndId}
+        sensors={sensors}
+        collisionDetection={closestCenter}
+        onDragEnd={handleDragEnd}
+      >
         <SortableContext items={photos} strategy={rectSortingStrategy} disabled={!onReorder}>
           {photos.map((photo) => (
             <PhotoItem

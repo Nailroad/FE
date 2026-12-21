@@ -28,7 +28,7 @@ export default function ShopApplicationPage() {
       <footer className="px-medium bg-gray-0 sticky bottom-0 pt-3 pb-[max(36px,env(safe-area-inset-bottom))]">
         <Link
           href={RETURN_HREF}
-          className="rounded-medium2 typo-body2-semibold text-gray-0 flex h-[50px] items-center justify-center bg-[#ed5564] hover:bg-primary-600"
+          className="rounded-medium2 typo-body2-semibold text-gray-0 hover:bg-primary-600 flex h-[50px] items-center justify-center bg-[#ed5564]"
         >
           확인
         </Link>

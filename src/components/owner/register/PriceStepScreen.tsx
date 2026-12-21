@@ -10,6 +10,7 @@ import Button from "@/components/common/Button";
 import PriceInfoSection from "@/components/owner/price/PriceInfoSection";
 import ShopRegisterHeader from "@/components/owner/register/ShopRegisterHeader";
 import { useShopRegister } from "@/components/owner/register/ShopRegisterProvider";
+import { hasValidMenu } from "@/components/owner/shopInfo";
 import BottomActionBar from "@/components/quote/BottomActionBar";
 
 /**
@@ -20,7 +21,7 @@ import BottomActionBar from "@/components/quote/BottomActionBar";
 export default function PriceStepScreen() {
   const router = useRouter();
   const { menus, setMenus } = useShopRegister();
-  const canNext = menus.some((menu) => menu.name.trim() && menu.price);
+  const canNext = hasValidMenu(menus);
 
   return (
     <main className="bg-gray-0 flex flex-1 flex-col">
