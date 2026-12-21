@@ -25,6 +25,8 @@ type KakaoMapProps = {
   onIdle?: (map: kakao.maps.Map) => void;
   onCenterChanged?: (map: kakao.maps.Map) => void;
   onZoomChanged?: (map: kakao.maps.Map) => void;
+  /** 지도 빈 곳을 눌렀을 때 */
+  onClick?: (map: kakao.maps.Map) => void;
 };
 
 /**
@@ -43,6 +45,7 @@ export default function KakaoMap({
   onIdle,
   onCenterChanged,
   onZoomChanged,
+  onClick,
 }: KakaoMapProps) {
   const [loading, error] = useKakaoLoader({
     appkey: process.env.NEXT_PUBLIC_KAKAO_MAP_KEY ?? "",
@@ -76,6 +79,7 @@ export default function KakaoMap({
       onIdle={onIdle}
       onCenterChanged={onCenterChanged}
       onZoomChanged={onZoomChanged}
+      onClick={onClick}
     >
       {children}
     </Map>

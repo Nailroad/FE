@@ -13,15 +13,22 @@ type MapShopProps = {
   position: LatLng;
   rating: number;
   name: string;
+  /** 넘기면 눌러서 선택 가능 (샵 지도) */
+  onClick?: () => void;
 };
 
 /** 지도 위 샵 표시 (말풍선 꼬리 끝 = 샵 위치) */
-export default function MapShop({ position, rating, name }: MapShopProps) {
+export default function MapShop({ position, rating, name, onClick }: MapShopProps) {
   const maskId = useId();
 
   return (
     <CustomOverlayMap position={position} yAnchor={1}>
-      <div className="relative h-9 w-[59px]">
+      <div
+        className={`relative h-9 w-[59px] ${onClick ? "cursor-pointer" : ""}`}
+        onClick={onClick}
+        role={onClick ? "button" : undefined}
+        aria-label={onClick ? `${name} 선택` : undefined}
+      >
         <svg width="59" height="36" viewBox="0 0 59 36" fill="none" aria-hidden="true">
           <path d={BUBBLE_PATH} fill="white" />
           <mask id={maskId} fill="white">

@@ -76,6 +76,49 @@ export type ShopDetailResponse = {
   isLiked: boolean;
 };
 
+/** GET /shops 정렬 */
+export type ShopSort = "DISTANCE" | "LATEST" | "RATING" | "REVIEW_COUNT";
+
+/** GET /shops 목록 한 칸 + 찜 수 (TODO: API에 찜 수 없음) */
+export type ShopListItem = {
+  shopId: number;
+  shopName: string;
+  shopAddress: string;
+  latitude: number;
+  longitude: number;
+  status: ShopStatus;
+  imageUrls: string[];
+  averageRating: number;
+  reviewCount: number;
+  isLiked: boolean;
+  likeCount: number;
+};
+
+/* ───────────── 샵 상세 화면용 (API에 아직 없는 값 포함) ───────────── */
+
+export type ShopReview = {
+  id: number;
+  nickname: string;
+  /** 1 ~ 5 */
+  rating: number;
+  imageUrls: string[];
+  content: string;
+};
+
+/**
+ * 샵 상세 화면 데이터 = 샵 상세 조회 응답 + 아직 API에 없는 값
+ * TODO: 찜 수 / 가까운 역 / 디자인 / 디자이너 / 리뷰 API 나오면 교체
+ */
+export type ShopDetail = ShopDetailResponse & {
+  likeCount: number;
+  stations: { line: string; name: string; distance: number }[];
+  designs: { id: number; imageUrl: string; width: number; height: number; bookmarked: boolean }[];
+  designers: DesignerResponse[];
+  reviews: ShopReview[];
+  /** 5점 ~ 1점 순서로 리뷰 개수 */
+  ratingCounts: [number, number, number, number, number];
+};
+
 /** 디자이너 추가 / 수정 요청 (수정은 보낸 칸만 바뀜) */
 export type DesignerRequest = {
   name: string;
