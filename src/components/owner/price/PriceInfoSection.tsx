@@ -55,9 +55,7 @@ export default function PriceInfoSection({ value, onChange }: PriceInfoSectionPr
         </div>
       ))}
 
-      <AddButton
-        onClick={() => onChange([...value, { id: crypto.randomUUID(), name: "" }])}
-      >
+      <AddButton onClick={() => onChange([...value, { id: crypto.randomUUID(), name: "" }])}>
         시술 메뉴 추가
       </AddButton>
     </div>

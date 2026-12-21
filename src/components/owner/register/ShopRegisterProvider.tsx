@@ -6,12 +6,7 @@
 
 import { createContext, type ReactNode, useContext, useMemo, useState } from "react";
 
-import type {
-  ShopBasicInfo,
-  ShopDesigner,
-  ShopMenu,
-  ShopPhoto,
-} from "@/components/owner/shopInfo";
+import type { ShopBasicInfo, ShopDesigner, ShopMenu, ShopPhoto } from "@/components/owner/shopInfo";
 import { MOCK_OWNER_PHONE, MOCK_SHOP_LOCATION } from "@/mocks/owner";
 
 type ShopRegisterValue = {
@@ -54,6 +49,7 @@ export function ShopRegisterProvider({ children }: { children: ReactNode }) {
 
 export function useShopRegister() {
   const context = useContext(ShopRegisterContext);
-  if (!context) throw new Error("useShopRegister는 ShopRegisterProvider 안에서만 사용할 수 있어요.");
+  if (!context)
+    throw new Error("useShopRegister는 ShopRegisterProvider 안에서만 사용할 수 있어요.");
   return context;
 }

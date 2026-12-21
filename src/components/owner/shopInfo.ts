@@ -45,3 +45,14 @@ export type ShopDesigner = {
   intro: string;
   specialties: string[];
 };
+
+/** 기본 정보 필수값: 사진 1장 이상 + 영업정보 + 매장 연락처 + 매장 소개 (이벤트 · 편의시설은 선택) */
+export const isBasicInfoValid = (basic: ShopBasicInfo) =>
+  basic.photos.length > 0 &&
+  basic.isOpen !== undefined &&
+  basic.storePhone.length >= 9 &&
+  !!basic.intro.trim();
+
+/** 가격 정보 필수값: 메뉴명 + 가격을 다 쓴 줄이 1개 이상 */
+export const hasValidMenu = (menus: ShopMenu[]) =>
+  menus.some((menu) => menu.name.trim() && menu.price);

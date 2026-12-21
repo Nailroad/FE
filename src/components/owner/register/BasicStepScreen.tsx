@@ -10,6 +10,7 @@ import Button from "@/components/common/Button";
 import BasicInfoSection from "@/components/owner/basic/BasicInfoSection";
 import ShopRegisterHeader from "@/components/owner/register/ShopRegisterHeader";
 import { useShopRegister } from "@/components/owner/register/ShopRegisterProvider";
+import { isBasicInfoValid } from "@/components/owner/shopInfo";
 import BottomActionBar from "@/components/quote/BottomActionBar";
 
 /**
@@ -22,11 +23,7 @@ export default function BasicStepScreen() {
   const router = useRouter();
   const { basic, setBasic } = useShopRegister();
 
-  const canNext =
-    basic.photos.length > 0 &&
-    basic.isOpen !== undefined &&
-    basic.storePhone.length >= 9 &&
-    !!basic.intro.trim();
+  const canNext = isBasicInfoValid(basic);
 
   return (
     <main className="bg-gray-0 flex flex-1 flex-col">
