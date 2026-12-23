@@ -44,9 +44,6 @@ export default function SocialAuthOptions({ kakaoLoginUrl }: { kakaoLoginUrl: st
           );
         })}
       </div>
-      <a href={kakaoLoginUrl} className="typo-body2-medium text-gray-600 hover:underline">
-        회원가입
-      </a>
       <p
         role="status"
         className="typo-caption1-medium absolute inset-x-0 top-full mt-2 text-center text-gray-600"
