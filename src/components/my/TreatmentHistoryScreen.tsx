@@ -42,7 +42,7 @@ export default function TreatmentHistoryScreen({ treatments }: { treatments: Tre
           {orderedTreatments.map((treatment) => (
             <li
               key={treatment.id}
-              className="rounded-medium gap-medium2 relative flex border border-gray-300 p-4"
+              className="rounded-medium gap-medium2 relative isolate flex border border-gray-300 p-4"
             >
               <Image
                 src={treatment.historyImage}
@@ -54,15 +54,25 @@ export default function TreatmentHistoryScreen({ treatments }: { treatments: Tre
               />
               <div className="flex min-w-0 flex-1 flex-col justify-center gap-1">
                 <div className="flex items-start justify-between gap-1">
-                  <p className="typo-body2-semibold min-w-0 truncate">{treatment.shopName}</p>
+                  <Link
+                    href={`/my/history/${treatment.id}`}
+                    aria-label={`${treatment.shopName} ${treatment.appointment} 시술 내역 상세`}
+                    className="typo-body2-semibold after:rounded-medium focus-visible:after:ring-primary-500 min-w-0 cursor-pointer truncate after:absolute after:inset-0 focus-visible:after:ring-2"
+                  >
+                    {treatment.shopName}
+                  </Link>
                   {reviewedIds.has(treatment.id) ? (
-                    <button type="button" disabled className={`${reviewButtonClass} bg-gray-200 text-gray-600`}>
+                    <button
+                      type="button"
+                      disabled
+                      className={`${reviewButtonClass} bg-gray-200 text-gray-600`}
+                    >
                       작성 완료
                     </button>
                   ) : (
                     <Link
                       href={`/my/history/${treatment.id}/review`}
-                      className={`${reviewButtonClass} bg-[#ed5564] text-gray-0`}
+                      className={`${reviewButtonClass} text-gray-0 relative z-10 cursor-pointer bg-[#ed5564]`}
                     >
                       리뷰 쓰기
                     </Link>

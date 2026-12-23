@@ -337,8 +337,10 @@ type CancelledTreatment = MatchReservation & { status: "cancelled" };
 
 export function PastTreatmentDetails({
   treatment,
+  backHref = reservationHref,
 }: {
   treatment: PastTreatment | CancelledTreatment;
+  backHref?: string;
 }) {
   const completed = treatment.status === "completed";
   const description = completed
@@ -348,7 +350,7 @@ export function PastTreatmentDetails({
       : "예약을 취소했어요.";
 
   return (
-    <DetailLayout title="시술 내역 상세" back={reservationHref}>
+    <DetailLayout title="시술 내역 상세" back={backHref}>
       <div className="px-medium flex flex-col gap-6 pb-10">
         <DetailHeading title={completed ? "시술 완료" : "예약 취소"} description={description} />
         <div className="flex flex-col gap-3">

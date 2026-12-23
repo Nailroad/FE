@@ -120,17 +120,19 @@ export const mockReservations: MatchReservation[] = reservationRows.map(
   }),
 );
 
-export const mockPastTreatments = mockTreatments.map(({ id, shopName, address }, index) => ({
-  id,
-  shop: shopName,
-  address,
-  year: 2026,
-  date: `10월 ${29 - index}일`,
-  time: "15:30",
-  price: 60000,
-  image: requestImage,
-  status: "completed" as const,
-}));
+export const mockPastTreatments = mockTreatments.map(
+  ({ id, shopName, address, year, date, time, price }) => ({
+    id,
+    shop: shopName,
+    address,
+    year,
+    date,
+    time,
+    price,
+    image: requestImage,
+    status: "completed" as const,
+  }),
+);
 
 export const RESERVATION_STEPS = [
   { value: "pending", label: "예약 대기", message: "샵에서 예약 요청을 확인하고 있어요" },
