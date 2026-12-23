@@ -9,9 +9,16 @@ import ClockIcon from "@/components/icons/ClockIcon";
 import CopyIcon from "@/components/icons/CopyIcon";
 import DepositMoneyIcon from "@/components/icons/DepositMoneyIcon";
 import LocationIcon from "@/components/icons/LocationIcon";
-import { mockDeposit, RESERVATION_STEPS, type ReservationStatus } from "@/mocks/matching";
+import type { ReservationDeposit } from "@/types/reservation";
+
+import { displayReservationTime, reservationTimestamp } from "./reservationPresentation";
 
 const wonFormatter = new Intl.NumberFormat("ko-KR");
+const steps = [
+  { value: "pending", label: "예약 대기" },
+  { value: "approved", label: "예약 승인" },
+  { value: "confirmed", label: "예약 확정" },
+] as const;
 
 export function formatWon(amount: number) {
   return `${wonFormatter.format(amount)}원`;
@@ -26,23 +33,28 @@ export function MatchingCardContent({
   price,
   highlight = false,
 }: {
-  image: StaticImageData;
+  image?: StaticImageData | string | null;
   title: string;
-  location?: string;
+  location?: string | null;
   date?: string;
   time?: string;
-  price?: number | string;
+  price?: number | string | null;
   highlight?: boolean;
 }) {
   return (
     <>
-      <Image
-        src={image}
-        alt=""
-        width={96}
-        height={96}
-        className="rounded-medium size-24 shrink-0 object-cover"
-      />
+      {image ? (
+        <Image
+          src={image}
+          alt=""
+          width={96}
+          height={96}
+          unoptimized={typeof image === "string"}
+          className="rounded-medium size-24 shrink-0 object-cover"
+        />
+      ) : (
+        <div aria-hidden="true" className="rounded-medium size-24 shrink-0 bg-gray-100" />
+      )}
       <div className="flex min-w-0 flex-1 flex-col gap-1">
         <p className={`typo-body2-semibold ${highlight ? "text-primary-500" : "text-gray-900"}`}>
           {title}
@@ -67,7 +79,7 @@ export function MatchingCardContent({
             </p>
           )}
         </div>
-        {price !== undefined && (
+        {price != null && (
           <p className="typo-body2-medium">
             {typeof price === "number" ? formatWon(price) : price}
           </p>
@@ -77,16 +89,12 @@ export function MatchingCardContent({
   );
 }
 
-export function ReservationProgress({
-  status,
-}: {
-  status: Exclude<ReservationStatus, "cancelled">;
-}) {
-  const active = RESERVATION_STEPS.findIndex(({ value }) => status === value);
+export function ReservationProgress({ status }: { status: (typeof steps)[number]["value"] }) {
+  const active = steps.findIndex(({ value }) => status === value);
   return (
     <div className="flex w-full flex-col gap-2">
       <div aria-hidden="true" className="ml-[6.43%] flex h-4 w-[85.53%] items-center gap-1">
-        {RESERVATION_STEPS.map(({ value }, index) => (
+        {steps.map(({ value }, index) => (
           <Fragment key={value}>
             {index > 0 && (
               <span
@@ -107,8 +115,8 @@ export function ReservationProgress({
           </Fragment>
         ))}
       </div>
-      <ol aria-label="?? ??" className="flex justify-between">
-        {RESERVATION_STEPS.map(({ value, label }, index) => (
+      <ol aria-label="예약 진행" className="flex justify-between">
+        {steps.map(({ value, label }, index) => (
           <li
             key={value}
             aria-current={index === active ? "step" : undefined}
@@ -122,34 +130,46 @@ export function ReservationProgress({
   );
 }
 
-function DepositCountdown() {
-  const [seconds, setSeconds] = useState(mockDeposit.countdownSeconds);
+function DepositCountdown({ dueAt }: { dueAt: string }) {
+  const deadline = reservationTimestamp(dueAt);
+  const [seconds, setSeconds] = useState<number | null>(null);
+
   useEffect(() => {
-    const end = Date.now() + mockDeposit.countdownSeconds * 1000;
+    if (!Number.isFinite(deadline)) return;
+    const tick = () => setSeconds(Math.max(0, Math.ceil((deadline - Date.now()) / 1000)));
+    tick();
     const timer = window.setInterval(() => {
-      const remaining = Math.max(0, Math.ceil((end - Date.now()) / 1000));
-      setSeconds(remaining);
-      if (!remaining) window.clearInterval(timer);
+      tick();
+      if (Date.now() >= deadline) window.clearInterval(timer);
     }, 1000);
     return () => window.clearInterval(timer);
-  }, []);
+  }, [deadline]);
 
-  const time = [Math.floor(seconds / 3600), Math.floor((seconds % 3600) / 60), seconds % 60]
+  const { day, time } = displayReservationTime(dueAt);
+  if (seconds === null)
+    return time ? (
+      <p>
+        입금 기한 {day} {time}
+      </p>
+    ) : null;
+
+  const remaining = [Math.floor(seconds / 3600), Math.floor((seconds % 3600) / 60), seconds % 60]
     .map((unit) => String(unit).padStart(2, "0"))
     .join(":");
+
   return (
     <p className="text-primary-500 flex items-center gap-1">
       <ClockIcon size={14} />
-      {seconds ? `입금까지 ${time} 남았어요` : "입금 시간이 지났어요"}
+      {seconds > 0 ? `입금까지 ${remaining} 남았어요` : "입금 시간이 지났어요"}
     </p>
   );
 }
 
-export function DepositCard({ countdown = false }: { countdown?: boolean }) {
+export function DepositCard({ deposit }: { deposit: ReservationDeposit }) {
   const [copyNotice, setCopyNotice] = useState("");
   async function copyAccount() {
     try {
-      await navigator.clipboard.writeText(mockDeposit.account);
+      await navigator.clipboard.writeText(deposit.accountNumber);
       setCopyNotice("계좌번호를 복사했어요.");
     } catch {
       setCopyNotice("계좌번호를 복사하지 못했어요.");
@@ -162,11 +182,11 @@ export function DepositCard({ countdown = false }: { countdown?: boolean }) {
       <div className="flex min-w-0 flex-col gap-1">
         <div className="typo-body2-medium flex flex-wrap items-center gap-1">
           <span>
-            {mockDeposit.bank} {mockDeposit.account} {mockDeposit.holder}
+            {deposit.bankName} {deposit.accountNumber} {deposit.accountHolder}
           </span>
           <button
             type="button"
-            aria-label="예시 계좌번호 복사"
+            aria-label="계좌번호 복사"
             onClick={copyAccount}
             className="cursor-pointer text-gray-500"
           >
@@ -174,8 +194,8 @@ export function DepositCard({ countdown = false }: { countdown?: boolean }) {
           </button>
         </div>
         <div className="typo-caption1-medium leading-4 text-gray-600">
-          <p>예약금 {formatWon(mockDeposit.amount)}을 입금해주세요.</p>
-          {countdown ? <DepositCountdown /> : <p>입금이 확인되면 최종 확정됩니다.</p>}
+          <p>예약금 {formatWon(deposit.price)}을 입금해주세요.</p>
+          <DepositCountdown dueAt={deposit.dueAt} />
           {copyNotice && <p role="status">{copyNotice}</p>}
         </div>
       </div>
