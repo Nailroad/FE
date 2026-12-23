@@ -24,6 +24,7 @@ export type SignupTerm = {
 
 export type CompleteSignupRequest = {
   accountType: AccountType;
+  name: string;
   phone: string;
   agreements: { termId: number; agreed: boolean }[];
 };

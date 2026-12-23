@@ -68,26 +68,18 @@ export default function MyScreen({ profile, ownerContent }: MyScreenProps) {
           </div>
         </section>
         {ownerContent ?? (
-          <>
-            <nav aria-label="마이페이지 메뉴">
-              {menus.map(({ href, label }) => (
-                <Link
-                  key={href}
-                  href={href}
-                  className="typo-body2-medium rounded-small flex items-center justify-between py-3 pl-1.5 hover:bg-gray-50"
-                >
-                  {label}
-                  <NavArrowBackIcon className="rotate-180" />
-                </Link>
-              ))}
-            </nav>
-            <Link
-              href="/onboarding/owner?from=my"
-              className="rounded-medium2 typo-body1-medium flex min-h-[52px] w-full cursor-pointer items-center justify-center border border-[#ed5564] bg-[#fff3f5] px-3"
-            >
-              사장님 인증하기
-            </Link>
-          </>
+          <nav aria-label="마이페이지 메뉴">
+            {menus.map(({ href, label }) => (
+              <Link
+                key={href}
+                href={href}
+                className="typo-body2-medium rounded-small flex items-center justify-between py-3 pl-1.5 hover:bg-gray-50"
+              >
+                {label}
+                <NavArrowBackIcon className="rotate-180" />
+              </Link>
+            ))}
+          </nav>
         )}
       </div>
     </main>
