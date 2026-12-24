@@ -15,12 +15,19 @@ const suit = localFont({
 export const metadata: Metadata = {
   title: "Nailroad",
   description: "내가 원하는 네일을 찾는 가장 쉬운 방법",
+  // 아이폰 홈 화면에 추가했을 때 (앱 이름 / 상태바)
+  appleWebApp: {
+    capable: true,
+    title: "Nailroad",
+    statusBarStyle: "default",
+  },
 };
 
 export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
   viewportFit: "cover", // 아이폰 노치/홈바 영역(safe-area)까지 사용
+  themeColor: "#ffffff", // 상태바 / 브라우저 위쪽 색
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {

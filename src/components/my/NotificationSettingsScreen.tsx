@@ -1,28 +1,23 @@
 "use client";
 
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
 
+import { getPushSetting, updatePushSetting } from "@/apis/notification";
 import Button from "@/components/common/Button";
 import TopBar from "@/components/common/TopBar";
 import NavArrowBackIcon from "@/components/icons/NavArrowBackIcon";
+import { useAuthSession } from "@/hooks/useAuthSession";
+import { syncFcmToken } from "@/utils/pushToken";
 
 import SettingsNavigationLink from "./SettingsNavigationLink";
 
-const STORAGE_KEY = "nailroad:push-preference";
 const SAVE_TOAST_DURATION_MS = 2000;
 const BLOCKED_PERMISSION_MESSAGE = "브라우저의 사이트 설정에서 알림을 허용해 주세요.";
 type PermissionStatus = NotificationPermission | "unsupported";
 
 function readPermission(): PermissionStatus {
   return typeof Notification === "undefined" ? "unsupported" : Notification.permission;
-}
-
-function readPreference() {
-  try {
-    return localStorage.getItem(STORAGE_KEY) === "true";
-  } catch {
-    return false;
-  }
 }
 
 function subscribe(onChange: () => void) {
@@ -37,7 +32,17 @@ function subscribe(onChange: () => void) {
 }
 
 export default function NotificationSettingsScreen() {
-  const savedPreference = useSyncExternalStore(subscribe, readPreference, () => false);
+  // 푸시 설정은 서버에 저장 (GET / PATCH /notifications/push-setting)
+  const queryClient = useQueryClient();
+  const { data: session } = useAuthSession();
+  const accessToken = session?.accessToken;
+  const { data: pushSetting } = useQuery({
+    queryKey: ["push-setting", accessToken],
+    queryFn: () => getPushSetting(accessToken!),
+    enabled: !!accessToken,
+  });
+  const savedPreference = pushSetting?.pushEnabled ?? false;
+  const [saving, setSaving] = useState(false);
   const permission = useSyncExternalStore(
     subscribe,
     readPermission,
@@ -118,13 +123,27 @@ export default function NotificationSettingsScreen() {
     }
   }
 
-  function save() {
+  async function save() {
     let message = "저장되었습니다.";
-    try {
-      localStorage.setItem(STORAGE_KEY, String(enabled));
-      setDraft(null);
-    } catch {
-      message = "설정을 저장하지 못했어요.";
+    if (!accessToken) {
+      message = "로그인 후 설정할 수 있어요.";
+    } else {
+      setSaving(true);
+      try {
+        // 켤 때는 이 기기 토큰을 먼저 등록해야 푸시가 옴
+        if (enabled && !(await syncFcmToken(accessToken))) {
+          throw new Error("FCM 토큰을 받지 못함");
+        }
+        const result = await updatePushSetting(accessToken, enabled);
+        queryClient.setQueryData(["push-setting", accessToken], result);
+        setDraft(null);
+      } catch {
+        message = enabled
+          ? "이 기기에서 알림을 켜지 못했어요. 아이폰은 홈 화면에 추가한 앱에서 설정해 주세요."
+          : "설정을 저장하지 못했어요.";
+      } finally {
+        setSaving(false);
+      }
     }
     window.clearTimeout(timeout.current);
     setToast((previous) => ({ message, id: (previous?.id ?? 0) + 1 }));
@@ -189,7 +208,7 @@ export default function NotificationSettingsScreen() {
         </div>
         <Button
           className="h-[50px]! cursor-pointer enabled:bg-[#ed5564]!"
-          disabled={requestingPermission}
+          disabled={requestingPermission || saving}
           onClick={save}
         >
           저장

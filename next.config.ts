@@ -19,6 +19,19 @@ const nextConfig: NextConfig = {
     }
     return [{ source: "/api/:path*", destination: `${target}/api/:path*` }];
   },
+  // 서비스 워커는 항상 최신 파일을 받게 (캐시되면 예전 코드가 계속 동작)
+  async headers() {
+    return [
+      {
+        source: "/sw.js",
+        headers: [
+          { key: "Content-Type", value: "application/javascript; charset=utf-8" },
+          { key: "Cache-Control", value: "no-cache, no-store, must-revalidate" },
+          { key: "Content-Security-Policy", value: "default-src 'self'; script-src 'self'" },
+        ],
+      },
+    ];
+  },
   images: {
     // 디자인 사진 (S3 서명 URL)
     remotePatterns: [
