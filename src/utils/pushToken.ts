@@ -48,21 +48,47 @@ export async function getFcmToken() {
   });
 }
 
+let pendingSync: Promise<string | null> | undefined;
+let registeredToken: string | null = null;
+let releasing = false;
+
 /** 토큰 발급 + 백엔드 등록. 등록한 토큰을 돌려줌 (못 하면 null) */
 export async function syncFcmToken(accessToken: string) {
-  const token = await getFcmToken();
-  if (!token) return null;
-  await registerFcmToken(accessToken, token);
-  return token;
+  if (releasing) return null;
+  if (pendingSync) return pendingSync;
+
+  pendingSync = (async () => {
+    const token = await getFcmToken();
+    if (!token) return null;
+    await registerFcmToken(accessToken, token);
+    registeredToken = token;
+    return token;
+  })();
+
+  try {
+    return await pendingSync;
+  } finally {
+    pendingSync = undefined;
+  }
 }
 
 /**
  * 로그아웃 직전에 호출 - 백엔드에서 이 기기 토큰 해제 + Firebase 토큰 삭제
- * TODO: 로그아웃 기능 연동할 때 POST /auth/logout 전에 호출
  */
 export async function releaseFcmToken(accessToken: string) {
-  const token = await getFcmToken().catch(() => null);
+  releasing = true;
+  await pendingSync?.catch(() => null);
+  const token = registeredToken ?? (await getFcmToken().catch(() => null));
   if (!token) return;
   await unregisterFcmToken(accessToken, token).catch(() => undefined);
-  await deleteToken(await getMessagingInstance()).catch(() => undefined);
+  await getMessagingInstance()
+    .then(deleteToken)
+    .catch(() => undefined);
+  registeredToken = null;
+}
+
+/** 로그아웃 실패 시 기존 계정의 푸시 등록 복구 */
+export async function restoreFcmToken(accessToken: string) {
+  releasing = false;
+  await syncFcmToken(accessToken).catch(() => undefined);
 }

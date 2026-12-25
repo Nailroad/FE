@@ -27,6 +27,21 @@ export async function reissueSession(): Promise<AuthSession | null> {
   }
 }
 
+export async function logout() {
+  const csrf = await authRequest<string>("/api/v1/auth/csrf");
+  return authRequest<void>("/api/v1/auth/logout", {
+    method: "POST",
+    headers: { "X-XSRF-TOKEN": csrf },
+  });
+}
+
+export function deleteMyAccount(accessToken: string) {
+  return authRequest<void>("/api/v1/users/me", {
+    method: "DELETE",
+    headers: { Authorization: `Bearer ${accessToken}` },
+  });
+}
+
 function onboardingRequest<T>(path: string, accessToken: string, body?: object) {
   const headers = new Headers({ Authorization: `Bearer ${accessToken}` });
   if (body === undefined) return authRequest<T>(path, { headers });
