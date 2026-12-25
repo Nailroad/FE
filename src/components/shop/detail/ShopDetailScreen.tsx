@@ -47,7 +47,12 @@ export default function ShopDetailScreen() {
   const topBar = (
     <TopBar
       left={
-        <button type="button" aria-label="뒤로 가기" onClick={() => router.back()} className="cursor-pointer">
+        <button
+          type="button"
+          aria-label="뒤로 가기"
+          onClick={() => router.back()}
+          className="cursor-pointer"
+        >
           <NavArrowBackIcon />
         </button>
       }
@@ -86,6 +91,7 @@ export default function ShopDetailScreen() {
       </div>
 
       <ShopDetailBottomBar
+        shopId={shop.shopId}
         liked={shop.isLiked}
         onLikeChange={(liked) => changeLike(shop.shopId, liked)}
       />

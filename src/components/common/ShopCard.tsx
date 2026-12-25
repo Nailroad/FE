@@ -17,6 +17,8 @@ type ShopCardProps = HTMLAttributes<HTMLElement> & {
   liked?: boolean;
   onLikeClick?: MouseEventHandler<HTMLButtonElement>;
   selected?: boolean;
+  imageUnoptimized?: boolean;
+  likeDisabled?: boolean;
 };
 
 export default function ShopCard({
@@ -30,6 +32,8 @@ export default function ShopCard({
   liked = false,
   onLikeClick,
   selected = false,
+  imageUnoptimized,
+  likeDisabled,
   className = "",
   ...props
 }: ShopCardProps) {
@@ -41,6 +45,7 @@ export default function ShopCard({
       <Image
         src={imageSrc}
         alt={imageAlt}
+        unoptimized={imageUnoptimized}
         width={80}
         height={80}
         className="rounded-medium size-20 shrink-0 object-cover"
@@ -66,6 +71,7 @@ export default function ShopCard({
         className="shrink-0 text-gray-900"
         aria-label={liked ? "Remove like" : "Add like"}
         aria-pressed={liked}
+        disabled={likeDisabled}
         onClick={onLikeClick}
       >
         {/* TODO: 찜 전 하트 → 흰 카드용 검은 선 하트 SVG 받으면 교체 */}

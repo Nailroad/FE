@@ -16,6 +16,7 @@ type DesignColor = {
 };
 
 type DesignDetailScreenProps = {
+  designId: number;
   designImageUrl: string;
   categories: string[];
   shapes: string[];
@@ -32,6 +33,7 @@ type DesignDetailScreenProps = {
 };
 
 export default function DesignDetailScreen({
+  designId,
   designImageUrl,
   categories,
   shapes,
@@ -127,9 +129,16 @@ export default function DesignDetailScreen({
           >
             <HeartIcon active className={bookmarked ? undefined : "[&>path]:fill-gray-900/24"} />
             {/* 상세 API에 집계값이 추가되면 실제 찜 수로 표시합니다. */}
-            <span className="typo-caption1-medium text-gray-900" aria-hidden="true">—</span>
+            <span className="typo-caption1-medium text-gray-900" aria-hidden="true">
+              —
+            </span>
           </button>
-          <Button className="h-[50px]! flex-1">견적 요청하기</Button>
+          <Button
+            onClick={() => router.push(`/quote?designId=${designId}`)}
+            className="h-[50px]! flex-1"
+          >
+            견적 요청하기
+          </Button>
         </div>
       </div>
     </main>

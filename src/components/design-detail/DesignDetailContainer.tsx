@@ -72,6 +72,7 @@ export default function DesignDetailContainer({ designId }: DesignDetailContaine
 
   return (
     <DesignDetailScreen
+      designId={designId}
       designImageUrl={data.designImageUrl}
       categories={data.categoryCodes.map((code) => getLabel(code, "category"))}
       shapes={data.shapeCodes.map((code) => getLabel(code, "shape"))}

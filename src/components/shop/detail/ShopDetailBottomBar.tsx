@@ -9,17 +9,25 @@ import Button from "@/components/common/Button";
 import HeartIcon from "@/components/icons/HeartIcon";
 
 type ShopDetailBottomBarProps = {
+  shopId: number;
   liked: boolean;
   onLikeChange: (liked: boolean) => void;
 };
 
-export default function ShopDetailBottomBar({ liked, onLikeChange }: ShopDetailBottomBarProps) {
+export default function ShopDetailBottomBar({
+  shopId,
+  liked,
+  onLikeChange,
+}: ShopDetailBottomBarProps) {
   const router = useRouter();
 
   return (
     <>
       {/* 바 높이만큼 자리를 비워 마지막 내용이 바에 가려지지 않게 */}
-      <div aria-hidden="true" className="h-[calc(66px+max(34px,env(safe-area-inset-bottom)))] shrink-0" />
+      <div
+        aria-hidden="true"
+        className="h-[calc(66px+max(34px,env(safe-area-inset-bottom)))] shrink-0"
+      />
       <div className="px-medium py-small gap-medium fixed inset-x-0 bottom-0 z-40 mx-auto flex w-full max-w-[480px] items-center border-t-[0.5px] border-gray-300 bg-white pb-[max(34px,env(safe-area-inset-bottom))]">
         <button
           type="button"
@@ -31,8 +39,7 @@ export default function ShopDetailBottomBar({ liked, onLikeChange }: ShopDetailB
           {/* TODO: 찜 수는 API에 없어서 숨김 */}
           <HeartIcon active={liked} />
         </button>
-        {/* TODO: 견적 요청에 이 샵을 지정 샵으로 미리 선택 */}
-        <Button onClick={() => router.push("/quote")} className="flex-1">
+        <Button onClick={() => router.push(`/quote?shopId=${shopId}`)} className="flex-1">
           견적 요청하기
         </Button>
       </div>

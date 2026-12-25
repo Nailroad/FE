@@ -15,10 +15,17 @@ type MapShopProps = {
   name: string;
   /** 넘기면 눌러서 선택 가능 (샵 지도) */
   onClick?: () => void;
+  selected?: boolean;
 };
 
 /** 지도 위 샵 표시 (말풍선 꼬리 끝 = 샵 위치) */
-export default function MapShop({ position, rating, name, onClick }: MapShopProps) {
+export default function MapShop({
+  position,
+  rating,
+  name,
+  onClick,
+  selected = false,
+}: MapShopProps) {
   const maskId = useId();
 
   return (
@@ -27,15 +34,32 @@ export default function MapShop({ position, rating, name, onClick }: MapShopProp
         className={`relative h-9 w-[59px] ${onClick ? "cursor-pointer" : ""}`}
         onClick={onClick}
         role={onClick ? "button" : undefined}
+        tabIndex={onClick ? 0 : undefined}
+        aria-pressed={onClick ? selected : undefined}
+        onKeyDown={
+          onClick
+            ? (event) => {
+                if (event.key === "Enter" || event.key === " ") {
+                  event.preventDefault();
+                  onClick();
+                }
+              }
+            : undefined
+        }
         aria-label={onClick ? `${name} 선택` : undefined}
       >
         <svg width="59" height="36" viewBox="0 0 59 36" fill="none" aria-hidden="true">
-          <path d={BUBBLE_PATH} fill="white" />
+          <path d={BUBBLE_PATH} fill={selected ? "#ED5564" : "white"} />
           <mask id={maskId} fill="white">
             <path d={BUBBLE_PATH} />
           </mask>
           {/* 안쪽 테두리 1px */}
-          <path d={BUBBLE_PATH} stroke="#D9D6D8" strokeWidth="2" mask={`url(#${maskId})`} />
+          <path
+            d={BUBBLE_PATH}
+            stroke={selected ? "#ED5564" : "#D9D6D8"}
+            strokeWidth="2"
+            mask={`url(#${maskId})`}
+          />
         </svg>
         <span className="typo-body2-semibold absolute inset-x-0 top-0 flex h-[30px] items-center justify-center text-gray-900">
           <StarFillIcon className="text-[#ed5564]" />
