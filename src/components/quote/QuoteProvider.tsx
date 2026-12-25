@@ -39,6 +39,10 @@ export type QuoteDraft = {
   radiusKm?: QuoteRadiusKm;
   /** 3B. 지정 샵 */
   shopId?: number;
+  shopIds?: number[];
+  shopName?: string;
+  designShopId?: number;
+  entryShopId?: number;
   /** 4. 날짜 (최대 3개, YYYY-MM-DD) */
   schedules?: QuoteSchedule[];
 };
