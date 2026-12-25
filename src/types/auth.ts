@@ -3,7 +3,7 @@ export type AccountType = "CUSTOMER" | "SHOP_OWNER";
 export type AuthUser = {
   userId: number;
   name: string;
-  email: string;
+  email: string | null;
   accountType: AccountType | null;
   onboardingComplete: boolean;
 };

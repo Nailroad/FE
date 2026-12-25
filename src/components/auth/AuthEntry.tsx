@@ -2,9 +2,10 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { type ReactNode, useEffect } from "react";
+import { type ReactNode, useEffect, useRef } from "react";
 
 import { useAuthSession } from "@/hooks/useAuthSession";
+import { takeMyLoginReturn } from "@/utils/myLoginReturn";
 
 export default function AuthEntry({
   children,
@@ -18,22 +19,39 @@ export default function AuthEntry({
   const router = useRouter();
   const session = useAuthSession(!failed);
   const user = session.data?.user;
-  const destination = !failed && user
-    ? user.onboardingComplete ? "/home" : callback ? "/signup" : undefined
-    : undefined;
+  const destination =
+    !failed && user
+      ? user.onboardingComplete
+        ? "/home"
+        : callback
+          ? "/signup"
+          : undefined
+      : undefined;
 
+  const returnPath = useRef<string | undefined>(undefined);
   useEffect(() => {
-    if (destination) router.replace(destination);
-  }, [destination, router]);
+    if (!destination) return;
+    if (callback && returnPath.current === undefined)
+      returnPath.current = takeMyLoginReturn() ?? "";
+    router.replace(
+      destination === "/home" && callback && returnPath.current ? returnPath.current : destination,
+    );
+  }, [callback, destination, router]);
 
   if (!failed && (session.isPending || destination)) {
-    return <p role="status" className="p-medium">로그인 상태를 확인하고 있어요.</p>;
+    return (
+      <p role="status" className="p-medium">
+        로그인 상태를 확인하고 있어요.
+      </p>
+    );
   }
   if (failed || !user) {
     return (
       <div className="p-medium flex flex-col gap-3">
         <p role="alert">카카오 로그인 연결을 확인하지 못했어요.</p>
-        <Link href="/login" className="underline">로그인 화면으로 이동</Link>
+        <Link href="/login" className="underline">
+          로그인 화면으로 이동
+        </Link>
       </div>
     );
   }
