@@ -2,27 +2,17 @@
 
 import Image, { type StaticImageData } from "next/image";
 import Link from "next/link";
-import { useEffect, useRef } from "react";
 
 import nailroadLogo from "@/assets/icons/nailroad-logo.svg";
+import ContentNotice from "@/components/common/ContentNotice";
 import Header from "@/components/common/Header";
 import CustomNailEmptyState from "@/components/custom-nail/CustomNailEmptyState";
+import HomeEventBanners from "@/components/home/HomeEventBanners";
 import BellIcon from "@/components/icons/BellIcon";
 import SettingIcon from "@/components/icons/SettingIcon";
-import MagazineNotice from "@/components/magazine/MagazineNotice";
 import { useAuthSession } from "@/hooks/useAuthSession";
 import { useBookmarks } from "@/hooks/useBookmarks";
 import { useMagazines } from "@/hooks/useMagazines";
-
-export type HomeBanner = {
-  id: string;
-  eyebrow?: string;
-  title: string;
-  description?: string;
-  imageSrc: StaticImageData;
-  imageCrop?: "cover" | "zoomed";
-  href: string;
-};
 
 export type HomeNailItem = {
   id: string;
@@ -32,7 +22,6 @@ export type HomeNailItem = {
 };
 
 type HomeScreenProps = {
-  banners: HomeBanner[];
   nailItems: HomeNailItem[];
   notificationHref?: string;
 };
@@ -49,7 +38,6 @@ function SectionHeader({ title, href }: { title: string; href: string }) {
 }
 
 export default function HomeScreen({
-  banners,
   nailItems,
   notificationHref = "/notifications",
 }: HomeScreenProps) {
@@ -60,14 +48,6 @@ export default function HomeScreen({
   const { ids: bookmarkedDesignIds } = useBookmarks();
   const showPersonalizedNails =
     isLoggedIn && bookmarkedDesignIds.length > 0 && nailItems.length > 0;
-  const visibleBanners = banners.length > 1 ? [banners[0], banners[1], banners[0]] : banners;
-  const bannerCarouselRef = useRef<HTMLDivElement>(null);
-
-  useEffect(() => {
-    if (bannerCarouselRef.current) {
-      bannerCarouselRef.current.scrollLeft = 351;
-    }
-  }, []);
 
   return (
     <main className="bg-gray-0 mx-auto flex w-full flex-col">
@@ -104,41 +84,7 @@ export default function HomeScreen({
         }
       />
 
-      <section className="mt-[12px]" aria-label="프로모션">
-        <div
-          ref={bannerCarouselRef}
-          className="h-[280px] w-full snap-x snap-mandatory [scrollbar-width:none] overflow-x-auto"
-        >
-          <div className="flex w-max gap-2 px-4">
-            {visibleBanners.map((banner, index) => (
-              <Link
-                key={`${banner.id}-${index}`}
-                href={banner.href}
-                className="rounded-medium2 bg-primary-50 relative h-[280px] w-[343px] shrink-0 snap-center overflow-hidden"
-              >
-                {banner.imageCrop === "zoomed" ? (
-                  <Image
-                    src={banner.imageSrc}
-                    alt={banner.title}
-                    width={343}
-                    height={610}
-                    priority={index === 1}
-                    className="absolute top-[-48.8%] left-0 h-[217.7%] w-full max-w-none"
-                  />
-                ) : (
-                  <Image
-                    src={banner.imageSrc}
-                    alt={banner.title}
-                    fill
-                    priority={index === 1}
-                    className="object-cover"
-                  />
-                )}
-              </Link>
-            ))}
-          </div>
-        </div>
-      </section>
+      <HomeEventBanners />
 
       <section className="mt-[40px]">
         <SectionHeader
@@ -168,15 +114,15 @@ export default function HomeScreen({
       <section className="mt-[40px]">
         <SectionHeader title="매거진" href="/magazine" />
         {magazineQuery.isPending ? (
-          <MagazineNotice message="매거진을 불러오고 있어요." />
+          <ContentNotice message="매거진을 불러오고 있어요." />
         ) : magazineQuery.isError && !magazineQuery.data ? (
-          <MagazineNotice
+          <ContentNotice
             error
             message="매거진을 불러오지 못했어요."
             onRetry={() => void magazineQuery.refetch()}
           />
         ) : magazineItems.length === 0 ? (
-          <MagazineNotice message="아직 공개된 매거진이 없어요." />
+          <ContentNotice message="아직 공개된 매거진이 없어요." />
         ) : (
           <div className="gap-medium mt-[12px] flex [scrollbar-width:none] overflow-x-auto px-4">
             {magazineItems.map((item) => (
