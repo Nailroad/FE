@@ -1,4 +1,4 @@
-export default function MagazineNotice({
+export default function ContentNotice({
   message,
   onRetry,
   error = false,

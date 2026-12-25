@@ -3,11 +3,11 @@
 import Image from "next/image";
 import Link from "next/link";
 
+import ContentNotice from "@/components/common/ContentNotice";
 import TopBar from "@/components/common/TopBar";
 import { useMagazines } from "@/hooks/useMagazines";
 
 import MagazineBackButton from "./MagazineBackButton";
-import MagazineNotice from "./MagazineNotice";
 
 export default function MagazineListScreen() {
   const query = useMagazines(20);
@@ -19,15 +19,15 @@ export default function MagazineListScreen() {
       <section className="flex flex-col gap-3 px-4 pb-8">
         <h1 className="typo-heading1-semibold text-gray-900">매거진</h1>
         {query.isPending ? (
-          <MagazineNotice message="매거진을 불러오고 있어요." />
+          <ContentNotice message="매거진을 불러오고 있어요." />
         ) : query.isError && !query.data ? (
-          <MagazineNotice
+          <ContentNotice
             error
             message="매거진을 불러오지 못했어요."
             onRetry={() => void query.refetch()}
           />
         ) : items.length === 0 ? (
-          <MagazineNotice message="아직 공개된 매거진이 없어요." />
+          <ContentNotice message="아직 공개된 매거진이 없어요." />
         ) : (
           <ul className="grid grid-cols-2 gap-3">
             {items.map(({ magazineId, title, imageUrl }, index) => (
