@@ -7,17 +7,20 @@
 import { useRouter } from "next/navigation";
 
 import DesignerForm from "@/components/owner/designer/DesignerForm";
+import { saveDesigner } from "@/components/owner/ownerShopSave";
 import { useShopRegister } from "@/components/owner/register/ShopRegisterProvider";
 
 export default function DesignerAddStepScreen() {
   const router = useRouter();
-  const { designers, setDesigners } = useShopRegister();
+  const { target, designers, setDesigners } = useShopRegister();
 
   return (
     <DesignerForm
       title="디자이너 정보 등록"
-      onSubmit={(designer) => {
-        setDesigners([...designers, designer]);
+      onSubmit={async (designer) => {
+        const saved = await saveDesigner(target, designer, true);
+        if (designer.photo?.file) URL.revokeObjectURL(designer.photo.src);
+        setDesigners([...designers, saved]);
         router.back();
       }}
     />

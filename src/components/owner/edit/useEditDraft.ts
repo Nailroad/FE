@@ -9,7 +9,7 @@ import { useLayoutEffect, useState } from "react";
  * - 저장 없이 탭 이동 / 뒤로가기 → 고친 값 버림
  *   (Next가 화면을 지우지 않고 숨겨둬서 그냥 두면 다시 왔을 때 남아 있음 → 숨길 때 비움)
  */
-export function useEditDraft<T>(saved: T, onSave: (value: T) => void) {
+export function useEditDraft<T>(saved: T, onSave: (value: T) => void | Promise<void>) {
   const [edits, setEdits] = useState<T | null>(null);
 
   useLayoutEffect(() => () => setEdits(null), []);
@@ -18,9 +18,10 @@ export function useEditDraft<T>(saved: T, onSave: (value: T) => void) {
     draft: edits ?? saved,
     setDraft: setEdits,
     dirty: edits !== null,
-    save: () => {
+    /** 저장 실패(에러)면 고친 값을 그대로 둠 */
+    save: async () => {
       if (edits === null) return;
-      onSave(edits);
+      await onSave(edits);
       setEdits(null);
     },
   };

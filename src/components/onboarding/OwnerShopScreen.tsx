@@ -1,13 +1,16 @@
 "use client";
 
+import { useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "next/navigation";
 import { type FormEvent, type InputHTMLAttributes, type ReactNode, useState } from "react";
 
+import { createShop } from "@/apis/shop";
 import Button from "@/components/common/Button";
 import CloseIcon from "@/components/icons/CloseIcon";
 import NavArrowBackIcon from "@/components/icons/NavArrowBackIcon";
 import MyBackBar from "@/components/my/MyBackBar";
 import MyDialog from "@/components/my/MyDialog";
+import { useAuthSession } from "@/hooks/useAuthSession";
 import { MOCK_OWNER_APPLICATION_COOKIE } from "@/mocks/my/owner";
 
 import ShopAddressDialog from "./ShopAddressDialog";
@@ -99,6 +102,10 @@ export default function OwnerShopScreen({ fromMy = false }: { fromMy?: boolean }
   const [attempted, setAttempted] = useState(false);
   const [addressDialogOpen, setAddressDialogOpen] = useState(false);
   const [complete, setComplete] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
+  const [submitError, setSubmitError] = useState("");
+  const accessToken = useAuthSession().data?.accessToken;
+  const queryClient = useQueryClient();
   const errors = attempted ? validateShop(shop) : EMPTY_FIELDS;
 
   function updateField(field: Field, value: string) {
@@ -115,11 +122,38 @@ export default function OwnerShopScreen({ fromMy = false }: { fromMy?: boolean }
     };
   }
 
-  function handleSubmit(event: FormEvent<HTMLFormElement>) {
+  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setAttempted(true);
-    if (Object.values(validateShop(shop)).some(Boolean)) return;
+    if (Object.values(validateShop(shop)).some(Boolean) || submitting) return;
+    if (!accessToken) {
+      setSubmitError("로그인이 필요해요.");
+      return;
+    }
 
+    // 샵 신청 (POST /shops) → PENDING
+    setSubmitting(true);
+    setSubmitError("");
+    try {
+      await createShop(accessToken, {
+        shopName: shop.name.trim(),
+        shop_owner_phone: shop.personalPhone,
+        shopPhone: shop.shopPhone.trim(),
+        bankName: shop.bank,
+        accountNumber: shop.accountNumber.replaceAll("-", ""),
+        accountHolder: shop.accountHolder.trim(),
+        shopAddress: shop.address.trim(),
+        detailAddress: shop.detailAddress.trim(),
+      });
+    } catch (error) {
+      setSubmitError(error instanceof Error ? error.message : "신청하지 못했어요. 다시 시도해주세요.");
+      return;
+    } finally {
+      setSubmitting(false);
+    }
+    queryClient.invalidateQueries({ queryKey: ["owner-shop"] });
+
+    // TODO: 마이페이지 심사 상태를 내 샵 조회 API로 바꾸면 쿠키 삭제
     document.cookie = `${MOCK_OWNER_APPLICATION_COOKIE}=pending; Path=/my; SameSite=Lax`;
     setComplete(true);
   }
@@ -190,7 +224,10 @@ export default function OwnerShopScreen({ fromMy = false }: { fromMy?: boolean }
           </div>
         </div>
         <div className="mt-auto pt-12 pb-[max(36px,env(safe-area-inset-bottom))]">
-          <Button type="submit" className={ACTION_CLASS}>완료</Button>
+          {submitError && (
+            <p role="alert" className="typo-caption1-medium mb-2 text-center text-red-500">{submitError}</p>
+          )}
+          <Button type="submit" disabled={submitting} className={ACTION_CLASS}>완료</Button>
         </div>
       </form>
       {addressDialogOpen && (

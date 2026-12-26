@@ -7,6 +7,9 @@
 import type {
   DesignerRequest,
   DesignerResponse,
+  DesignRegistrationRequest,
+  DesignRegistrationResponse,
+  OwnerShopResponse,
   ShopDetailResponse,
   ShopListParams,
   ShopListResponse,
@@ -23,6 +26,11 @@ import { apiGet, apiRequest } from "./client";
 /** 샵 신청 (온보딩) */
 export function createShop(accessToken: string, body: ShopRegistrationRequest) {
   return apiRequest<ShopRegistrationResponse>("/api/v1/shops", { method: "POST", accessToken, body });
+}
+
+/** 내 샵 조회 (사장님) */
+export function getOwnerShop(accessToken: string) {
+  return apiRequest<OwnerShopResponse>("/api/v1/owner/shop", { accessToken });
 }
 
 /** 샵 목록 조회 (이름 검색 / 지도 범위 / 정렬) */
@@ -86,5 +94,14 @@ export function deleteDesigner(accessToken: string, shopId: number, designerId: 
   return apiRequest<void>(`/api/v1/shops/${shopId}/designers/${designerId}`, {
     method: "DELETE",
     accessToken,
+  });
+}
+
+/** 디자인 등록 (AI가 스타일 · 컬러 등을 분류해서 몇 초 걸림, 실패하면 같은 imageKey로 다시 요청) */
+export function createDesign(accessToken: string, shopId: number, body: DesignRegistrationRequest) {
+  return apiRequest<DesignRegistrationResponse>(`/api/v1/shops/${shopId}/designs`, {
+    method: "POST",
+    accessToken,
+    body,
   });
 }

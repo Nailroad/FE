@@ -6,10 +6,19 @@
 
 import { createContext, type ReactNode, useContext, useMemo, useState } from "react";
 
+import OwnerShopLoader, { type OwnerShopData } from "@/components/owner/OwnerShopLoader";
 import type { ShopBasicInfo, ShopDesigner, ShopMenu, ShopPhoto } from "@/components/owner/shopInfo";
-import { MOCK_OWNER_PHONE, MOCK_SHOP_LOCATION } from "@/mocks/owner";
+import {
+  fromDesignerResponse,
+  fromShopDetail,
+  fromShopPrices,
+} from "@/components/owner/shopMapper";
 
 type ShopRegisterValue = {
+  /** 저장 API에 넘길 값 */
+  target: { accessToken: string; shopId: number };
+  /** 끝낸 단계 수 0~4 ("이어서 등록하기") */
+  completedSteps: number;
   basic: ShopBasicInfo;
   setBasic: (basic: ShopBasicInfo) => void;
   menus: ShopMenu[];
@@ -22,27 +31,43 @@ type ShopRegisterValue = {
 
 const ShopRegisterContext = createContext<ShopRegisterValue | null>(null);
 
-/** TODO: 단계별 저장 API 나오면 서버 값으로 시작 ("이어서 등록하기") */
+/** 내 샵 조회 + 샵 상세 조회 값으로 시작 (중간에 나갔다 와도 저장한 단계까지는 채워짐) */
 export function ShopRegisterProvider({ children }: { children: ReactNode }) {
-  const [basic, setBasic] = useState<ShopBasicInfo>({
-    photos: [],
-    ownerPhone: MOCK_OWNER_PHONE,
-    hours: {},
-    storePhone: "",
-    intro: "",
-    events: [],
-    facilities: [],
-    location: MOCK_SHOP_LOCATION,
-  });
-  // 피그마처럼 빈 줄 하나로 시작
-  const [menus, setMenus] = useState<ShopMenu[]>([{ id: "menu-0", name: "" }]);
+  return (
+    <OwnerShopLoader>
+      {(data) => <ShopRegisterState data={data}>{children}</ShopRegisterState>}
+    </OwnerShopLoader>
+  );
+}
 
+function ShopRegisterState({ data, children }: { data: OwnerShopData; children: ReactNode }) {
+  const { accessToken, owner, detail } = data;
+  const [basic, setBasic] = useState(() => fromShopDetail(detail, owner.shopOwnerPhone));
+  // 피그마처럼 빈 줄 하나로 시작
+  const [menus, setMenus] = useState<ShopMenu[]>(() => {
+    const saved = fromShopPrices(detail);
+    return saved.length > 0 ? saved : [{ id: "menu-0", name: "" }];
+  });
+  // 등록한 디자인은 다시 불러올 API가 없어서 빈 목록으로 시작
   const [portfolio, setPortfolio] = useState<ShopPhoto[]>([]);
-  const [designers, setDesigners] = useState<ShopDesigner[]>([]);
+  const [designers, setDesigners] = useState(() =>
+    (detail.designers ?? []).map(fromDesignerResponse),
+  );
 
   const value = useMemo(
-    () => ({ basic, setBasic, menus, setMenus, portfolio, setPortfolio, designers, setDesigners }),
-    [basic, menus, portfolio, designers],
+    () => ({
+      target: { accessToken, shopId: owner.shopId },
+      completedSteps: owner.completedSteps ?? 0,
+      basic,
+      setBasic,
+      menus,
+      setMenus,
+      portfolio,
+      setPortfolio,
+      designers,
+      setDesigners,
+    }),
+    [accessToken, owner.shopId, owner.completedSteps, basic, menus, portfolio, designers],
   );
 
   return <ShopRegisterContext.Provider value={value}>{children}</ShopRegisterContext.Provider>;

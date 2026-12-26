@@ -14,7 +14,9 @@ import TopBar from "@/components/common/TopBar";
 import CameraFillIcon from "@/components/icons/CameraFillIcon";
 import CloseIcon from "@/components/icons/CloseIcon";
 import NavArrowBackIcon from "@/components/icons/NavArrowBackIcon";
+import SaveError from "@/components/owner/SaveError";
 import type { ShopDesigner } from "@/components/owner/shopInfo";
+import { useSaveAction } from "@/components/owner/useSaveAction";
 import BottomActionBar from "@/components/quote/BottomActionBar";
 
 const INTRO_MAX = 50;
@@ -26,8 +28,8 @@ type DesignerFormProps = {
   title: string;
   /** 수정할 때 기존 정보 (없으면 새로 등록) */
   initialValue?: ShopDesigner;
-  /** 확인 누르면 호출 (저장 위치는 쓰는 쪽에서: 등록 단계 / 샵 수정) */
-  onSubmit: (designer: ShopDesigner) => void;
+  /** 확인 누르면 호출 (저장 API는 쓰는 쪽에서, 실패하면 문구 표시) */
+  onSubmit: (designer: ShopDesigner) => Promise<void>;
 };
 
 /**
@@ -44,6 +46,7 @@ export default function DesignerForm({ title, initialValue, onSubmit }: Designer
   const [intro, setIntro] = useState(initialValue?.intro ?? "");
   const [specialty, setSpecialty] = useState("");
   const [specialties, setSpecialties] = useState(initialValue?.specialties ?? []);
+  const { run, pending, error } = useSaveAction();
 
   const changePhoto = (file: File) => {
     // 기존 사진은 수정 취소(뒤로가기)하면 다시 써야 해서 남겨둠
@@ -59,13 +62,15 @@ export default function DesignerForm({ title, initialValue, onSubmit }: Designer
   };
 
   const handleSubmit = () =>
-    onSubmit({
-      id: initialValue?.id ?? crypto.randomUUID(),
-      name: name.trim(),
-      photo,
-      intro,
-      specialties,
-    });
+    run(() =>
+      onSubmit({
+        id: initialValue?.id ?? crypto.randomUUID(),
+        name: name.trim(),
+        photo,
+        intro,
+        specialties,
+      }),
+    );
 
   return (
     <main className="bg-gray-0 flex flex-1 flex-col">
@@ -196,7 +201,8 @@ export default function DesignerForm({ title, initialValue, onSubmit }: Designer
       </div>
 
       <BottomActionBar>
-        <Button disabled={!name.trim()} onClick={handleSubmit}>
+        <SaveError message={error} />
+        <Button disabled={!name.trim() || pending} onClick={handleSubmit}>
           확인
         </Button>
       </BottomActionBar>

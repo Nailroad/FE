@@ -8,20 +8,25 @@ import { useRouter } from "next/navigation";
 
 import Button from "@/components/common/Button";
 import BasicInfoSection from "@/components/owner/basic/BasicInfoSection";
+import { saveBasicInfo } from "@/components/owner/ownerShopSave";
 import ShopRegisterHeader from "@/components/owner/register/ShopRegisterHeader";
 import { useShopRegister } from "@/components/owner/register/ShopRegisterProvider";
+import SaveError from "@/components/owner/SaveError";
 import { isBasicInfoValid } from "@/components/owner/shopInfo";
+import { useSaveAction } from "@/components/owner/useSaveAction";
 import BottomActionBar from "@/components/quote/BottomActionBar";
 
 /**
  * 샵 정보 등록 1/4 기본 정보 (피그마 샵 정보 등록)
  * - 운영자 승인 후 마이페이지 "샵 정보 등록하기"로 진입
  * - 다음 버튼: 사진 1장 이상 + 영업정보 + 매장 연락처 + 매장 소개 (이벤트 · 편의시설은 선택)
- * - TODO: 영업시간 조건 추가, 단계별 저장 API (Swagger 나오면)
+ * - 다음 = 저장 (PATCH /shops/{shopId}, 새 사진은 먼저 업로드)
+ * - TODO: 영업시간 조건 추가
  */
 export default function BasicStepScreen() {
   const router = useRouter();
-  const { basic, setBasic } = useShopRegister();
+  const { target, basic, setBasic } = useShopRegister();
+  const { run, pending, error } = useSaveAction();
 
   const canNext = isBasicInfoValid(basic);
 
@@ -35,7 +40,16 @@ export default function BasicStepScreen() {
       </div>
 
       <BottomActionBar>
-        <Button disabled={!canNext} onClick={() => router.push("/my/shop/register/price")}>
+        <SaveError message={error} />
+        <Button
+          disabled={!canNext || pending}
+          onClick={() =>
+            run(async () => {
+              setBasic(await saveBasicInfo(target, basic));
+              router.push("/my/shop/register/price");
+            })
+          }
+        >
           다음
         </Button>
       </BottomActionBar>

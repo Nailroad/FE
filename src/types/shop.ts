@@ -31,6 +31,10 @@ export type ShopRegistrationRequest = {
   shopName: string;
   shop_owner_phone: string;
   shopPhone: string;
+  bankName: string;
+  /** 숫자만 */
+  accountNumber: string;
+  accountHolder: string;
   shopAddress: string;
   detailAddress?: string;
 };
@@ -52,6 +56,41 @@ export type ShopUpdateRequest = {
 export type ShopUpdateResponse = Required<Omit<ShopUpdateRequest, "prices">> & {
   shopId: number;
   prices: ShopPriceDto[];
+};
+
+/** GET /owner/shop - 내 샵 (심사 상태 + 신청 정보 + 등록 진행 단계) */
+export type OwnerShopResponse = {
+  shopId: number;
+  shopName: string;
+  approvalStatus: ShopApprovalStatus;
+  rejectReason: string | null;
+  shopPhone: string;
+  shopOwnerPhone: string;
+  shopAddress: string;
+  detailAddress: string | null;
+  bankName: string;
+  accountNumber: string;
+  accountHolder: string;
+  /** 앞에서부터 끝낸 단계 수 0~4 (기본 정보 → 가격 → 디자인 → 디자이너) */
+  completedSteps: number;
+  designers: DesignerResponse[];
+};
+
+/** POST /shops/{shopId}/designs - 사진은 DESIGN 용도로 먼저 업로드, AI 분류로 몇 초 걸림 */
+export type DesignRegistrationRequest = {
+  name: string;
+  imageKey: string;
+  imageWidth: number;
+  imageHeight: number;
+};
+
+export type DesignRegistrationResponse = {
+  designId: number;
+  shopId: number;
+  name: string;
+  designImageUrl: string;
+  imageWidth: number;
+  imageHeight: number;
 };
 
 /** GET /shops/{shopId} */

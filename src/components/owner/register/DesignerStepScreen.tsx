@@ -4,6 +4,7 @@
  */
 "use client";
 
+import { useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "next/navigation";
 
 import Button from "@/components/common/Button";
@@ -15,12 +16,18 @@ import BottomActionBar from "@/components/quote/BottomActionBar";
 /**
  * 샵 정보 등록 4/4 디자이너
  * - 등록 완료 버튼: 디자이너 1명 이상
- * - 등록 완료 → 마이페이지 (replace: 뒤로가기로 등록 화면에 안 돌아오게)
- * - TODO: 등록 완료 API
+ * - 디자이너는 추가 / 수정 화면의 확인에서 바로 저장됨
+ * - 등록 완료 → 내 샵 정보 새로 받고 마이페이지 (replace: 뒤로가기로 등록 화면에 안 돌아오게)
  */
 export default function DesignerStepScreen() {
   const router = useRouter();
+  const queryClient = useQueryClient();
   const { designers } = useShopRegister();
+
+  const finish = () => {
+    queryClient.invalidateQueries({ queryKey: ["owner-shop"] });
+    router.replace("/my");
+  };
 
   return (
     <main className="bg-gray-0 flex flex-1 flex-col">
@@ -36,7 +43,7 @@ export default function DesignerStepScreen() {
       </div>
 
       <BottomActionBar>
-        <Button disabled={designers.length === 0} onClick={() => router.replace("/my")}>
+        <Button disabled={designers.length === 0} onClick={finish}>
           등록 완료
         </Button>
       </BottomActionBar>

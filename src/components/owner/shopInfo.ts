@@ -5,8 +5,12 @@
 
 import type { DayOfWeek } from "@/types/shop";
 
-/** 매장 / 포트폴리오 사진. 새로 올린 사진은 file + 미리보기(blob:) URL */
-export type ShopPhoto = { id: string; src: string; file?: File };
+/**
+ * 매장 / 포트폴리오 사진
+ * - 새로 올린 사진은 file + 미리보기(blob:) URL
+ * - key: 서버에 올라간 imageKey (저장할 때 그대로 다시 보냄)
+ */
+export type ShopPhoto = { id: string; src: string; file?: File; key?: string };
 
 /** 이벤트: 퍼센트 할인 / 금액 할인 */
 export type ShopEvent = {
