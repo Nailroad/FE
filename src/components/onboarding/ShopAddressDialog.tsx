@@ -10,15 +10,13 @@ const POSTCODE_SCRIPT = "https://t1.kakaocdn.net/mapjsapi/bundle/postcode/prod/p
 const SEARCH_UNAVAILABLE = "주소 검색을 사용할 수 없어요. 주소를 직접 입력해 주세요.";
 
 type PostcodeResult = {
-  userSelectedType: "R" | "J";
   roadAddress: string;
-  jibunAddress: string;
-  address: string;
 };
 
 type PostcodeOptions = {
   width: string;
   height: string;
+  shorthand: boolean;
   oncomplete: (result: PostcodeResult) => void;
 };
 
@@ -54,9 +52,10 @@ export default function ShopAddressDialog({ onDismiss, onSelect }: ShopAddressDi
       new Postcode({
         width: "100%",
         height: "100%",
-        oncomplete: ({ userSelectedType, roadAddress, jibunAddress, address }) => {
-          const selectedAddress = (userSelectedType === "R" ? roadAddress : jibunAddress) || address;
-          if (selectedAddress) onSelect(selectedAddress);
+        shorthand: false,
+        oncomplete: ({ roadAddress }) => {
+          if (roadAddress) onSelect(roadAddress);
+          else setStatus("failed");
         },
       }).embed(container, { autoClose: false });
       setStatus("ready");
@@ -94,7 +93,10 @@ export default function ShopAddressDialog({ onDismiss, onSelect }: ShopAddressDi
         ) : (
           <div className="relative">
             {status === "loading" && (
-              <p role="status" className="typo-body2-medium absolute inset-x-0 top-4 text-center text-gray-600">
+              <p
+                role="status"
+                className="typo-body2-medium absolute inset-x-0 top-4 text-center text-gray-600"
+              >
                 주소 검색을 불러오는 중이에요.
               </p>
             )}

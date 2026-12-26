@@ -7,6 +7,7 @@
 import type {
   DesignerRequest,
   DesignerResponse,
+  OwnerShopResponse,
   ShopDetailResponse,
   ShopListParams,
   ShopListResponse,
@@ -22,7 +23,16 @@ import { apiGet, apiRequest } from "./client";
 
 /** 샵 신청 (온보딩) */
 export function createShop(accessToken: string, body: ShopRegistrationRequest) {
-  return apiRequest<ShopRegistrationResponse>("/api/v1/shops", { method: "POST", accessToken, body });
+  return apiRequest<ShopRegistrationResponse>("/api/v1/shops", {
+    method: "POST",
+    accessToken,
+    body,
+  });
+}
+
+/** 내 샵 및 입점 상태 조회 */
+export function getOwnerShop(accessToken: string) {
+  return apiGet<OwnerShopResponse | null>("/api/v1/owner/shop", undefined, accessToken);
 }
 
 /** 샵 목록 조회 (이름 검색 / 지도 범위 / 정렬) */
@@ -55,7 +65,11 @@ export function getShopReviewSummary(shopId: number) {
 
 /** 샵 정보 수정 */
 export function updateShop(accessToken: string, shopId: number, body: ShopUpdateRequest) {
-  return apiRequest<ShopUpdateResponse>(`/api/v1/shops/${shopId}`, { method: "PATCH", accessToken, body });
+  return apiRequest<ShopUpdateResponse>(`/api/v1/shops/${shopId}`, {
+    method: "PATCH",
+    accessToken,
+    body,
+  });
 }
 
 /** 디자이너 추가 */

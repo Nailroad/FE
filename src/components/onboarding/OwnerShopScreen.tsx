@@ -1,14 +1,16 @@
 "use client";
 
+import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { type FormEvent, type InputHTMLAttributes, type ReactNode, useState } from "react";
+import { type FormEvent, type InputHTMLAttributes, type ReactNode, useRef, useState } from "react";
 
 import Button from "@/components/common/Button";
+import ContentNotice from "@/components/common/ContentNotice";
 import CloseIcon from "@/components/icons/CloseIcon";
 import NavArrowBackIcon from "@/components/icons/NavArrowBackIcon";
 import MyBackBar from "@/components/my/MyBackBar";
 import MyDialog from "@/components/my/MyDialog";
-import { MOCK_OWNER_APPLICATION_COOKIE } from "@/mocks/my/owner";
+import { useCreateOwnerShop, useOwnerShop } from "@/hooks/useOwnerShop";
 
 import ShopAddressDialog from "./ShopAddressDialog";
 
@@ -52,7 +54,7 @@ type Field = keyof Shop;
 const BASIC_FIELDS = [
   { field: "name", label: "샵 이름 *", placeholder: "샵이름을 입력해주세요." },
   { field: "personalPhone", label: "개인 연락처 *", placeholder: "010-1234-5678", type: "tel" },
-  { field: "shopPhone", label: "샵 연락처 *", placeholder: "050-", type: "tel" },
+  { field: "shopPhone", label: "샵 연락처 *", placeholder: "샵 전화번호를 입력해주세요.", type: "tel" },
 ] as const;
 
 const FIELD_CLASS =
@@ -77,24 +79,53 @@ function validateShop(shop: Shop): Shop {
   const phoneError = "올바른 전화번호를 입력해 주세요.";
 
   return {
-    name: shop.name.trim() ? "" : "샵 이름을 입력해 주세요.",
-    personalPhone: validateNumber(shop.personalPhone, /^010\d{8}$/, "개인 연락처를 입력해 주세요.", phoneError),
-    shopPhone: validateNumber(shop.shopPhone, /^0\d{8,11}$/, "샵 연락처를 입력해 주세요.", phoneError),
+    name: !shop.name.trim()
+      ? "샵 이름을 입력해 주세요."
+      : shop.name.trim().length > 30
+        ? "샵 이름은 30자 이하로 입력해 주세요."
+        : "",
+    personalPhone: validateNumber(
+      shop.personalPhone,
+      /^010\d{8}$/,
+      "개인 연락처를 입력해 주세요.",
+      phoneError,
+    ),
+    shopPhone: validateNumber(
+      shop.shopPhone,
+      /^(?:(?:02|0[3-6][0-9]|050[0-9])[0-9]{3,4}|070[0-9]{4}|14|1[568][0-9]{2})[0-9]{4}$/,
+      "샵 연락처를 입력해 주세요.",
+      phoneError,
+    ),
     accountNumber: validateNumber(
       shop.accountNumber,
-      /^\d{8,20}$/,
+      /^\d{1,20}$/,
       "계좌번호를 입력해 주세요.",
       "올바른 계좌번호를 입력해 주세요.",
     ),
     bank: shop.bank ? "" : "은행을 선택해 주세요.",
-    accountHolder: shop.accountHolder.trim() ? "" : "예금주명을 입력해 주세요.",
-    address: shop.address.trim() ? "" : "주소를 입력해 주세요.",
-    detailAddress: shop.detailAddress.trim() ? "" : "상세주소를 입력해 주세요.",
+    accountHolder: !shop.accountHolder.trim()
+      ? "예금주명을 입력해 주세요."
+      : shop.accountHolder.trim().length > 30
+        ? "예금주명은 30자 이하로 입력해 주세요."
+        : "",
+    address: !shop.address.trim()
+      ? "주소를 입력해 주세요."
+      : shop.address.trim().length > 255
+        ? "주소는 255자 이하로 입력해 주세요."
+        : "",
+    detailAddress: !shop.detailAddress.trim()
+      ? "상세주소를 입력해 주세요."
+      : shop.detailAddress.trim().length > 255
+        ? "상세주소는 255자 이하로 입력해 주세요."
+        : "",
   };
 }
 
 export default function OwnerShopScreen({ fromMy = false }: { fromMy?: boolean }) {
   const router = useRouter();
+  const { session, query: ownerShop } = useOwnerShop();
+  const mutation = useCreateOwnerShop();
+  const submitting = useRef(false);
   const [shop, setShop] = useState(EMPTY_FIELDS);
   const [attempted, setAttempted] = useState(false);
   const [addressDialogOpen, setAddressDialogOpen] = useState(false);
@@ -115,20 +146,83 @@ export default function OwnerShopScreen({ fromMy = false }: { fromMy?: boolean }
     };
   }
 
-  function handleSubmit(event: FormEvent<HTMLFormElement>) {
+  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setAttempted(true);
-    if (Object.values(validateShop(shop)).some(Boolean)) return;
+    if (
+      submitting.current ||
+      !ownerShop.isSuccess ||
+      ownerShop.data !== null ||
+      Object.values(validateShop(shop)).some(Boolean)
+    )
+      return;
 
-    document.cookie = `${MOCK_OWNER_APPLICATION_COOKIE}=pending; Path=/my; SameSite=Lax`;
-    setComplete(true);
+    submitting.current = true;
+    try {
+      await mutation.mutateAsync({
+        shopName: shop.name.trim(),
+        shop_owner_phone: shop.personalPhone.replaceAll("-", ""),
+        shopPhone: shop.shopPhone.replaceAll("-", "").trim(),
+        bankName: shop.bank,
+        accountNumber: shop.accountNumber.replaceAll("-", "").trim(),
+        accountHolder: shop.accountHolder.trim(),
+        shopAddress: shop.address.trim(),
+        detailAddress: shop.detailAddress.trim(),
+      });
+      setComplete(true);
+    } catch {
+      submitting.current = false;
+    }
+  }
+
+  const user = session.data?.user;
+  if (session.isError)
+    return (
+      <ContentNotice
+        error
+        message="로그인 상태를 확인하지 못했어요."
+        onRetry={() => void session.refetch()}
+      />
+    );
+  if (session.isPending) return <ContentNotice message="로그인 상태를 확인하고 있어요." />;
+  if (!user)
+    return (
+      <Link href="/login" className="p-medium underline">
+        로그인하기
+      </Link>
+    );
+  if (!user.onboardingComplete || user.accountType !== "SHOP_OWNER")
+    return <ContentNotice error message="사장님 계정으로 신청해 주세요." />;
+  if (!complete && !mutation.isPending) {
+    if (ownerShop.isPending) return <ContentNotice message="샵 정보를 확인하고 있어요." />;
+    if (ownerShop.isError)
+      return (
+        <ContentNotice
+          error
+          message="샵 정보를 확인하지 못했어요."
+          onRetry={() => void ownerShop.refetch()}
+        />
+      );
+    if (ownerShop.data)
+      return (
+        <div className="p-medium flex flex-col gap-3">
+          <p>이미 신청한 샵이 있어요.</p>
+          <Link href="/my" className="underline">
+            마이페이지에서 확인하기
+          </Link>
+        </div>
+      );
+  }
+
+  function finishApplication() {
+    router.replace(fromMy ? "/my" : "/home");
   }
 
   return (
     <main className="bg-gray-0 flex min-h-dvh flex-col pt-[env(safe-area-inset-top)]">
-      <MyBackBar title="샵 기본정보" href={fromMy ? "/my" : "/signup/owner"} />
+      <MyBackBar title="샵 기본정보" href={fromMy ? "/home" : "/signup/owner"} />
       <form className="px-medium flex flex-1 flex-col pt-3" onSubmit={handleSubmit} noValidate>
-        <div className="gap-xlarge flex flex-col">
+        <fieldset disabled={mutation.isPending || complete} className="gap-xlarge flex flex-col">
           {BASIC_FIELDS.map(({ field, ...presentation }) => (
             <ShopField key={field} {...presentation} {...fieldProps(field)} />
           ))}
@@ -151,12 +245,16 @@ export default function OwnerShopScreen({ fromMy = false }: { fromMy?: boolean }
                   onChange={(event) => updateField("bank", event.target.value)}
                   className={`${FIELD_CLASS} h-[50px]! appearance-none pr-10 ${errors.bank ? "border-red-500" : "border-gray-300"} ${shop.bank ? "text-gray-900" : "text-gray-500"}`}
                 >
-                  <option value="" disabled>은행 선택</option>
-                  {BANKS.map((bank) => <option key={bank} value={bank}>{bank}</option>)}
+                  <option value="" disabled>
+                    은행 선택
+                  </option>
+                  {BANKS.map((bank) => (
+                    <option key={bank} value={bank}>
+                      {bank}
+                    </option>
+                  ))}
                 </select>
-                <NavArrowBackIcon
-                  className="pointer-events-none absolute top-1/2 right-3 -translate-y-1/2 -rotate-90 text-gray-500"
-                />
+                <NavArrowBackIcon className="pointer-events-none absolute top-1/2 right-3 -translate-y-1/2 -rotate-90 text-gray-500" />
               </div>
               <FieldError field="bank" message={errors.bank} />
             </div>
@@ -188,9 +286,21 @@ export default function OwnerShopScreen({ fromMy = false }: { fromMy?: boolean }
               placeholder="상세주소를 입력해주세요. (예: 이화빌딩 301호)"
             />
           </div>
-        </div>
+        </fieldset>
+        {mutation.error && (
+          <p role="alert" className="typo-body2-medium mt-3 text-red-500">
+            {mutation.error.message}
+          </p>
+        )}
         <div className="mt-auto pt-12 pb-[max(36px,env(safe-area-inset-bottom))]">
-          <Button type="submit" className={ACTION_CLASS}>완료</Button>
+          <Button
+            type="submit"
+            className={ACTION_CLASS}
+            loading={mutation.isPending}
+            disabled={complete}
+          >
+            완료
+          </Button>
         </div>
       </form>
       {addressDialogOpen && (
@@ -203,12 +313,12 @@ export default function OwnerShopScreen({ fromMy = false }: { fromMy?: boolean }
         />
       )}
       {complete && (
-        <MyDialog label="샵 등록 신청이 완료되었어요!" onDismiss={() => setComplete(false)}>
+        <MyDialog label="샵 등록 신청이 완료되었어요!" onDismiss={finishApplication}>
           <div className="relative flex flex-col gap-6 px-5 pt-10 pb-5 text-center">
             <button
               type="button"
               aria-label="닫기"
-              onClick={() => setComplete(false)}
+              onClick={finishApplication}
               className="absolute top-4 right-4 flex size-7 cursor-pointer items-center justify-center text-gray-600"
             >
               <CloseIcon />
@@ -217,10 +327,7 @@ export default function OwnerShopScreen({ fromMy = false }: { fromMy?: boolean }
             <p className="typo-body1-medium text-gray-600">
               인증 여부는 마이페이지에서 확인할 수 있으며, 인증이 완료되면 알림으로 안내 드릴게요.
             </p>
-            <Button
-              className={`${ACTION_CLASS} mt-3`}
-              onClick={() => router.replace(fromMy ? "/my?shopStatus=pending" : "/home")}
-            >
+            <Button className={`${ACTION_CLASS} mt-3`} onClick={finishApplication}>
               확인
             </Button>
           </div>
@@ -230,7 +337,10 @@ export default function OwnerShopScreen({ fromMy = false }: { fromMy?: boolean }
   );
 }
 
-type ShopFieldProps = Pick<InputHTMLAttributes<HTMLInputElement>, "type" | "inputMode" | "placeholder"> & {
+type ShopFieldProps = Pick<
+  InputHTMLAttributes<HTMLInputElement>,
+  "type" | "inputMode" | "placeholder"
+> & {
   field: Field;
   label: string;
   error: string;
@@ -240,7 +350,15 @@ type ShopFieldProps = Pick<InputHTMLAttributes<HTMLInputElement>, "type" | "inpu
   action?: ReactNode;
 };
 
-function ShopField({ field, label, error, onChange, hideLabel, action, ...inputProps }: ShopFieldProps) {
+function ShopField({
+  field,
+  label,
+  error,
+  onChange,
+  hideLabel,
+  action,
+  ...inputProps
+}: ShopFieldProps) {
   return (
     <div className="flex flex-col gap-2">
       <label htmlFor={field} className={hideLabel ? "sr-only" : "typo-body2-medium"}>
@@ -269,5 +387,9 @@ function ShopField({ field, label, error, onChange, hideLabel, action, ...inputP
 function FieldError({ field, message }: { field: Field; message: string }) {
   if (!message) return null;
 
-  return <p id={`${field}-error`} className="typo-caption1-medium mt-1 text-red-500">{message}</p>;
+  return (
+    <p id={`${field}-error`} className="typo-caption1-medium mt-1 text-red-500">
+      {message}
+    </p>
+  );
 }
