@@ -7,6 +7,7 @@ import DesignFilterBar, {
   type DesignFilterKey,
 } from "@/components/design/DesignFilterBar";
 import DesignFilterSheet from "@/components/design/filter/DesignFilterSheet";
+import type { useDesignFilters } from "@/hooks/useDesignFilters";
 
 export type FilterValues = Record<DesignFilterKey, string[]>;
 
@@ -39,9 +40,10 @@ type DesignFilterProps = {
   applied: FilterValues;
   /** 적용하기를 눌렀을 때 (확정된 필터가 넘어옴) */
   onApply: (values: FilterValues) => void;
+  filterQuery: ReturnType<typeof useDesignFilters>;
 };
 
-export default function DesignFilter({ header, applied, onApply }: DesignFilterProps) {
+export default function DesignFilter({ header, applied, onApply, filterQuery }: DesignFilterProps) {
   const [open, setOpen] = useState(false);
   const [tab, setTab] = useState<DesignFilterKey>("category");
   const [draft, setDraft] = useState<FilterValues>(EMPTY_FILTERS);
@@ -105,6 +107,7 @@ export default function DesignFilter({ header, applied, onApply }: DesignFilterP
       </div>
       <DesignFilterSheet
         open={open}
+        filterQuery={filterQuery}
         tab={tab}
         onTabChange={setTab}
         selected={draft}
