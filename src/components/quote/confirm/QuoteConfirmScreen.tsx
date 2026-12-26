@@ -15,6 +15,7 @@ import { useCreateEstimate } from "@/hooks/useCreateEstimate";
 import { useDesignDetail } from "@/hooks/useDesignDetail";
 
 const REMOVAL_LABELS = { own: "자샵 제거", other: "타샵 제거", none: "아니요" } as const;
+const REMOVAL_ITEM_LABELS = { gel: "젤 제거", extension: "연장 제거" } as const;
 
 /**
  * 5. 견적 요청 정보 확인
@@ -32,7 +33,18 @@ export default function QuoteConfirmScreen() {
 
   const designRows = [
     { label: "연장 여부", value: extension === undefined ? "" : extension ? "네" : "아니요" },
+    {
+      label: "연장 개수",
+      value: extension && draft.extensionCount ? `${draft.extensionCount}개` : "",
+    },
     { label: "제거 여부", value: removal ? REMOVAL_LABELS[removal] : "" },
+    {
+      label: "제거 항목",
+      value:
+        removal && removal !== "none"
+          ? (draft.removalItems?.map((item) => REMOVAL_ITEM_LABELS[item]).join(", ") ?? "")
+          : "",
+    },
     { label: "요청 사항", value: memo ?? "" },
   ].filter((row) => row.value);
 
@@ -73,11 +85,7 @@ export default function QuoteConfirmScreen() {
             )}
           </div>
           <InfoCard title="디자인 정보" rows={designRows} />
-          {(extension || (removal && removal !== "none")) && (
-            <p className="typo-caption1-medium text-gray-600">
-              현재 연장 개수와 제거 세부 항목은 샵에 전달되지 않아요.
-            </p>
-          )}
+
           <InfoCard title="견적 요청 정보" rows={requestRows} />
         </div>
       </div>

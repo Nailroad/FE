@@ -5,6 +5,7 @@ import { useQuery } from "@tanstack/react-query";
 import { getEstimateCandidateShops } from "@/apis/estimate";
 import type { LatLng } from "@/components/quote/map/KakaoMap";
 import { MOCK_QUOTE_CANDIDATES } from "@/mocks/quote";
+import type { EstimateRadiusKm } from "@/types/estimate";
 
 import { useAuthSession } from "./useAuthSession";
 
@@ -18,7 +19,7 @@ function distanceKm(a: LatLng, b: LatLng) {
   return 2 * 6371 * Math.asin(Math.sqrt(h));
 }
 
-export function useNearbyShops(center: LatLng, radiusKm: 1 | 3 | 5) {
+export function useNearbyShops(center: LatLng, radiusKm: EstimateRadiusKm) {
   const session = useAuthSession();
   const auth = session.data;
   return useQuery({
@@ -33,9 +34,10 @@ export function useNearbyShops(center: LatLng, radiusKm: 1 | 3 | 5) {
       // TODO(mock): 서버에 데이터가 생기면 삭제
       if (process.env.NEXT_PUBLIC_USE_MOCK_FALLBACK === "true" && data.shops.length === 0) {
         return {
-          shops: MOCK_QUOTE_CANDIDATES.filter(
-            (shop) => distanceKm(center, { lat: shop.latitude, lng: shop.longitude }) <= radiusKm,
-          ),
+          shops: MOCK_QUOTE_CANDIDATES.map((shop) => ({
+            ...shop,
+            distanceKm: distanceKm(center, { lat: shop.latitude, lng: shop.longitude }),
+          })).filter((shop) => shop.distanceKm <= radiusKm),
         };
       }
       return data;

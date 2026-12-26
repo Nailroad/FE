@@ -34,6 +34,13 @@ export const MOCK_QUOTE_SHOPS: ShopListItem[] = [
 
 // TODO(mock): 서버에 데이터가 생기면 삭제
 export const MOCK_QUOTE_CANDIDATES: EstimateCandidateShop[] = MOCK_QUOTE_SHOPS.map((shop) => ({
-  ...shop,
+  shopId: shop.shopId,
+  shopName: shop.shopName,
+  shopAddress: shop.shopAddress,
+  latitude: shop.latitude,
+  longitude: shop.longitude,
+  imageUrls: shop.imageUrls,
+  distanceKm: 0,
+  businessHours: {},
   requestable: false,
 }));

@@ -1,14 +1,29 @@
 import type { RemovalType } from "./reservation";
-import type { ShopListItem } from "./shop";
+import type { DayHours, DayOfWeek } from "./shop";
 
-export type EstimateCandidateShop = ShopListItem & { requestable?: boolean };
+export type EstimateRadiusKm = 0.5 | 1 | 1.5;
+export type EstimateRemovalItem = "GEL" | "EXTENSION";
+
+export type EstimateCandidateShop = {
+  shopId: number;
+  shopName: string;
+  shopAddress: string;
+  latitude: number;
+  longitude: number;
+  distanceKm: number;
+  imageUrls: string[];
+  businessHours: Partial<Record<DayOfWeek, DayHours>>;
+  requestable: boolean;
+};
 export type EstimateCandidateResponse = { shops: EstimateCandidateShop[] };
 export type EstimatePreferredSlot = { date: string } & (
   { timeType: "ANY" } | { timeType: "RANGE"; startTime: string; endTime: string }
 );
 export type EstimateRequestFields = {
   extensionRequired: boolean;
+  extensionCount?: number;
   removalType: RemovalType;
+  removalItems?: EstimateRemovalItem[];
   customerRequest?: string;
   preferredSlots: EstimatePreferredSlot[];
 } & (
@@ -19,7 +34,7 @@ export type EstimateRequestFields = {
       latitude: number;
       longitude: number;
       selectedLocation: string;
-      radiusKm: 1 | 3 | 5;
+      radiusKm: EstimateRadiusKm;
     }
 );
 export type EstimateCreateRequest = EstimateRequestFields &

@@ -27,7 +27,7 @@ import { DEFAULT_MAP_CENTER } from "./defaultCenter";
 export default function MultiMapScreen() {
   const router = useRouter();
   const { draft, update } = useQuote();
-  const radiusKm = draft.radiusKm ?? 3;
+  const radiusKm = draft.radiusKm ?? 1;
 
   const [initialCenter] = useState<LatLng>(() =>
     draft.region ? { lat: draft.region.lat, lng: draft.region.lng } : DEFAULT_MAP_CENTER,
@@ -153,7 +153,7 @@ export default function MultiMapScreen() {
           <MapShop
             key={shop.shopId}
             position={{ lat: shop.latitude, lng: shop.longitude }}
-            rating={shop.averageRating}
+            distanceKm={shop.distanceKm}
             name={shop.shopName}
             selected={selectedIds.includes(shop.shopId)}
             onClick={() => setFocusedId(shop.shopId)}
@@ -214,10 +214,7 @@ export default function MultiMapScreen() {
               imageAlt={focused.shopName}
               name={focused.shopName}
               address={focused.shopAddress}
-              rating={focused.averageRating}
-              reviewCount={focused.reviewCount}
-              liked={focused.isLiked}
-              likeDisabled
+              showLike={false}
             />
             <Button
               disabled={

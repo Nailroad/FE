@@ -84,6 +84,8 @@ export default function QuoteDesignScreen({ designId, shopId }: QuoteDesignScree
     (!designId || !!detail?.shopId) &&
     (!shopId || !!shopQuery.data) &&
     extension !== undefined &&
+    (!extension ||
+      (Number.isInteger(extensionCount) && extensionCount >= 1 && extensionCount <= 10)) &&
     removal !== undefined &&
     (!needsRemovalItems || removalItems.length > 0);
 
@@ -150,6 +152,7 @@ export default function QuoteDesignScreen({ designId, shopId }: QuoteDesignScree
               <span className="typo-body2-medium text-gray-600">연장 개수</span>
               <CountStepper
                 value={extensionCount}
+                max={10}
                 onChange={(count) => update({ extensionCount: count })}
               />
             </div>

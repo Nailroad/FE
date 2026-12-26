@@ -11,7 +11,8 @@ const BUBBLE_PATH =
 
 type MapShopProps = {
   position: LatLng;
-  rating: number;
+  rating?: number;
+  distanceKm?: number;
   name: string;
   /** 넘기면 눌러서 선택 가능 (샵 지도) */
   onClick?: () => void;
@@ -22,6 +23,7 @@ type MapShopProps = {
 export default function MapShop({
   position,
   rating,
+  distanceKm,
   name,
   onClick,
   selected = false,
@@ -62,8 +64,14 @@ export default function MapShop({
           />
         </svg>
         <span className="typo-body2-semibold absolute inset-x-0 top-0 flex h-[30px] items-center justify-center text-gray-900">
-          <StarFillIcon className="text-[#ed5564]" />
-          {rating.toFixed(1)}
+          {rating !== undefined ? (
+            <>
+              <StarFillIcon className="text-[#ed5564]" />
+              {rating.toFixed(1)}
+            </>
+          ) : distanceKm !== undefined ? (
+            `${distanceKm.toFixed(2)}km`
+          ) : null}
         </span>
         {/* TODO: 샵 이름 규격 */}
         <span className="typo-caption2-medium absolute top-full left-1/2 mt-0.5 -translate-x-1/2 whitespace-nowrap text-gray-900">

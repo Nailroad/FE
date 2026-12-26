@@ -17,9 +17,9 @@ import SearchField from "@/components/quote/SearchField";
 import { DEFAULT_MAP_CENTER } from "./defaultCenter";
 
 const RADIUS_OPTIONS = [
+  { value: "0.5", label: "0.5km" },
   { value: "1", label: "1km" },
-  { value: "3", label: "3km" },
-  { value: "5", label: "5km" },
+  { value: "1.5", label: "1.5km" },
 ] as const;
 
 /**
@@ -154,7 +154,7 @@ export default function RegionSelectScreen() {
             <h2 className="typo-body1-semibold text-black">선택 반경</h2>
             <OptionButtons
               options={RADIUS_OPTIONS}
-              selected={radiusKm ? [String(radiusKm) as "1" | "3" | "5"] : []}
+              selected={radiusKm ? [String(radiusKm) as "0.5" | "1" | "1.5"] : []}
               onSelect={(value) => update({ radiusKm: Number(value) as QuoteRadiusKm })}
             />
           </section>

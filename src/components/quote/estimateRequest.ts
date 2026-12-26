@@ -5,6 +5,7 @@ import type { QuoteDraft, QuoteSchedule } from "./QuoteProvider";
 import { addDateDays, todayInKorea } from "./schedule/dateKey";
 
 const removalTypes = { none: "NONE", own: "SAME_SALON", other: "DIFFERENT_SALON" } as const;
+const removalItemCodes = { gel: "GEL", extension: "EXTENSION" } as const;
 const imageTypes = ["image/jpeg", "image/png", "image/webp", "image/heic", "image/heif"];
 
 export function validateQuoteImage(file: File) {
@@ -81,10 +82,28 @@ export function estimateRequestFields(draft: QuoteDraft): EstimateRequestFields 
   }
   if ((draft.memo ?? "").length > 30) throw new Error("시술 참고사항은 30자 이하로 입력해 주세요.");
 
-  // TODO: 연장 개수와 제거 항목 API 필드가 추가되면 함께 전달
+  if (
+    draft.extension &&
+    (!Number.isInteger(draft.extensionCount) ||
+      draft.extensionCount! < 1 ||
+      draft.extensionCount! > 10)
+  ) {
+    throw new Error("연장 개수는 1개부터 10개까지 선택해 주세요.");
+  }
+  if (
+    draft.removal !== "none" &&
+    (!draft.removalItems?.length || draft.removalItems.some((item) => !(item in removalItemCodes)))
+  ) {
+    throw new Error("제거할 항목을 선택해 주세요.");
+  }
   const common = {
     extensionRequired: draft.extension,
+    extensionCount: draft.extension ? draft.extensionCount : undefined,
     removalType: removalTypes[draft.removal],
+    removalItems:
+      draft.removal === "none"
+        ? undefined
+        : [...new Set(draft.removalItems)].map((item) => removalItemCodes[item]),
     customerRequest: draft.memo?.trim(),
     preferredSlots: toPreferredSlots(draft.schedules ?? [], todayInKorea()),
   };
@@ -97,7 +116,7 @@ export function estimateRequestFields(draft: QuoteDraft): EstimateRequestFields 
     draft.requestType === "multi" &&
     draft.region &&
     draft.radiusKm &&
-    [1, 3, 5].includes(draft.radiusKm) &&
+    [0.5, 1, 1.5].includes(draft.radiusKm) &&
     Number.isFinite(draft.region.lat) &&
     Math.abs(draft.region.lat) <= 90 &&
     Number.isFinite(draft.region.lng) &&

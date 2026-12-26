@@ -12,7 +12,8 @@ type ShopCardProps = HTMLAttributes<HTMLElement> & {
   name: ReactNode;
   address: ReactNode;
   openLabel?: ReactNode;
-  rating: ReactNode;
+  rating?: ReactNode;
+  showLike?: boolean;
   reviewCount?: ReactNode;
   liked?: boolean;
   onLikeClick?: MouseEventHandler<HTMLButtonElement>;
@@ -34,6 +35,7 @@ export default function ShopCard({
   selected = false,
   imageUnoptimized,
   likeDisabled,
+  showLike = true,
   className = "",
   ...props
 }: ShopCardProps) {
@@ -57,26 +59,30 @@ export default function ShopCard({
         </div>
         <div className="gap-medium flex items-center text-gray-900">
           {openLabel ? <span className="typo-body2-medium">{openLabel}</span> : null}
-          <span className="gap-xsmall flex items-center">
-            <StarFillIcon size={16} className="text-[#ed5564]" />
-            <span className="typo-body2-medium">{rating}</span>
-            {reviewCount ? (
-              <span className="typo-body2-medium text-gray-600">({reviewCount})</span>
-            ) : null}
-          </span>
+          {rating != null && (
+            <span className="gap-xsmall flex items-center">
+              <StarFillIcon size={16} className="text-[#ed5564]" />
+              <span className="typo-body2-medium">{rating}</span>
+              {reviewCount ? (
+                <span className="typo-body2-medium text-gray-600">({reviewCount})</span>
+              ) : null}
+            </span>
+          )}
         </div>
       </div>
-      <button
-        type="button"
-        className="shrink-0 text-gray-900"
-        aria-label={liked ? "Remove like" : "Add like"}
-        aria-pressed={liked}
-        disabled={likeDisabled}
-        onClick={onLikeClick}
-      >
-        {/* TODO: 찜 전 하트 → 흰 카드용 검은 선 하트 SVG 받으면 교체 */}
-        <HeartIcon size={24} active={liked} />
-      </button>
+      {showLike && (
+        <button
+          type="button"
+          className="shrink-0 text-gray-900"
+          aria-label={liked ? "Remove like" : "Add like"}
+          aria-pressed={liked}
+          disabled={likeDisabled}
+          onClick={onLikeClick}
+        >
+          {/* TODO: 찜 전 하트 → 흰 카드용 검은 선 하트 SVG 받으면 교체 */}
+          <HeartIcon size={24} active={liked} />
+        </button>
+      )}
     </article>
   );
 }

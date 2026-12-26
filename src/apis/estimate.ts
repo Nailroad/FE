@@ -5,6 +5,7 @@ import type {
   EstimateDetail,
   EstimateFilter,
   EstimatePage,
+  EstimateRadiusKm,
 } from "@/types/estimate";
 
 import { apiGet, apiRequest } from "./client";
@@ -19,7 +20,7 @@ export function createEstimate(accessToken: string, body: EstimateCreateRequest)
 
 export function getEstimateCandidateShops(
   accessToken: string,
-  params: { latitude: number; longitude: number; radiusKm: 1 | 3 | 5 },
+  params: { latitude: number; longitude: number; radiusKm: EstimateRadiusKm },
 ) {
   return apiGet<EstimateCandidateResponse>(
     "/api/v1/estimates/candidate-shops",

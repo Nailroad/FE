@@ -10,6 +10,8 @@ import { rememberQuoteEntry } from "@/utils/quoteReturn";
 const designDone = (d: QuoteDraft) =>
   !!d.image &&
   d.extension !== undefined &&
+  (!d.extension ||
+    (Number.isInteger(d.extensionCount) && d.extensionCount! >= 1 && d.extensionCount! <= 10)) &&
   d.removal !== undefined &&
   (d.removal === "none" || !!d.removalItems?.length);
 
