@@ -24,6 +24,9 @@ type DesignDetailScreenProps = {
   colors: DesignColor[];
   hashtags: string[];
   bookmarked: boolean;
+  likeCount: number;
+  bookmarkDisabled: boolean;
+  bookmarkError?: string;
   onBookmarkClick: () => void;
   showBookmarkToast: boolean;
   shop: {
@@ -42,6 +45,9 @@ export default function DesignDetailScreen({
   colors,
   hashtags,
   bookmarked,
+  likeCount,
+  bookmarkDisabled,
+  bookmarkError,
   onBookmarkClick,
   showBookmarkToast,
   shop,
@@ -112,7 +118,15 @@ export default function DesignDetailScreen({
           role="status"
           className="pointer-events-none absolute bottom-full left-1/2 mb-2 -translate-x-1/2"
         >
-          {showBookmarkToast && (
+          {bookmarkError && (
+            <p
+              role="alert"
+              className="rounded-medium typo-body2-medium bg-gray-800 px-4 py-2 text-white"
+            >
+              {bookmarkError}
+            </p>
+          )}
+          {showBookmarkToast && !bookmarkError && (
             <p
               className="rounded-medium typo-body2-medium flex h-10 items-center bg-gray-800 px-4 whitespace-nowrap text-white motion-safe:animate-[toast-fade-out_ease-out_forwards]"
               style={{ animationDuration: `${BOOKMARK_TOAST_DURATION_MS}ms` }}
@@ -126,13 +140,13 @@ export default function DesignDetailScreen({
             type="button"
             aria-label={bookmarked ? "찜 해제" : "찜하기"}
             aria-pressed={bookmarked}
+            disabled={bookmarkDisabled}
             onClick={onBookmarkClick}
             className="flex w-[41px] shrink-0 cursor-pointer flex-col items-center justify-center"
           >
             <HeartIcon active className={bookmarked ? undefined : "[&>path]:fill-gray-900/24"} />
-            {/* 상세 API에 집계값이 추가되면 실제 찜 수로 표시합니다. */}
             <span className="typo-caption1-medium text-gray-900" aria-hidden="true">
-              —
+              {likeCount}
             </span>
           </button>
           <Button

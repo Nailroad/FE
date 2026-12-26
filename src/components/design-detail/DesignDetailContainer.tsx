@@ -4,8 +4,8 @@ import { type ReactNode, useEffect, useRef, useState } from "react";
 
 import defaultPhoto from "@/assets/images/default_photo.png";
 import { getColorSwatch } from "@/components/design/filter/filterOptions";
-import { useBookmarks } from "@/hooks/useBookmarks";
 import { useDesignDetail } from "@/hooks/useDesignDetail";
+import { useDesignLike } from "@/hooks/useDesignLike";
 
 import DesignDetailScreen, { BOOKMARK_TOAST_DURATION_MS } from "./DesignDetailScreen";
 
@@ -15,8 +15,8 @@ type DesignDetailContainerProps = {
 
 export default function DesignDetailContainer({ designId }: DesignDetailContainerProps) {
   const { data, isPending, isError, refetch } = useDesignDetail(designId);
-  const { isBookmarked, setBookmarked } = useBookmarks();
-  const bookmarked = isBookmarked(designId);
+  const { changeLike, pending, error } = useDesignLike();
+  const bookmarked = data?.isLiked ?? false;
   const [toastDesignId, setToastDesignId] = useState<number | null>(null);
   const toastTimeout = useRef<number | undefined>(undefined);
 
@@ -26,16 +26,16 @@ export default function DesignDetailContainer({ designId }: DesignDetailContaine
 
   function handleBookmarkClick() {
     const nextBookmarked = !bookmarked;
-    setBookmarked(designId, nextBookmarked);
-
-    window.clearTimeout(toastTimeout.current);
-    setToastDesignId(nextBookmarked ? designId : null);
-    if (nextBookmarked) {
-      toastTimeout.current = window.setTimeout(
-        () => setToastDesignId(null),
-        BOOKMARK_TOAST_DURATION_MS,
-      );
-    }
+    changeLike(designId, nextBookmarked, () => {
+      window.clearTimeout(toastTimeout.current);
+      setToastDesignId(nextBookmarked ? designId : null);
+      if (nextBookmarked) {
+        toastTimeout.current = window.setTimeout(
+          () => setToastDesignId(null),
+          BOOKMARK_TOAST_DURATION_MS,
+        );
+      }
+    });
   }
 
   if (isPending) {
@@ -69,6 +69,9 @@ export default function DesignDetailContainer({ designId }: DesignDetailContaine
       colors={colors}
       hashtags={data.hashtags.map((item) => item.label)}
       bookmarked={bookmarked}
+      likeCount={data.likeCount}
+      bookmarkDisabled={pending}
+      bookmarkError={error?.message}
       onBookmarkClick={handleBookmarkClick}
       showBookmarkToast={bookmarked && toastDesignId === designId}
       shop={{

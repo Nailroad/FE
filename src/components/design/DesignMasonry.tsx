@@ -3,6 +3,7 @@ import type { Design } from "@/types/design";
 
 type DesignMasonryProps = {
   designs: Design[];
+  bookmarkDisabled?: boolean;
   /** 카드 북마크를 눌렀을 때 */
   onBookmarkChange?: (id: number, bookmarked: boolean) => void;
   /** 사진이 불러와졌을 때 원본 크기 전달 */
@@ -69,6 +70,7 @@ function splitIntoColumns(designs: Design[]) {
 
 export default function DesignMasonry({
   designs,
+  bookmarkDisabled,
   onBookmarkChange,
   onImageLoad,
 }: DesignMasonryProps) {
@@ -82,6 +84,7 @@ export default function DesignMasonry({
             <li key={design.id}>
               <DesignCard
                 design={design}
+                bookmarkDisabled={bookmarkDisabled}
                 onBookmarkChange={onBookmarkChange}
                 onImageLoad={onImageLoad}
               />
