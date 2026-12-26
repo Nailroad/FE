@@ -55,8 +55,31 @@ export type OwnerShopResponse = {
   accountHolder: string;
   completedSteps: number;
   designers: DesignerResponse[];
-  // 배포 전에는 사진 필드가 생략될 수 있음
-  images?: { imageKey: string; imageUrl: string }[];
+  images: { imageKey: string; imageUrl: string }[];
+};
+
+/** 샵 디자인 관리 */
+export type ShopDesignResponse = {
+  designId: number;
+  name: string | null;
+  designImageUrl: string;
+  imageWidth: number;
+  imageHeight: number;
+};
+
+export type ShopDesignRegistrationRequest = {
+  name?: string;
+  imageKey: string;
+  imageWidth: number;
+  imageHeight: number;
+};
+
+export type ShopDesignRegistrationResponse = ShopDesignResponse & {
+  shopId: number;
+  styles: { code: string; label: string }[];
+  shapes: { code: string; label: string }[];
+  colors: { code: string; label: string }[];
+  hashtags: { code: string; label: string }[];
 };
 
 /** PATCH /shops/{shopId} - 보낸 칸만 바뀜 (events / prices는 통째로 교체) */

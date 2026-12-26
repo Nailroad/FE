@@ -10,9 +10,14 @@ import type { ShopPhoto } from "@/components/owner/shopInfo";
 type DesignInfoSectionProps = {
   value: ShopPhoto[];
   onChange: (value: ShopPhoto[]) => void;
+  readOnly?: boolean;
 };
 
-export default function DesignInfoSection({ value, onChange }: DesignInfoSectionProps) {
+export default function DesignInfoSection({
+  value,
+  onChange,
+  readOnly = false,
+}: DesignInfoSectionProps) {
   const addPhotos = (files: File[]) =>
     onChange([
       ...value,
@@ -32,6 +37,7 @@ export default function DesignInfoSection({ value, onChange }: DesignInfoSection
       onRemove={removePhoto}
       onReorder={onChange}
       label="포트폴리오"
+      readOnly={readOnly}
     />
   );
 }
