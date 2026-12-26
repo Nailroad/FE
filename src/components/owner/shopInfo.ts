@@ -3,6 +3,8 @@
  * 입력값 타입 - 섹션들이 주고받는 샵 정보 (팀원과 같이 사용)
  */
 
+import type { DayOfWeek } from "@/types/shop";
+
 /** 매장 / 포트폴리오 사진. 새로 올린 사진은 file + 미리보기(blob:) URL */
 export type ShopPhoto = { id: string; src: string; file?: File };
 
@@ -19,11 +21,29 @@ export type ShopEvent = {
 /** 편의시설: 주차 / 와이파이 / 카드 결제 / 화장실 / 반려동물 / 휠체어 */
 export type ShopFacility = "parking" | "wifi" | "card" | "restroom" | "pet" | "wheelchair";
 
+/** 영업시간 요일 (월 ~ 일 순서) */
+export const WEEK_DAYS: readonly { day: DayOfWeek; label: string }[] = [
+  { day: "MONDAY", label: "월" },
+  { day: "TUESDAY", label: "화" },
+  { day: "WEDNESDAY", label: "수" },
+  { day: "THURSDAY", label: "목" },
+  { day: "FRIDAY", label: "금" },
+  { day: "SATURDAY", label: "토" },
+  { day: "SUNDAY", label: "일" },
+];
+
+/** 하루 영업시간. 시간은 "HH:mm", 휴무일이면 closed */
+export type ShopDayHours = { closed: boolean; open?: string; close?: string };
+
+/** 요일별 영업시간 (아직 안 정한 요일은 없음) */
+export type ShopHours = Partial<Record<DayOfWeek, ShopDayHours>>;
+
 /** 샵 정보 1/4 기본 정보 */
 export type ShopBasicInfo = {
   photos: ShopPhoto[];
   /** 영업중 / 휴무중 */
   isOpen?: boolean;
+  hours: ShopHours;
   /** 회원가입 때 입력 (수정 불가) */
   ownerPhone: string;
   storePhone: string;

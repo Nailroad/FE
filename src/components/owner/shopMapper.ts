@@ -3,6 +3,8 @@
  */
 
 import type {
+  DayHours,
+  DayOfWeek,
   DesignerRequest,
   DesignerResponse,
   ShopDetailResponse,
@@ -11,7 +13,14 @@ import type {
   ShopUpdateRequest,
 } from "@/types/shop";
 
-import type { ShopBasicInfo, ShopDesigner, ShopEvent, ShopFacility, ShopMenu } from "./shopInfo";
+import type {
+  ShopBasicInfo,
+  ShopDesigner,
+  ShopEvent,
+  ShopFacility,
+  ShopHours,
+  ShopMenu,
+} from "./shopInfo";
 
 const FACILITY_CODE: Record<ShopFacility, ShopFacilityCode> = {
   parking: "PARKING_AVAILABLE",
@@ -33,6 +42,23 @@ const toEventDto = ({ name, discountType, discount, description }: ShopEvent): S
   description,
 });
 
+/** 영업시간: 화면은 "HH:mm", API는 "HH:mm:ss" */
+const toBusinessHours = (hours: ShopHours) =>
+  Object.fromEntries(
+    Object.entries(hours).map(([day, { closed, open, close }]) => [
+      day,
+      closed ? { closed } : { closed, opensAt: open && `${open}:00`, closesAt: close && `${close}:00` },
+    ]),
+  ) as Partial<Record<DayOfWeek, DayHours>>;
+
+const fromBusinessHours = (hours: Partial<Record<DayOfWeek, DayHours>>) =>
+  Object.fromEntries(
+    Object.entries(hours).map(([day, { closed, opensAt, closesAt }]) => [
+      day,
+      { closed, open: opensAt?.slice(0, 5), close: closesAt?.slice(0, 5) },
+    ]),
+  ) as ShopHours;
+
 /** 1/4 기본 정보 → 샵 수정 요청 (imageKeys는 업로드 후 받은 키) */
 export const toBasicUpdateRequest = (basic: ShopBasicInfo, imageKeys: string[]): ShopUpdateRequest => ({
   shopPhone: basic.storePhone,
@@ -41,7 +67,7 @@ export const toBasicUpdateRequest = (basic: ShopBasicInfo, imageKeys: string[]):
   imageKeys,
   introduction: basic.intro.trim(),
   events: basic.events.map(toEventDto),
-  // TODO: 영업시간 (8444 시트 완성 후)
+  businessHours: toBusinessHours(basic.hours),
 });
 
 /** 2/4 가격 정보 → 샵 수정 요청 (다 쓴 줄만) */
@@ -56,6 +82,7 @@ export const fromShopDetail = (detail: ShopDetailResponse, ownerPhone = ""): Sho
   // TODO: 기존 사진 저장용 imageKey (백엔드 확인 중) - 지금은 보기용 URL만 옴
   photos: detail.imageUrls.map((src) => ({ id: src, src })),
   isOpen: detail.status === "OPERATING",
+  hours: fromBusinessHours(detail.businessHours ?? {}),
   ownerPhone,
   storePhone: detail.shopPhone,
   intro: detail.introduction ?? "",
