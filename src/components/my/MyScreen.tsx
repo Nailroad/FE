@@ -1,17 +1,20 @@
-import Image, { type StaticImageData } from "next/image";
-import Link from "next/link";
-import type { ReactNode } from "react";
+"use client";
 
+import Image from "next/image";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { useEffect } from "react";
+
+import defaultProfile from "@/assets/images/default-profile.png";
+import kakaoAccount from "@/assets/images/kakao-account.png";
+import ContentNotice from "@/components/common/ContentNotice";
 import BellIcon from "@/components/icons/BellIcon";
 import NavArrowBackIcon from "@/components/icons/NavArrowBackIcon";
 import SettingIcon from "@/components/icons/SettingIcon";
+import { useAuthSession } from "@/hooks/useAuthSession";
+import { rememberMyLogin } from "@/utils/myLoginReturn";
 
-type MyProfile = {
-  name: string;
-  email: string;
-  image: StaticImageData;
-  providerImage: StaticImageData;
-};
+import OwnerMyContent, { type OwnerShopState } from "./OwnerMyContent";
 
 const menus = [
   { href: "/my/favorites", label: "나의 찜" },
@@ -19,11 +22,43 @@ const menus = [
 ];
 
 type MyScreenProps = {
-  profile: MyProfile;
-  ownerContent?: ReactNode;
+  ownerState?: OwnerShopState;
 };
 
-export default function MyScreen({ profile, ownerContent }: MyScreenProps) {
+export default function MyScreen({ ownerState }: MyScreenProps) {
+  const router = useRouter();
+  const session = useAuthSession();
+  const user = session.data?.user;
+
+  useEffect(() => {
+    if (!session.isSuccess) return;
+    if (!user) {
+      rememberMyLogin();
+      router.replace("/login");
+    } else if (!user.onboardingComplete) {
+      router.replace("/signup");
+    }
+  }, [router, session.isSuccess, user]);
+
+  if (session.isError)
+    return (
+      <ContentNotice
+        error
+        message="로그인 상태를 확인하지 못했어요."
+        onRetry={() => void session.refetch()}
+      />
+    );
+  if (session.isPending || !user || !user.onboardingComplete)
+    return <ContentNotice message="로그인 상태를 확인하고 있어요." />;
+
+  const isOwner = user.accountType === "SHOP_OWNER";
+  const ownerContent = isOwner ? (
+    ownerState ? (
+      <OwnerMyContent state={ownerState} />
+    ) : (
+      <p className="typo-body2-medium text-gray-600">샵 상태를 확인할 수 없어요.</p>
+    )
+  ) : undefined;
   return (
     <main className="bg-gray-0 flex flex-1 flex-col pt-[env(safe-area-inset-top)]">
       <header className="px-medium flex h-14 shrink-0 items-center justify-between">
@@ -43,7 +78,7 @@ export default function MyScreen({ profile, ownerContent }: MyScreenProps) {
           className="rounded-medium gap-large flex items-center border border-gray-300 p-3"
         >
           <Image
-            src={profile.image}
+            src={defaultProfile}
             alt=""
             width={72}
             height={72}
@@ -52,18 +87,21 @@ export default function MyScreen({ profile, ownerContent }: MyScreenProps) {
           />
           <div className="flex min-w-0 flex-col gap-1.5">
             <p className="typo-body1-semibold truncate">
-              {profile.name}{ownerContent && " / 사장님"}
+              {user.name}
+              {isOwner && " / 사장님"}
             </p>
             <div className="gap-small flex min-w-0 items-center">
               <Image
-                src={profile.providerImage}
-                alt=""
+                src={kakaoAccount}
+                alt="카카오"
                 width={20}
                 height={20}
                 className="rounded-small shrink-0"
                 unoptimized
               />
-              <p className="typo-body2-medium truncate text-gray-600">{profile.email}</p>
+              {user.email && (
+                <p className="typo-body2-medium truncate text-gray-600">{user.email}</p>
+              )}
             </div>
           </div>
         </section>
