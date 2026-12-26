@@ -2,6 +2,7 @@
 export type Design = {
   id: number;
   imageUrl: string;
+  name?: string | null;
   /** 원본 사진 가로 크기 (비율 계산용) */
   width: number;
   /** 원본 사진 세로 크기 (비율 계산용) */
@@ -9,17 +10,26 @@ export type Design = {
   bookmarked: boolean;
 };
 
-/* ───────────── API (GET /api/v1/designs) ───────────── */
+export type DesignFilterItem = { code: string; label: string };
+
+export type DesignFilterListResponse = {
+  styles: DesignFilterItem[];
+  shapes: DesignFilterItem[];
+  colors: DesignFilterItem[];
+  hashtagGroups: { group: string; label: string; items: DesignFilterItem[] }[];
+};
 
 /** 디자인 목록 아이템 */
 export type DesignListItem = {
   designId: number;
   shopId: number;
-  name: string;
+  name: string | null;
   designImageUrl: string;
-  categoryCodes: string[];
-  shapeCodes: string[];
-  colorCodes: string[];
+  image_width: number;
+  image_height: number;
+  styles: DesignFilterItem[];
+  shapes: DesignFilterItem[];
+  colors: DesignFilterItem[];
   isLiked: boolean;
 };
 
@@ -29,13 +39,13 @@ export type DesignListResponse = {
   size: number;
   hasNext: boolean;
   nextCursor: number | null;
-  /** 필터가 적용된 전체 개수 (필터 없으면 전체 디자인 수) */
   totalCount: number;
 };
 
-/** 디자인 상세 응답 (GET /api/v1/designs/{designId}) */
+/** GET /api/v1/designs/{designId} */
 export type DesignDetailResponse = DesignListItem & {
   shopName: string;
-  shopAddress: string;
-  tagNames: string[];
+  shopAddress: string | null;
+  hashtags: DesignFilterItem[];
+  likeCount: number;
 };

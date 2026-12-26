@@ -18,6 +18,7 @@ type DesignColor = {
 type DesignDetailScreenProps = {
   designId: number;
   designImageUrl: string;
+  designName?: string | null;
   categories: string[];
   shapes: string[];
   colors: DesignColor[];
@@ -35,6 +36,7 @@ type DesignDetailScreenProps = {
 export default function DesignDetailScreen({
   designId,
   designImageUrl,
+  designName,
   categories,
   shapes,
   colors,
@@ -66,7 +68,7 @@ export default function DesignDetailScreen({
           <div className="rounded-medium2 relative h-[280px] overflow-hidden bg-gray-200">
             <Image
               src={designImageUrl}
-              alt="선택한 네일 디자인"
+              alt={designName?.trim() || "선택한 네일 디자인"}
               fill
               sizes="(max-width: 480px) calc(100vw - 32px), 448px"
               className="object-cover"
@@ -163,7 +165,7 @@ function DetailRow({ title, values }: { title: string; values: (string | DesignC
                 <i
                   aria-hidden="true"
                   className="size-4 shrink-0 rounded-full"
-                  style={{ backgroundColor: color.hex }}
+                  style={{ background: color.hex }}
                 />
               )}
               <span className="min-w-0 wrap-anywhere">{label}</span>

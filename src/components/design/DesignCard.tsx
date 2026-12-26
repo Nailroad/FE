@@ -34,7 +34,7 @@ export default function DesignCard({ design, onBookmarkChange, onImageLoad }: De
       <Link href={`/design/${design.id}`} className="absolute inset-0">
         <Image
           src={design.imageUrl}
-          alt="네일 디자인"
+          alt={design.name?.trim() || "네일 디자인"}
           fill
           sizes="(max-width: 480px) 50vw, 240px"
           className={`object-cover transition-opacity duration-200 ${loaded ? "opacity-100" : "opacity-0"}`}

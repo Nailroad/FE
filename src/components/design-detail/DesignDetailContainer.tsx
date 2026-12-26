@@ -2,23 +2,16 @@
 
 import { type ReactNode, useEffect, useRef, useState } from "react";
 
-import { COLOR_SWATCHES, FILTER_CODES } from "@/components/design/filter/filterOptions";
+import defaultPhoto from "@/assets/images/default_photo.png";
+import { getColorSwatch } from "@/components/design/filter/filterOptions";
 import { useBookmarks } from "@/hooks/useBookmarks";
 import { useDesignDetail } from "@/hooks/useDesignDetail";
-import shopProfileImage from "@/mocks/design-detail/shop-profile.png";
 
 import DesignDetailScreen, { BOOKMARK_TOAST_DURATION_MS } from "./DesignDetailScreen";
-import { TAG_LABELS } from "./tagLabels";
-
-const FALLBACK_SHOP_ADDRESS = "서대문구 · 반경 5km";
 
 type DesignDetailContainerProps = {
   designId: number;
 };
-
-function getLabel(code: string, filter: keyof typeof FILTER_CODES) {
-  return Object.entries(FILTER_CODES[filter]).find(([, value]) => value === code)?.[0] ?? code;
-}
 
 export default function DesignDetailContainer({ designId }: DesignDetailContainerProps) {
   const { data, isPending, isError, refetch } = useDesignDetail(designId);
@@ -64,27 +57,24 @@ export default function DesignDetailContainer({ designId }: DesignDetailContaine
     );
   }
 
-  const colors = data.colorCodes.map((code) => {
-    const name = getLabel(code, "color");
-
-    return { name, hex: COLOR_SWATCHES[name] ?? "#d7d9de" };
-  });
+  const colors = data.colors.map((color) => ({ name: color.label, hex: getColorSwatch(color) }));
 
   return (
     <DesignDetailScreen
       designId={designId}
-      designImageUrl={data.designImageUrl}
-      categories={data.categoryCodes.map((code) => getLabel(code, "category"))}
-      shapes={data.shapeCodes.map((code) => getLabel(code, "shape"))}
+      designImageUrl={data.designImageUrl || defaultPhoto.src}
+      designName={data.name}
+      categories={data.styles.map((item) => item.label)}
+      shapes={data.shapes.map((item) => item.label)}
       colors={colors}
-      hashtags={data.tagNames.map((tag) => TAG_LABELS[tag] ?? `#${tag}`)}
+      hashtags={data.hashtags.map((item) => item.label)}
       bookmarked={bookmarked}
       onBookmarkClick={handleBookmarkClick}
       showBookmarkToast={bookmarked && toastDesignId === designId}
       shop={{
         name: data.shopName,
-        address: FALLBACK_SHOP_ADDRESS,
-        profileImage: shopProfileImage,
+        address: data.shopAddress || "주소 정보 없음",
+        profileImage: defaultPhoto,
       }}
     />
   );
