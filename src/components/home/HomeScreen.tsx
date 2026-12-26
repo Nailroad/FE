@@ -11,7 +11,7 @@ import HomeEventBanners from "@/components/home/HomeEventBanners";
 import BellIcon from "@/components/icons/BellIcon";
 import SettingIcon from "@/components/icons/SettingIcon";
 import { useAuthSession } from "@/hooks/useAuthSession";
-import { useBookmarks } from "@/hooks/useBookmarks";
+import { useDesignLikes } from "@/hooks/useLikes";
 import { useMagazines } from "@/hooks/useMagazines";
 
 export type HomeNailItem = {
@@ -45,9 +45,9 @@ export default function HomeScreen({
   const magazineItems = magazineQuery.data?.pages[0]?.items ?? [];
   const { data: session } = useAuthSession();
   const isLoggedIn = session?.user.onboardingComplete === true;
-  const { ids: bookmarkedDesignIds } = useBookmarks();
+  const likesQuery = useDesignLikes(isLoggedIn);
   const showPersonalizedNails =
-    isLoggedIn && bookmarkedDesignIds.length > 0 && nailItems.length > 0;
+    isLoggedIn && (likesQuery.data?.pages[0]?.totalCount ?? 0) > 0 && nailItems.length > 0;
 
   return (
     <main className="bg-gray-0 mx-auto flex w-full flex-col">

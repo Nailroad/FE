@@ -7,8 +7,8 @@ import DesignFilter, { EMPTY_FILTERS, type FilterValues } from "@/components/des
 import DesignMasonry from "@/components/design/DesignMasonry";
 import DesignTotalNumber from "@/components/design/DesignTotalNumber";
 import { getFilterOptions } from "@/components/design/filter/filterOptions";
-import { useBookmarks } from "@/hooks/useBookmarks";
 import { useDesignFilters } from "@/hooks/useDesignFilters";
+import { useDesignLike } from "@/hooks/useDesignLike";
 import { useDesigns } from "@/hooks/useDesigns";
 import { DEFAULT_IMAGE_SIZE } from "@/hooks/useImageSizes";
 import type { Design } from "@/types/design";
@@ -56,7 +56,7 @@ export default function DesignScreen({ header }: DesignScreenProps) {
     isFetchNextPageError,
   } = useDesigns(filters);
 
-  const { isBookmarked, setBookmarked } = useBookmarks();
+  const { changeLike, pending, error } = useDesignLike();
 
   // API의 원본 이미지 크기를 바로 사용
   const designs = useMemo<Design[]>(
@@ -69,10 +69,10 @@ export default function DesignScreen({ header }: DesignScreenProps) {
           imageUrl: item.designImageUrl || defaultPhoto.src,
           width: validSize ? item.image_width : DEFAULT_IMAGE_SIZE.width,
           height: validSize ? item.image_height : DEFAULT_IMAGE_SIZE.height,
-          bookmarked: isBookmarked(item.designId),
+          bookmarked: item.isLiked,
         };
       }),
-    [data, isBookmarked],
+    [data],
   );
 
   const sentinelRef = useRef<HTMLDivElement>(null);
@@ -118,7 +118,12 @@ export default function DesignScreen({ header }: DesignScreenProps) {
           조건에 맞는 디자인이 없어요
         </p>
       ) : (
-        <DesignMasonry designs={designs} onBookmarkChange={setBookmarked} />
+        <DesignMasonry designs={designs} onBookmarkChange={changeLike} bookmarkDisabled={pending} />
+      )}
+      {error && (
+        <p role="alert" className="px-medium typo-body2-medium text-center text-gray-600">
+          {error.message}
+        </p>
       )}
       <div ref={sentinelRef} aria-hidden="true" />
       {isFetchingNextPage && (
