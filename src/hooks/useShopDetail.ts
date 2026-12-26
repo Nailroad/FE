@@ -9,7 +9,7 @@ export function useShopDetail(shopId: number) {
   const accessToken = session.data?.accessToken;
 
   return useQuery({
-    queryKey: ["shop", shopId, !!accessToken],
+    queryKey: ["shop", shopId, session.data?.user.userId],
     queryFn: () => getShop(shopId, accessToken),
     enabled: Number.isInteger(shopId) && shopId > 0 && !session.isPending,
     retry: false,

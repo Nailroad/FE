@@ -1,4 +1,4 @@
-import { apiGet } from "@/apis/client";
+import { apiGet, apiRequest } from "@/apis/client";
 import type {
   DesignDetailResponse,
   DesignFilterListResponse,
@@ -16,14 +16,21 @@ export type DesignListParams = {
   size?: number;
 };
 
-export function getDesigns(params: DesignListParams) {
-  return apiGet<DesignListResponse>("/api/v1/designs", params);
+export function getDesigns(params: DesignListParams, accessToken?: string) {
+  return apiGet<DesignListResponse>("/api/v1/designs", params, accessToken);
 }
 
-export function getDesignDetail(designId: number) {
-  return apiGet<DesignDetailResponse>(`/api/v1/designs/${designId}`);
+export function getDesignDetail(designId: number, accessToken?: string) {
+  return apiGet<DesignDetailResponse>(`/api/v1/designs/${designId}`, undefined, accessToken);
 }
 
 export function getDesignFilters() {
   return apiGet<DesignFilterListResponse>("/api/v1/designs/filters");
+}
+
+export function setDesignLike(accessToken: string, designId: number, liked: boolean) {
+  return apiRequest<void>(`/api/v1/designs/${designId}/like`, {
+    method: liked ? "PUT" : "DELETE",
+    accessToken,
+  });
 }

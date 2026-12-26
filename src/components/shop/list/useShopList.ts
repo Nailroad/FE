@@ -37,7 +37,7 @@ export function useShopList({
   const filters = { keyword: keyword.trim() || undefined, sort, ...bounds };
 
   const query = useInfiniteQuery({
-    queryKey: ["shops", filters, !!accessToken],
+    queryKey: ["shops", session.data?.user.userId, filters],
     queryFn: ({ pageParam }) =>
       getShops({ ...filters, cursor: pageParam, size: PAGE_SIZE }, accessToken),
     initialPageParam: undefined as number | undefined,
@@ -45,7 +45,8 @@ export function useShopList({
       lastPage.hasNext ? (lastPage.nextCursor ?? undefined) : undefined,
     enabled: enabled && !session.isPending,
     // 지도를 움직이는 동안 목록이 비었다 채워지는 깜빡임 방지
-    placeholderData: keepPreviousData,
+    placeholderData: (previous, query) =>
+      query?.queryKey[1] === session.data?.user.userId ? keepPreviousData(previous) : undefined,
   });
 
   const shops = useMemo(() => {

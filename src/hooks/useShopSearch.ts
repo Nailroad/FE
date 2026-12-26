@@ -13,7 +13,7 @@ export function useShopSearch(query: string) {
   const auth = session.data;
   const keyword = query.trim();
   return useInfiniteQuery({
-    queryKey: ["shops", "quote-search", auth?.user.userId, keyword],
+    queryKey: ["shops", auth?.user.userId, "quote-search", keyword],
     enabled: Boolean(auth && keyword),
     initialPageParam: undefined as number | undefined,
     queryFn: async ({ pageParam }) => {
