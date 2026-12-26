@@ -1,24 +1,25 @@
-/*
- * 사장님 페이지 - 디자이너 등록 (4/4) > 디자이너 정보 등록 (8447)
- * 화면 전체 - 확인 시 등록 단계 디자이너 목록에 추가 후 4/4로 돌아감 (/my/shop/register/designer/new)
- */
 "use client";
 
 import { useRouter } from "next/navigation";
 
 import DesignerForm from "@/components/owner/designer/DesignerForm";
 import { useShopRegister } from "@/components/owner/register/ShopRegisterProvider";
+import { useShopManagementActions } from "@/hooks/useOwnerShopManagement";
 
 export default function DesignerAddStepScreen() {
   const router = useRouter();
-  const { designers, setDesigners } = useShopRegister();
+  const { shopId, showSavedToast } = useShopRegister();
+  const actions = useShopManagementActions(shopId);
 
   return (
     <DesignerForm
       title="디자이너 정보 등록"
-      onSubmit={(designer) => {
-        setDesigners([...designers, designer]);
-        router.back();
+      saving={actions.isPending}
+      error={actions.error?.message}
+      onSubmit={async (designer) => {
+        await actions.save({ type: "designer", value: designer, existing: false });
+        showSavedToast();
+        router.replace("/my/shop/register/designer");
       }}
     />
   );

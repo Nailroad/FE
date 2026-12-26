@@ -15,7 +15,7 @@ export type ShopFacilityCode =
 export type DayOfWeek =
   "MONDAY" | "TUESDAY" | "WEDNESDAY" | "THURSDAY" | "FRIDAY" | "SATURDAY" | "SUNDAY";
 
-/** 요일별 영업시간 (시간은 "HH:mm:ss") */
+/** 요일별 영업시간 (시간은 "HH:mm") */
 export type DayHours = { closed: boolean; opensAt?: string; closesAt?: string };
 
 export type ShopEventDto = {
@@ -55,6 +55,8 @@ export type OwnerShopResponse = {
   accountHolder: string;
   completedSteps: number;
   designers: DesignerResponse[];
+  // 배포 전에는 사진 필드가 생략될 수 있음
+  images?: { imageKey: string; imageUrl: string }[];
 };
 
 /** PATCH /shops/{shopId} - 보낸 칸만 바뀜 (events / prices는 통째로 교체) */
