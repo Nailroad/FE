@@ -24,10 +24,14 @@ function hoursLabel(hours: ShopHours) {
   const sameEveryDay =
     first &&
     !first.closed &&
+    !!first.open &&
+    !!first.close &&
     days.every(
       (value) => value && !value.closed && value.open === first.open && value.close === first.close,
     );
-  return sameEveryDay ? `${first.open} - ${first.close}` : "요일별 영업시간 설정됨";
+  return sameEveryDay
+    ? `${first.open} - ${first.close}${first.close! < first.open! ? " (+1일)" : ""}`
+    : "요일별 영업시간 설정됨";
 }
 
 type BusinessHoursFieldProps = {
@@ -81,6 +85,9 @@ export default function BusinessHoursField({ hours, onEdit }: BusinessHoursField
                         className={`${CELL} ${time && !value?.closed ? "text-gray-900" : "text-gray-500"}`}
                       >
                         {time ?? "00:00"}
+                        {kind === "close" && value?.open && value.close && value.close < value.open
+                          ? " (+1일)"
+                          : ""}
                       </button>
                     );
                   })}

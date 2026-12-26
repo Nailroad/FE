@@ -14,6 +14,7 @@ import TopBar from "@/components/common/TopBar";
 import CameraFillIcon from "@/components/icons/CameraFillIcon";
 import CloseIcon from "@/components/icons/CloseIcon";
 import NavArrowBackIcon from "@/components/icons/NavArrowBackIcon";
+import MyDialog from "@/components/my/MyDialog";
 import type { ShopDesigner } from "@/components/owner/shopInfo";
 import BottomActionBar from "@/components/quote/BottomActionBar";
 
@@ -27,7 +28,10 @@ type DesignerFormProps = {
   /** 수정할 때 기존 정보 (없으면 새로 등록) */
   initialValue?: ShopDesigner;
   /** 확인 누르면 호출 (저장 위치는 쓰는 쪽에서: 등록 단계 / 샵 수정) */
-  onSubmit: (designer: ShopDesigner) => void;
+  onSubmit: (designer: ShopDesigner) => Promise<void>;
+  onDelete?: () => Promise<void>;
+  saving?: boolean;
+  error?: string;
 };
 
 /**
@@ -35,9 +39,17 @@ type DesignerFormProps = {
  * - 확인 버튼: 이름 있으면 활성 (사진·소개글·특기는 선택)
  * - 특기: 추가 버튼 또는 Enter로 칩 추가, X로 삭제
  */
-export default function DesignerForm({ title, initialValue, onSubmit }: DesignerFormProps) {
+export default function DesignerForm({
+  title,
+  initialValue,
+  onSubmit,
+  onDelete,
+  saving = false,
+  error,
+}: DesignerFormProps) {
   const router = useRouter();
   const fileRef = useRef<HTMLInputElement>(null);
+  const [confirmDelete, setConfirmDelete] = useState(false);
 
   const [photo, setPhoto] = useState(initialValue?.photo);
   const [name, setName] = useState(initialValue?.name ?? "");
@@ -58,14 +70,16 @@ export default function DesignerForm({ title, initialValue, onSubmit }: Designer
     setSpecialty("");
   };
 
-  const handleSubmit = () =>
-    onSubmit({
+  const handleSubmit = () => {
+    if (saving) return;
+    void onSubmit({
       id: initialValue?.id ?? crypto.randomUUID(),
       name: name.trim(),
       photo,
       intro,
       specialties,
-    });
+    }).catch(() => undefined);
+  };
 
   return (
     <main className="bg-gray-0 flex flex-1 flex-col">
@@ -75,15 +89,28 @@ export default function DesignerForm({ title, initialValue, onSubmit }: Designer
           <button
             type="button"
             aria-label="이전 페이지"
+            disabled={saving}
             onClick={() => router.back()}
             className="cursor-pointer text-gray-900"
           >
             <NavArrowBackIcon />
           </button>
         }
+        right={
+          onDelete && (
+            <button
+              type="button"
+              disabled={saving}
+              onClick={() => setConfirmDelete(true)}
+              className="typo-body2-medium text-primary-500 cursor-pointer"
+            >
+              삭제
+            </button>
+          )
+        }
       />
 
-      <div className="p-medium gap-large flex flex-col">
+      <fieldset disabled={saving} className="p-medium gap-large flex flex-col">
         {/* 프로필 사진 */}
         <div className="py-medium flex justify-center">
           <button
@@ -125,6 +152,7 @@ export default function DesignerForm({ title, initialValue, onSubmit }: Designer
             id="designer-name"
             value={name}
             onChange={(e) => setName(e.target.value)}
+            maxLength={255}
             placeholder="이름을 입력해주세요"
             className={FIELD}
           />
@@ -161,6 +189,7 @@ export default function DesignerForm({ title, initialValue, onSubmit }: Designer
                 // 한글 조합 중 Enter는 무시 (마지막 글자 중복 방지)
                 if (e.key === "Enter" && !e.nativeEvent.isComposing) addSpecialty();
               }}
+              maxLength={255}
               placeholder="특기를 입력해주세요"
               className="min-w-0 flex-1 bg-transparent placeholder:text-gray-500 focus:outline-none"
             />
@@ -193,13 +222,51 @@ export default function DesignerForm({ title, initialValue, onSubmit }: Designer
             </ul>
           )}
         </div>
-      </div>
+      </fieldset>
 
       <BottomActionBar>
-        <Button disabled={!name.trim()} onClick={handleSubmit}>
+        {!confirmDelete && error && (
+          <p role="alert" className="typo-body2-medium text-red-500">
+            {error}
+          </p>
+        )}
+        <Button loading={saving} disabled={!name.trim()} onClick={handleSubmit}>
           확인
         </Button>
       </BottomActionBar>
+      {confirmDelete && onDelete && (
+        <MyDialog
+          label="디자이너 삭제"
+          onDismiss={() => {
+            if (!saving) setConfirmDelete(false);
+          }}
+        >
+          <div className="p-medium gap-large flex flex-col">
+            <h2 className="typo-heading2-semibold text-center">디자이너를 삭제하시겠어요?</h2>
+            {error && (
+              <p role="alert" className="typo-body2-medium text-red-500">
+                {error}
+              </p>
+            )}
+            <div className="gap-medium flex">
+              <Button
+                className="flex-1 bg-gray-100! text-gray-900!"
+                disabled={saving}
+                onClick={() => setConfirmDelete(false)}
+              >
+                취소
+              </Button>
+              <Button
+                className="flex-1"
+                loading={saving}
+                onClick={() => void onDelete().catch(() => undefined)}
+              >
+                삭제
+              </Button>
+            </div>
+          </div>
+        </MyDialog>
+      )}
     </main>
   );
 }

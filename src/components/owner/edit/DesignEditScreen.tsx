@@ -1,37 +1,65 @@
-/*
- * 사장님 페이지 - 샵 정보 수정 > 디자인 탭
- * 화면 전체 - 상단 탭 + 포트폴리오 섹션 + 하단 저장 버튼 (/my/shop/edit/design)
- */
 "use client";
 
 import Button from "@/components/common/Button";
+import ContentNotice from "@/components/common/ContentNotice";
 import DesignInfoSection from "@/components/owner/design/DesignInfoSection";
 import ShopEditHeader from "@/components/owner/edit/ShopEditHeader";
 import { useShopEdit } from "@/components/owner/edit/ShopEditProvider";
-import { useEditDraft } from "@/components/owner/edit/useEditDraft";
 import BottomActionBar from "@/components/quote/BottomActionBar";
+import { useOwnerDesignManagement } from "@/hooks/useOwnerDesignManagement";
 
-/**
- * - 저장을 눌러야 반영 (저장 없이 나가면 버림)
- * - TODO: 포트폴리오 저장 API (Swagger에 아직 없음)
- */
 export default function DesignEditScreen() {
-  const { portfolio, setPortfolio } = useShopEdit();
-  const { draft, setDraft, dirty, save } = useEditDraft(portfolio, setPortfolio);
+  const { shopId, showSavedToast } = useShopEdit();
+  const designs = useOwnerDesignManagement(shopId);
+
+  async function save() {
+    try {
+      await designs.save();
+      showSavedToast();
+    } catch {}
+  }
 
   return (
     <main className="bg-gray-0 flex flex-1 flex-col">
       <ShopEditHeader tab="design" />
-
       <div className="p-medium gap-large flex flex-col">
         <p className="typo-body2-medium text-gray-600">
           드래그하여 고객 화면에 노출되는 순서를 변경할 수 있어요
         </p>
-        <DesignInfoSection value={draft} onChange={setDraft} />
+        {designs.query.isPending ? (
+          <ContentNotice message="디자인을 불러오고 있어요." />
+        ) : designs.query.isError && !designs.query.data ? (
+          <ContentNotice
+            error
+            message="디자인을 불러오지 못했어요."
+            onRetry={() => void designs.query.refetch()}
+          />
+        ) : (
+          <DesignInfoSection
+            value={designs.photos}
+            onChange={designs.setPhotos}
+            readOnly={designs.isPending}
+          />
+        )}
       </div>
-
       <BottomActionBar>
-        <Button disabled={!dirty || draft.length === 0} onClick={save}>
+        {designs.error && (
+          <div role="alert" className="typo-body2-medium text-red-500">
+            <p>{designs.error.message}</p>
+            <button
+              type="button"
+              className="mt-2 cursor-pointer underline"
+              onClick={() => void designs.reload()}
+            >
+              최신 목록 불러오기 (입력값 초기화)
+            </button>
+          </div>
+        )}
+        <Button
+          loading={designs.isPending}
+          disabled={!designs.query.data || !designs.dirty || designs.photos.length === 0}
+          onClick={save}
+        >
           저장
         </Button>
       </BottomActionBar>

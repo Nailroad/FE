@@ -37,6 +37,7 @@ type PhotoGridProps = {
   /** 넘기면 드래그로 순서 변경 가능 */
   onReorder?: (photos: ShopPhoto[]) => void;
   label: string;
+  readOnly?: boolean;
 };
 
 /**
@@ -44,7 +45,14 @@ type PhotoGridProps = {
  * - 맨 앞 점선 + 칸, 뒤로 사진. 한 줄 4칸, 개수 제한 없음
  * - 사진 오른쪽 위 X로 삭제
  */
-export default function PhotoGrid({ photos, onAdd, onRemove, onReorder, label }: PhotoGridProps) {
+export default function PhotoGrid({
+  photos,
+  onAdd,
+  onRemove,
+  onReorder,
+  label,
+  readOnly = false,
+}: PhotoGridProps) {
   const inputRef = useRef<HTMLInputElement>(null);
   // dnd-kit 내부 id가 서버 / 브라우저에서 달라지는 것 방지 (처음부터 사진이 있을 때 hydration 경고)
   const dndId = useId();
@@ -58,7 +66,7 @@ export default function PhotoGrid({ photos, onAdd, onRemove, onReorder, label }:
   );
 
   const handleDragEnd = ({ active, over }: DragEndEvent) => {
-    if (!onReorder || !over || active.id === over.id) return;
+    if (readOnly || !onReorder || !over || active.id === over.id) return;
     const from = photos.findIndex((p) => p.id === active.id);
     const to = photos.findIndex((p) => p.id === over.id);
     onReorder(arrayMove(photos, from, to));
@@ -69,8 +77,9 @@ export default function PhotoGrid({ photos, onAdd, onRemove, onReorder, label }:
       <button
         type="button"
         aria-label={`${label} 추가`}
+        disabled={readOnly}
         onClick={() => inputRef.current?.click()}
-        className="rounded-medium flex aspect-square cursor-pointer items-center justify-center border border-dashed border-gray-400 bg-white text-gray-500"
+        className="rounded-medium flex aspect-square cursor-pointer items-center justify-center border border-dashed border-gray-400 bg-white text-gray-500 disabled:cursor-not-allowed disabled:opacity-50"
       >
         <PlusIcon />
       </button>
@@ -79,6 +88,7 @@ export default function PhotoGrid({ photos, onAdd, onRemove, onReorder, label }:
         type="file"
         accept="image/*"
         multiple
+        disabled={readOnly}
         hidden
         onChange={(e) => {
           const files = Array.from(e.target.files ?? []);
@@ -92,13 +102,18 @@ export default function PhotoGrid({ photos, onAdd, onRemove, onReorder, label }:
         collisionDetection={closestCenter}
         onDragEnd={handleDragEnd}
       >
-        <SortableContext items={photos} strategy={rectSortingStrategy} disabled={!onReorder}>
+        <SortableContext
+          items={photos}
+          strategy={rectSortingStrategy}
+          disabled={!onReorder || readOnly}
+        >
           {photos.map((photo) => (
             <PhotoItem
               key={photo.id}
               photo={photo}
               label={label}
-              sortable={!!onReorder}
+              sortable={!!onReorder && !readOnly}
+              readOnly={readOnly}
               onRemove={onRemove}
             />
           ))}
@@ -112,12 +127,14 @@ type PhotoItemProps = {
   photo: ShopPhoto;
   label: string;
   sortable: boolean;
+  readOnly: boolean;
   onRemove: (id: string) => void;
 };
 
-function PhotoItem({ photo, label, sortable, onRemove }: PhotoItemProps) {
+function PhotoItem({ photo, label, sortable, onRemove, readOnly }: PhotoItemProps) {
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({
     id: photo.id,
+    disabled: !sortable,
   });
 
   return (
@@ -142,8 +159,9 @@ function PhotoItem({ photo, label, sortable, onRemove }: PhotoItemProps) {
       <button
         type="button"
         aria-label={`${label} 삭제`}
+        disabled={readOnly}
         onClick={() => onRemove(photo.id)}
-        className="absolute top-1 right-[3px] cursor-pointer text-gray-900"
+        className="absolute top-1 right-[3px] cursor-pointer text-gray-900 disabled:cursor-not-allowed disabled:opacity-50"
       >
         <CloseCircleIcon />
       </button>

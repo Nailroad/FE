@@ -15,7 +15,7 @@ export type ShopFacilityCode =
 export type DayOfWeek =
   "MONDAY" | "TUESDAY" | "WEDNESDAY" | "THURSDAY" | "FRIDAY" | "SATURDAY" | "SUNDAY";
 
-/** 요일별 영업시간 (시간은 "HH:mm:ss") */
+/** 요일별 영업시간 (시간은 "HH:mm") */
 export type DayHours = { closed: boolean; opensAt?: string; closesAt?: string };
 
 export type ShopEventDto = {
@@ -55,6 +55,31 @@ export type OwnerShopResponse = {
   accountHolder: string;
   completedSteps: number;
   designers: DesignerResponse[];
+  images: { imageKey: string; imageUrl: string }[];
+};
+
+/** 샵 디자인 관리 */
+export type ShopDesignResponse = {
+  designId: number;
+  name: string | null;
+  designImageUrl: string;
+  imageWidth: number;
+  imageHeight: number;
+};
+
+export type ShopDesignRegistrationRequest = {
+  name?: string;
+  imageKey: string;
+  imageWidth: number;
+  imageHeight: number;
+};
+
+export type ShopDesignRegistrationResponse = ShopDesignResponse & {
+  shopId: number;
+  styles: { code: string; label: string }[];
+  shapes: { code: string; label: string }[];
+  colors: { code: string; label: string }[];
+  hashtags: { code: string; label: string }[];
 };
 
 /** PATCH /shops/{shopId} - 보낸 칸만 바뀜 (events / prices는 통째로 교체) */

@@ -6,7 +6,7 @@
 import type { DayOfWeek } from "@/types/shop";
 
 /** 매장 / 포트폴리오 사진. 새로 올린 사진은 file + 미리보기(blob:) URL */
-export type ShopPhoto = { id: string; src: string; file?: File };
+export type ShopPhoto = { id: string; src: string; file?: File; imageKey?: string };
 
 /** 이벤트: 퍼센트 할인 / 금액 할인 */
 export type ShopEvent = {
@@ -51,7 +51,7 @@ export type ShopBasicInfo = {
   events: ShopEvent[];
   facilities: ShopFacility[];
   /** 회원가입 때 입력, 8443에서 수정 */
-  location: { address: string; lat: number; lng: number };
+  location: { address: string; lat: number | null; lng: number | null };
 };
 
 /** 시술 메뉴 한 줄 (가격은 원, 아직 안 쓰면 undefined) */
@@ -70,9 +70,35 @@ export type ShopDesigner = {
 export const isBasicInfoValid = (basic: ShopBasicInfo) =>
   basic.photos.length > 0 &&
   basic.isOpen !== undefined &&
-  basic.storePhone.length >= 9 &&
-  !!basic.intro.trim();
+  /^(?:(?:02|0[3-6][0-9]|050[0-9])[0-9]{3,4}|070[0-9]{4}|14|1[568][0-9]{2})[0-9]{4}$/.test(
+    basic.storePhone.replaceAll("-", ""),
+  ) &&
+  !!basic.intro.trim() &&
+  basic.intro.trim().length <= 200 &&
+  Object.values(basic.hours).length > 0 &&
+  Object.values(basic.hours).every(
+    (day) => day.closed || (!!day.open && !!day.close && day.open !== day.close),
+  ) &&
+  basic.events.every(
+    (event) =>
+      event.name.trim() &&
+      event.name.length <= 255 &&
+      Number.isSafeInteger(event.discount) &&
+      event.discount > 0 &&
+      event.discount <= 2147483647 &&
+      (event.discountType !== "percent" || event.discount <= 100) &&
+      event.description.length <= 50,
+  );
 
 /** 가격 정보 필수값: 메뉴명 + 가격을 다 쓴 줄이 1개 이상 */
 export const hasValidMenu = (menus: ShopMenu[]) =>
-  menus.some((menu) => menu.name.trim() && menu.price);
+  menus.some(isValidMenu) &&
+  menus.every((menu) => !menu.name.trim() || menu.price === undefined || isValidMenu(menu));
+
+export const isValidMenu = (menu: ShopMenu) =>
+  !!menu.name.trim() &&
+  menu.name.trim().length <= 255 &&
+  menu.price !== undefined &&
+  Number.isSafeInteger(menu.price) &&
+  menu.price >= 0 &&
+  menu.price <= 2147483647;

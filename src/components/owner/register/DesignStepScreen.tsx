@@ -1,30 +1,37 @@
-/*
- * 사장님 페이지 - 디자인 등록 (3/4)
- * 화면 전체 - 상단 + 포트폴리오 섹션 + 하단 다음 버튼 (/my/shop/register/design)
- */
 "use client";
 
 import { useRouter } from "next/navigation";
+import { useState } from "react";
 
 import Button from "@/components/common/Button";
+import ContentNotice from "@/components/common/ContentNotice";
 import DesignInfoSection from "@/components/owner/design/DesignInfoSection";
 import ShopRegisterHeader from "@/components/owner/register/ShopRegisterHeader";
 import { useShopRegister } from "@/components/owner/register/ShopRegisterProvider";
 import BottomActionBar from "@/components/quote/BottomActionBar";
+import { useOwnerDesignManagement } from "@/hooks/useOwnerDesignManagement";
 
-/**
- * 샵 정보 등록 3/4 디자인
- * - 다음 버튼: 포트폴리오 사진 1장 이상
- * - TODO: 단계별 저장 API
- */
 export default function DesignStepScreen() {
   const router = useRouter();
-  const { portfolio, setPortfolio } = useShopRegister();
+  const { shopId } = useShopRegister();
+  const designs = useOwnerDesignManagement(shopId);
+  const [notice, setNotice] = useState("");
+
+  async function next() {
+    setNotice("");
+    try {
+      const completedSteps = await designs.save();
+      if (completedSteps < 3) {
+        setNotice("디자인 저장은 완료됐지만 등록 단계를 확인하지 못했어요. 다시 시도해 주세요.");
+        return;
+      }
+      router.push("/my/shop/register/designer");
+    } catch {}
+  }
 
   return (
     <main className="bg-gray-0 flex flex-1 flex-col">
       <ShopRegisterHeader step={3} total={4} />
-
       <div className="p-medium gap-large flex flex-col">
         <div className="gap-small flex flex-col">
           <h1 className="typo-heading1-semibold text-gray-900">디자인</h1>
@@ -32,13 +39,44 @@ export default function DesignStepScreen() {
             드래그하여 고객 화면에 노출되는 순서를 변경할 수 있어요
           </p>
         </div>
-        <DesignInfoSection value={portfolio} onChange={setPortfolio} />
+        {designs.query.isPending ? (
+          <ContentNotice message="디자인을 불러오고 있어요." />
+        ) : designs.query.isError && !designs.query.data ? (
+          <ContentNotice
+            error
+            message="디자인을 불러오지 못했어요."
+            onRetry={() => void designs.query.refetch()}
+          />
+        ) : (
+          <DesignInfoSection
+            value={designs.photos}
+            onChange={designs.setPhotos}
+            readOnly={designs.isPending}
+          />
+        )}
       </div>
-
       <BottomActionBar>
+        {designs.error && (
+          <div role="alert" className="typo-body2-medium text-red-500">
+            <p>{designs.error.message}</p>
+            <button
+              type="button"
+              className="mt-2 cursor-pointer underline"
+              onClick={() => void designs.reload()}
+            >
+              최신 목록 불러오기 (입력값 초기화)
+            </button>
+          </div>
+        )}
+        {notice && (
+          <p role="status" className="typo-body2-medium text-gray-600">
+            {notice}
+          </p>
+        )}
         <Button
-          disabled={portfolio.length === 0}
-          onClick={() => router.push("/my/shop/register/designer")}
+          loading={designs.isPending}
+          disabled={!designs.query.data || designs.photos.length === 0}
+          onClick={next}
         >
           다음
         </Button>

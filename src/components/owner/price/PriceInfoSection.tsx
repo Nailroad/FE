@@ -34,7 +34,7 @@ export default function PriceInfoSection({ value, onChange }: PriceInfoSectionPr
           <label className={`${FIELD} gap-medium flex items-center`}>
             <input
               inputMode="numeric"
-              value={menu.price ? menu.price.toLocaleString() : ""}
+              value={menu.price !== undefined ? menu.price.toLocaleString() : ""}
               onChange={(e) => {
                 const digits = e.target.value.replace(/\D/g, "");
                 updateMenu(menu.id, { price: digits ? Number(digits) : undefined });
