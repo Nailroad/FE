@@ -10,7 +10,6 @@ import PinIcon from "@/components/icons/PinIcon";
 import SubwayIcon from "@/components/icons/SubwayIcon";
 import type { ShopBasicInfo } from "@/components/owner/shopInfo";
 import KakaoMap from "@/components/quote/map/KakaoMap";
-import { MOCK_NEARBY_STATIONS } from "@/mocks/owner";
 
 type LocationInfoProps = {
   location: ShopBasicInfo["location"];
@@ -21,17 +20,25 @@ type LocationInfoProps = {
 /**
  * 위치정보: 지도 미리보기(보기 전용, 수정 버튼 없음) + 주소 복사 + 가까운 지하철역
  */
-export default function LocationInfo({
-  location,
-  stations = MOCK_NEARBY_STATIONS,
-}: LocationInfoProps) {
+export default function LocationInfo({ location, stations = [] }: LocationInfoProps) {
   // TODO: 복사 완료 / 실패 안내 (토스트 규격)
   const copyAddress = () => navigator.clipboard?.writeText(location.address).catch(() => {});
 
   return (
     <div className="gap-medium2 flex flex-col">
       <div className="rounded-medium2 relative h-[152px] w-full overflow-hidden">
-        <KakaoMap center={location} level={4} interactive={false} className="size-full" />
+        {location.lat !== null && location.lng !== null ? (
+          <KakaoMap
+            center={{ lat: location.lat, lng: location.lng }}
+            level={4}
+            interactive={false}
+            className="size-full"
+          />
+        ) : (
+          <p className="typo-caption1-medium flex size-full items-center justify-center bg-gray-100 text-gray-600">
+            지도 위치 정보를 불러올 수 없어요.
+          </p>
+        )}
       </div>
 
       <div className="gap-medium flex flex-col">
@@ -50,16 +57,18 @@ export default function LocationInfo({
           </button>
         </div>
 
-        <div className="gap-medium flex items-start text-gray-900">
-          <SubwayIcon className="shrink-0" />
-          <ul className="gap-small flex flex-col">
-            {stations.map((station) => (
-              <li key={station.name}>
-                <SubwayStation {...station} />
-              </li>
-            ))}
-          </ul>
-        </div>
+        {stations.length > 0 && (
+          <div className="gap-medium flex items-start text-gray-900">
+            <SubwayIcon className="shrink-0" />
+            <ul className="gap-small flex flex-col">
+              {stations.map((station) => (
+                <li key={station.name}>
+                  <SubwayStation {...station} />
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
       </div>
     </div>
   );

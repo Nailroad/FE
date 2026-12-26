@@ -31,10 +31,15 @@ const OPEN_OPTIONS = [
 type BasicInfoSectionProps = {
   value: ShopBasicInfo;
   onChange: (value: ShopBasicInfo) => void;
+  photosReadOnly?: boolean;
 };
 
 /** 샵 정보 기본 정보 섹션 (등록 1/4 · 수정 기본 정보 탭 공용) */
-export default function BasicInfoSection({ value, onChange }: BasicInfoSectionProps) {
+export default function BasicInfoSection({
+  value,
+  onChange,
+  photosReadOnly = false,
+}: BasicInfoSectionProps) {
   const [eventSheetOpen, setEventSheetOpen] = useState(false);
   // 열 때마다 이벤트 시트 입력값 초기화
   const [eventSheetKey, setEventSheetKey] = useState(0);
@@ -69,7 +74,13 @@ export default function BasicInfoSection({ value, onChange }: BasicInfoSectionPr
           onAdd={addPhotos}
           onRemove={removePhoto}
           label="매장사진"
+          readOnly={photosReadOnly}
         />
+        {photosReadOnly && (
+          <p className="typo-caption1-medium text-gray-600">
+            기존 사진 수정은 서버 사진 정보가 제공된 후 가능해요.
+          </p>
+        )}
       </section>
 
       <section className="gap-medium flex flex-col">
@@ -125,9 +136,9 @@ export default function BasicInfoSection({ value, onChange }: BasicInfoSectionPr
           value={formatPhone(value.storePhone)}
           // 저장은 숫자만, 보여줄 때만 하이픈
           onChange={(e) =>
-            onChange({ ...value, storePhone: e.target.value.replace(/\D/g, "").slice(0, 11) })
+            onChange({ ...value, storePhone: e.target.value.replace(/\D/g, "").slice(0, 12) })
           }
-          placeholder="010-1234-5678"
+          placeholder="매장 연락처를 입력해주세요"
           className={`${FIELD} bg-white text-gray-900 placeholder:text-gray-500`}
         />
       </section>
@@ -141,11 +152,11 @@ export default function BasicInfoSection({ value, onChange }: BasicInfoSectionPr
             id="store-intro"
             value={value.intro}
             onChange={(e) => onChange({ ...value, intro: e.target.value })}
+            maxLength={200}
             placeholder="매장을 소개해주세요"
             className="rounded-medium typo-body2-medium p-medium h-[104px] w-full resize-none border border-gray-300 bg-white text-gray-900 placeholder:text-gray-500 focus:outline-none"
           />
-          {/* 글자 수 제한 없음, 현재 글자 수만 */}
-          <span className="typo-caption1-medium text-gray-500">{value.intro.length}</span>
+          <span className="typo-caption1-medium text-gray-500">{value.intro.length}/200</span>
         </div>
       </section>
 

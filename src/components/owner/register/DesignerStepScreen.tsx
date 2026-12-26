@@ -16,11 +16,10 @@ import BottomActionBar from "@/components/quote/BottomActionBar";
  * 샵 정보 등록 4/4 디자이너
  * - 등록 완료 버튼: 디자이너 1명 이상
  * - 등록 완료 → 마이페이지 (replace: 뒤로가기로 등록 화면에 안 돌아오게)
- * - TODO: 등록 완료 API
  */
 export default function DesignerStepScreen() {
   const router = useRouter();
-  const { designers } = useShopRegister();
+  const { designers, completedSteps } = useShopRegister();
 
   return (
     <main className="bg-gray-0 flex flex-1 flex-col">
@@ -36,7 +35,10 @@ export default function DesignerStepScreen() {
       </div>
 
       <BottomActionBar>
-        <Button disabled={designers.length === 0} onClick={() => router.replace("/my")}>
+        <Button
+          disabled={designers.length === 0 || completedSteps < 4}
+          onClick={() => router.replace("/my")}
+        >
           등록 완료
         </Button>
       </BottomActionBar>

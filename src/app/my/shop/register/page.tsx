@@ -1,6 +1,5 @@
-import { redirect } from "next/navigation";
+import ContentNotice from "@/components/common/ContentNotice";
 
-/* 마이페이지 "샵 정보 등록하기"는 /my/shop/register로 → 1/4부터 */
 export default function ShopRegisterPage() {
-  redirect("/my/shop/register/basic");
+  return <ContentNotice message="샵 정보 등록 화면으로 이동하고 있어요." />;
 }

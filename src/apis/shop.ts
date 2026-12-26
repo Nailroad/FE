@@ -8,6 +8,9 @@ import type {
   DesignerRequest,
   DesignerResponse,
   OwnerShopResponse,
+  ShopDesignRegistrationRequest,
+  ShopDesignRegistrationResponse,
+  ShopDesignResponse,
   ShopDetailResponse,
   ShopListParams,
   ShopListResponse,
@@ -100,5 +103,42 @@ export function deleteDesigner(accessToken: string, shopId: number, designerId: 
   return apiRequest<void>(`/api/v1/shops/${shopId}/designers/${designerId}`, {
     method: "DELETE",
     accessToken,
+  });
+}
+
+/** 내 샵 디자인 조회 */
+export function getShopDesigns(accessToken: string, shopId: number) {
+  return apiGet<ShopDesignResponse[]>(
+    `/api/v1/shops/${shopId}/designs/manage`,
+    undefined,
+    accessToken,
+  );
+}
+
+/** 디자인 추가 (AI 분류 결과 포함) */
+export function createShopDesign(
+  accessToken: string,
+  shopId: number,
+  body: ShopDesignRegistrationRequest,
+) {
+  return apiRequest<ShopDesignRegistrationResponse>(`/api/v1/shops/${shopId}/designs`, {
+    method: "POST",
+    accessToken,
+    body,
+  });
+}
+
+export function deleteShopDesign(accessToken: string, shopId: number, designId: number) {
+  return apiRequest<void>(`/api/v1/shops/${shopId}/designs/${designId}`, {
+    method: "DELETE",
+    accessToken,
+  });
+}
+
+export function updateShopDesignOrder(accessToken: string, shopId: number, designIds: number[]) {
+  return apiRequest<void>(`/api/v1/shops/${shopId}/designs/order`, {
+    method: "PUT",
+    accessToken,
+    body: { designIds },
   });
 }

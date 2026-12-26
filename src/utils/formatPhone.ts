@@ -7,7 +7,8 @@ export function formatPhone(digits: string) {
 
   if (/^1[568]/.test(d)) return [d.slice(0, 4), d.slice(4, 8)].filter(Boolean).join("-");
 
-  const area = d.startsWith("02") ? 2 : 3;
+  if (d.startsWith("14")) return [d.slice(0, 2), d.slice(2, 6)].filter(Boolean).join("-");
+  const area = d.startsWith("02") ? 2 : d.startsWith("050") ? 4 : 3;
   const rest = d.slice(area);
   // 뒷자리 8자리 이상이면 가운데 4자리, 아니면 3자리
   const mid = rest.length >= 8 ? 4 : 3;
