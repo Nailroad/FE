@@ -6,6 +6,7 @@ import { type ReactNode, useEffect, useRef } from "react";
 
 import { useAuthSession } from "@/hooks/useAuthSession";
 import { takeMyLoginReturn } from "@/utils/myLoginReturn";
+import { takeQuoteEntry } from "@/utils/quoteReturn";
 
 export default function AuthEntry({
   children,
@@ -31,8 +32,11 @@ export default function AuthEntry({
   const returnPath = useRef<string | undefined>(undefined);
   useEffect(() => {
     if (!destination) return;
-    if (callback && returnPath.current === undefined)
-      returnPath.current = takeMyLoginReturn() ?? "";
+    if (callback && returnPath.current === undefined) {
+      const quotePath = takeQuoteEntry();
+      const myPath = takeMyLoginReturn();
+      returnPath.current = quotePath ?? myPath ?? "";
+    }
     router.replace(
       destination === "/home" && callback && returnPath.current ? returnPath.current : destination,
     );

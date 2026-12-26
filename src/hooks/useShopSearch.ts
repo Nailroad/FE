@@ -1,12 +1,38 @@
-import { useMemo } from "react";
+"use client";
 
+import { useInfiniteQuery } from "@tanstack/react-query";
+
+import { getShops } from "@/apis/shop";
 import { MOCK_QUOTE_SHOPS } from "@/mocks/quote";
 
-/** 샵 이름 / 주소로 검색. 빈 검색어면 빈 목록. TODO: 백엔드 API 나오면 useQuery로 교체 */
+import { useAuthSession } from "./useAuthSession";
+
+/** 지정 샵 검색 */
 export function useShopSearch(query: string) {
-  return useMemo(() => {
-    const q = query.trim();
-    if (!q) return [];
-    return MOCK_QUOTE_SHOPS.filter((shop) => shop.name.includes(q) || shop.address.includes(q));
-  }, [query]);
+  const session = useAuthSession();
+  const auth = session.data;
+  const keyword = query.trim();
+  return useInfiniteQuery({
+    queryKey: ["shops", "quote-search", auth?.user.userId, keyword],
+    enabled: Boolean(auth && keyword),
+    initialPageParam: undefined as number | undefined,
+    queryFn: async ({ pageParam }) => {
+      const page = await getShops({ keyword, cursor: pageParam, size: 20 }, auth!.accessToken);
+      // TODO(mock): 서버에 데이터가 생기면 삭제
+      if (
+        process.env.NEXT_PUBLIC_USE_MOCK_FALLBACK === "true" &&
+        pageParam === undefined &&
+        page.items.length === 0 &&
+        !page.hasNext
+      ) {
+        const items = MOCK_QUOTE_SHOPS.filter(
+          (shop) => shop.shopName.includes(keyword) || shop.shopAddress.includes(keyword),
+        );
+        return { ...page, items, size: items.length };
+      }
+      return page;
+    },
+    getNextPageParam: ({ hasNext, nextCursor }) =>
+      hasNext ? (nextCursor ?? undefined) : undefined,
+  });
 }

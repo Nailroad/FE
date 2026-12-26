@@ -13,7 +13,8 @@ import { type QuoteRadiusKm, useQuote } from "@/components/quote/QuoteProvider";
 import QuoteTitle from "@/components/quote/QuoteTitle";
 import QuoteTopBar from "@/components/quote/QuoteTopBar";
 import SearchField from "@/components/quote/SearchField";
-import { MOCK_DEFAULT_CENTER } from "@/mocks/quote";
+
+import { DEFAULT_MAP_CENTER } from "./defaultCenter";
 
 const RADIUS_OPTIONS = [
   { value: "0.5", label: "0.5km" },
@@ -34,7 +35,7 @@ export default function RegionSelectScreen() {
 
   // 처음 위치: 전에 고른 위치가 있으면 거기, 없으면 기본 위치 (홍문관)
   const [initialCenter] = useState(() =>
-    draft.region ? { lat: draft.region.lat, lng: draft.region.lng } : MOCK_DEFAULT_CENTER,
+    draft.region ? { lat: draft.region.lat, lng: draft.region.lng } : DEFAULT_MAP_CENTER,
   );
   const [region, setRegion] = useState(draft.region);
   const [keyword, setKeyword] = useState("");
@@ -51,7 +52,7 @@ export default function RegionSelectScreen() {
     const lng = center.getLng();
     const id = ++requestId.current; // 빠르게 여러 번 움직이면 마지막 결과만 반영
     const address = await getAddress(lat, lng);
-    if (id === requestId.current && address) setRegion({ address, lat, lng });
+    if (id === requestId.current) setRegion(address ? { address, lat, lng } : undefined);
   }, []);
 
   // 처음 뜰 때도 주소 표시
@@ -84,7 +85,7 @@ export default function RegionSelectScreen() {
   const canNext = !!region && !!radiusKm;
 
   const handleNext = () => {
-    update({ region });
+    update({ region, shopIds: undefined });
     router.push("/quote/type/multi/map");
   };
 
@@ -103,6 +104,10 @@ export default function RegionSelectScreen() {
               className="h-full w-full"
               onCreate={handleCreate}
               onIdle={handleIdle}
+              onCenterChanged={() => {
+                requestId.current++;
+                setRegion(undefined);
+              }}
             />
             <div className="px-medium absolute inset-x-0 top-4 z-10">
               <SearchField
@@ -149,7 +154,7 @@ export default function RegionSelectScreen() {
             <h2 className="typo-body1-semibold text-black">선택 반경</h2>
             <OptionButtons
               options={RADIUS_OPTIONS}
-              selected={radiusKm ? [String(radiusKm) as "1" | "3" | "5"] : []}
+              selected={radiusKm ? [String(radiusKm) as "0.5" | "1" | "1.5"] : []}
               onSelect={(value) => update({ radiusKm: Number(value) as QuoteRadiusKm })}
             />
           </section>
