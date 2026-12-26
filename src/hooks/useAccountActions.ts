@@ -4,7 +4,6 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 
 import { deleteMyAccount, logout } from "@/apis/auth";
 import { ApiError } from "@/apis/client";
-import { MOCK_OWNER_APPLICATION_COOKIE } from "@/mocks/my/owner";
 import { takeMyLoginReturn } from "@/utils/myLoginReturn";
 import { releaseFcmToken, restoreFcmToken } from "@/utils/pushToken";
 
@@ -37,8 +36,6 @@ export function useAccountActions() {
       queryClient.clear();
       queryClient.setQueryData(authSessionQuery.queryKey, null);
       takeMyLoginReturn();
-      // 임시 입점 신청 상태 초기화
-      document.cookie = `${MOCK_OWNER_APPLICATION_COOKIE}=; Path=/my; Max-Age=0; SameSite=Lax`;
     },
   });
 }

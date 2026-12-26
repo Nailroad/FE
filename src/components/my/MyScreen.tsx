@@ -11,23 +11,19 @@ import ContentNotice from "@/components/common/ContentNotice";
 import BellIcon from "@/components/icons/BellIcon";
 import NavArrowBackIcon from "@/components/icons/NavArrowBackIcon";
 import SettingIcon from "@/components/icons/SettingIcon";
-import { useAuthSession } from "@/hooks/useAuthSession";
+import { useOwnerShop } from "@/hooks/useOwnerShop";
 import { rememberMyLogin } from "@/utils/myLoginReturn";
 
-import OwnerMyContent, { type OwnerShopState } from "./OwnerMyContent";
+import OwnerMyContent from "./OwnerMyContent";
 
 const menus = [
   { href: "/my/favorites", label: "나의 찜" },
   { href: "/my/history", label: "시술 내역" },
 ];
 
-type MyScreenProps = {
-  ownerState?: OwnerShopState;
-};
-
-export default function MyScreen({ ownerState }: MyScreenProps) {
+export default function MyScreen() {
   const router = useRouter();
-  const session = useAuthSession();
+  const { session, query: ownerShop } = useOwnerShop();
   const user = session.data?.user;
 
   useEffect(() => {
@@ -37,8 +33,15 @@ export default function MyScreen({ ownerState }: MyScreenProps) {
       router.replace("/login");
     } else if (!user.onboardingComplete) {
       router.replace("/signup");
+    } else if (
+      user.accountType === "SHOP_OWNER" &&
+      ownerShop.isSuccess &&
+      !ownerShop.isFetching &&
+      ownerShop.data === null
+    ) {
+      router.replace("/onboarding/owner?from=my");
     }
-  }, [router, session.isSuccess, user]);
+  }, [router, session.isSuccess, user, ownerShop.isSuccess, ownerShop.isFetching, ownerShop.data]);
 
   if (session.isError)
     return (
@@ -53,10 +56,20 @@ export default function MyScreen({ ownerState }: MyScreenProps) {
 
   const isOwner = user.accountType === "SHOP_OWNER";
   const ownerContent = isOwner ? (
-    ownerState ? (
-      <OwnerMyContent state={ownerState} />
+    ownerShop.isError ? (
+      <ContentNotice
+        error
+        message="샵 정보를 불러오지 못했어요."
+        onRetry={() => void ownerShop.refetch()}
+      />
+    ) : ownerShop.data ? (
+      <OwnerMyContent shop={ownerShop.data} />
     ) : (
-      <p className="typo-body2-medium text-gray-600">샵 상태를 확인할 수 없어요.</p>
+      <ContentNotice
+        message={
+          ownerShop.isSuccess ? "샵 신청 화면으로 이동하고 있어요." : "샵 정보를 불러오고 있어요."
+        }
+      />
     )
   ) : undefined;
   return (

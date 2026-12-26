@@ -8,8 +8,9 @@ import NavArrowBackIcon from "@/components/icons/NavArrowBackIcon";
 import PictureAlbumIcon from "@/components/icons/PictureAlbumIcon";
 import ShopIcon from "@/components/icons/ShopIcon";
 import WalletIcon from "@/components/icons/WalletIcon";
+import type { OwnerShopResponse } from "@/types/shop";
 
-export type OwnerShopState =
+type OwnerShopState =
   | { status: "pending" }
   | { status: "approved" }
   | { status: "registering"; completedSteps: 1 | 2 | 3 }
@@ -32,25 +33,25 @@ const MANAGEMENT_ITEMS = [
   {
     label: "기본 정보",
     description: "영업시간, 연락처, 매장 소개",
-    href: REGISTRATION_ROUTES.basic,
+    href: "/my/shop/edit/basic",
     Icon: ShopIcon,
   },
   {
     label: "가격 정보",
     description: "시술 메뉴 및 가격",
-    href: REGISTRATION_ROUTES.price,
+    href: "/my/shop/edit/price",
     Icon: WalletIcon,
   },
   {
     label: "디자인",
     description: "포트폴리오 수정 및 추가",
-    href: REGISTRATION_ROUTES.design,
+    href: "/my/shop/edit/design",
     Icon: PictureAlbumIcon,
   },
   {
     label: "디자이너",
     description: "소속 디자이너 정보",
-    href: REGISTRATION_ROUTES.designer,
+    href: "/my/shop/edit/designer",
     Icon: GroupIcon,
   },
 ];
@@ -81,7 +82,37 @@ const STATUS_CARDS = {
 
 const TOTAL_STEPS = Object.keys(REGISTRATION_ROUTES).length;
 
-export default function OwnerMyContent({ state }: { state: OwnerShopState }) {
+function getOwnerShopState(shop: OwnerShopResponse): OwnerShopState | undefined {
+  if (shop.approvalStatus === "PENDING") return { status: "pending" };
+  if (shop.approvalStatus !== "APPROVED") return undefined;
+  switch (shop.completedSteps) {
+    case 0:
+      return { status: "approved" };
+    case 1:
+    case 2:
+    case 3:
+      return { status: "registering", completedSteps: shop.completedSteps };
+    case 4:
+      return { status: "registered" };
+  }
+}
+
+export default function OwnerMyContent({ shop }: { shop: OwnerShopResponse }) {
+  const state = getOwnerShopState(shop);
+  if (!state) {
+    return (
+      <div role="status" className="typo-body2-medium flex flex-col gap-2 text-gray-600">
+        <p>
+          {shop.approvalStatus === "REJECTED"
+            ? "샵 입점 신청이 반려되었어요."
+            : shop.approvalStatus === "NEEDS_REVISION"
+              ? "샵 신청 정보의 수정이 필요해요."
+              : "샵 등록 상태를 확인할 수 없어요."}
+        </p>
+        {shop.rejectReason && <p>{shop.rejectReason}</p>}
+      </div>
+    );
+  }
   if (state.status === "registered") {
     return (
       <nav aria-label="샵 관리 메뉴" className="pt-2">
@@ -118,11 +149,15 @@ export default function OwnerMyContent({ state }: { state: OwnerShopState }) {
       className="rounded-medium2 flex flex-col gap-3 border border-gray-300 p-3.5"
     >
       <div className="flex flex-col gap-2">
-        <span className={`grid size-5 place-items-center ${pending ? "text-gray-600" : "text-[#ed5564]"}`}>
+        <span
+          className={`grid size-5 place-items-center ${pending ? "text-gray-600" : "text-[#ed5564]"}`}
+        >
           <Icon size={iconSize} />
         </span>
         <div className="flex flex-col gap-1">
-          <h2 id="shop-status-heading" className="typo-body1-bold">{title}</h2>
+          <h2 id="shop-status-heading" className="typo-body1-bold">
+            {title}
+          </h2>
           <p className="typo-body2-medium text-gray-600">{description}</p>
         </div>
       </div>
@@ -151,8 +186,8 @@ export default function OwnerMyContent({ state }: { state: OwnerShopState }) {
       <Link
         href={href}
         className={`rounded-medium2 typo-body2-semibold flex h-[46px] items-center justify-center px-2.5 ${
-          registering ? "mt-1 " : ""
-        }${pending ? "bg-gray-100 hover:bg-gray-200" : "text-gray-0 bg-[#ed5564] hover:bg-primary-600"}`}
+          registering ? "mt-1" : ""
+        }${pending ? "bg-gray-100 hover:bg-gray-200" : "text-gray-0 hover:bg-primary-600 bg-[#ed5564]"}`}
       >
         {action}
       </Link>
