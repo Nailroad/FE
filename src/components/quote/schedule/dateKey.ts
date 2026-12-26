@@ -12,15 +12,26 @@ export function fromDateKey(key: string) {
   return new Date(y, m - 1, d);
 }
 
+export function todayInKorea() {
+  return new Intl.DateTimeFormat("sv-SE", {
+    timeZone: "Asia/Seoul",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).format(new Date());
+}
+
+export function addDateDays(key: string, days: number) {
+  const date = fromDateKey(key);
+  date.setDate(date.getDate() + days);
+  return toDateKey(date);
+}
+
 const subscribe = () => () => {};
 
 /** 오늘 날짜. 서버(미리 그린 화면)에서는 null → 빌드 날짜가 박히지 않게 */
 export function useToday() {
-  return useSyncExternalStore(
-    subscribe,
-    () => toDateKey(new Date()),
-    () => null,
-  );
+  return useSyncExternalStore(subscribe, todayInKorea, () => null);
 }
 
 const WEEKDAYS = ["일", "월", "화", "수", "목", "금", "토"];

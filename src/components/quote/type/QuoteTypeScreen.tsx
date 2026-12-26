@@ -57,7 +57,14 @@ export default function QuoteTypeScreen() {
               title={title}
               description={description}
               selected={draft.requestType === value}
-              onSelect={() => update({ requestType: value })}
+              onSelect={() =>
+                update({
+                  requestType: value,
+                  ...(draft.requestType !== value
+                    ? { shopId: undefined, shopName: undefined, shopIds: undefined }
+                    : {}),
+                })
+              }
             />
           ))}
         </div>
