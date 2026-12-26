@@ -9,13 +9,15 @@ import { useState } from "react";
 
 import AddButton from "@/components/owner/AddButton";
 import BusinessHoursField from "@/components/owner/basic/BusinessHoursField";
+import BusinessHoursSheet, { type HoursTarget } from "@/components/owner/basic/BusinessHoursSheet";
 import EventCard from "@/components/owner/basic/EventCard";
 import EventSheet from "@/components/owner/basic/EventSheet";
 import FacilityPicker from "@/components/owner/basic/FacilityPicker";
 import LocationInfo from "@/components/owner/basic/LocationInfo";
 import PhotoGrid from "@/components/owner/PhotoGrid";
-import type { ShopBasicInfo } from "@/components/owner/shopInfo";
+import { type ShopBasicInfo, WEEK_DAYS } from "@/components/owner/shopInfo";
 import OptionButtons from "@/components/quote/OptionButtons";
+import type { DayOfWeek } from "@/types/shop";
 import { formatPhone } from "@/utils/formatPhone";
 
 const FIELD =
@@ -36,6 +38,8 @@ export default function BasicInfoSection({ value, onChange }: BasicInfoSectionPr
   const [eventSheetOpen, setEventSheetOpen] = useState(false);
   // 열 때마다 이벤트 시트 입력값 초기화
   const [eventSheetKey, setEventSheetKey] = useState(0);
+  // 영업시간 시트로 연 칸 (요일 + 오픈 / 마감)
+  const [hoursTarget, setHoursTarget] = useState<(HoursTarget & { day: DayOfWeek }) | null>(null);
 
   const addPhotos = (files: File[]) =>
     onChange({
@@ -79,8 +83,27 @@ export default function BasicInfoSection({ value, onChange }: BasicInfoSectionPr
 
       <section className="gap-medium flex flex-col">
         <h2 className="typo-body1-semibold text-gray-900">영업시간</h2>
-        {/* TODO: 8444 시트 연결 + 설정 전 / 모든 요일 같을 때 문구 */}
-        <BusinessHoursField label="요일별 영업시간 설정됨" onClick={() => {}} />
+        <BusinessHoursField
+          hours={value.hours}
+          onEdit={(day, kind) =>
+            setHoursTarget({
+              day,
+              kind,
+              dayLabel: WEEK_DAYS.find((item) => item.day === day)?.label ?? "",
+            })
+          }
+        />
+        <BusinessHoursSheet
+          target={hoursTarget}
+          value={hoursTarget ? value.hours[hoursTarget.day] : undefined}
+          onClose={() => setHoursTarget(null)}
+          onSubmit={(dayHours) => {
+            if (hoursTarget) {
+              onChange({ ...value, hours: { ...value.hours, [hoursTarget.day]: dayHours } });
+            }
+            setHoursTarget(null);
+          }}
+        />
       </section>
 
       <section className="gap-medium flex flex-col">

@@ -29,6 +29,16 @@ export const MOCK_SHOP_INFO: {
   basic: {
     photos: [{ id: "shop-photo-1", src: nail1.src }],
     isOpen: true,
+    // 일요일만 휴무 → "요일별 영업시간 설정됨"
+    hours: {
+      MONDAY: { closed: false, open: "10:00", close: "20:00" },
+      TUESDAY: { closed: false, open: "10:00", close: "20:00" },
+      WEDNESDAY: { closed: false, open: "10:00", close: "20:00" },
+      THURSDAY: { closed: false, open: "10:00", close: "20:00" },
+      FRIDAY: { closed: false, open: "10:00", close: "20:00" },
+      SATURDAY: { closed: false, open: "11:00", close: "18:00" },
+      SUNDAY: { closed: true },
+    },
     ownerPhone: MOCK_OWNER_PHONE,
     storePhone: "0212345678",
     intro: "홍대입구역 근처 1인 네일샵이에요.",

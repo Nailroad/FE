@@ -12,7 +12,8 @@ export type ShopFacilityCode =
   | "PET_FRIENDLY"
   | "WHEELCHAIR_ACCESSIBLE";
 
-export type DayOfWeek = "MONDAY" | "TUESDAY" | "WEDNESDAY" | "THURSDAY" | "FRIDAY" | "SATURDAY" | "SUNDAY";
+export type DayOfWeek =
+  "MONDAY" | "TUESDAY" | "WEDNESDAY" | "THURSDAY" | "FRIDAY" | "SATURDAY" | "SUNDAY";
 
 /** 요일별 영업시간 (시간은 "HH:mm:ss") */
 export type DayHours = { closed: boolean; opensAt?: string; closesAt?: string };
@@ -31,11 +32,30 @@ export type ShopRegistrationRequest = {
   shopName: string;
   shop_owner_phone: string;
   shopPhone: string;
+  bankName: string;
+  accountNumber: string;
+  accountHolder: string;
   shopAddress: string;
   detailAddress?: string;
 };
 
 export type ShopRegistrationResponse = { shopId: number; approvalStatus: ShopApprovalStatus };
+
+export type OwnerShopResponse = {
+  shopId: number;
+  shopName: string;
+  approvalStatus: ShopApprovalStatus;
+  rejectReason: string | null;
+  shopPhone: string;
+  shopOwnerPhone: string;
+  shopAddress: string;
+  detailAddress: string | null;
+  bankName: string;
+  accountNumber: string;
+  accountHolder: string;
+  completedSteps: number;
+  designers: DesignerResponse[];
+};
 
 /** PATCH /shops/{shopId} - 보낸 칸만 바뀜 (events / prices는 통째로 교체) */
 export type ShopUpdateRequest = {

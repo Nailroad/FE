@@ -27,6 +27,7 @@ export function ShopRegisterProvider({ children }: { children: ReactNode }) {
   const [basic, setBasic] = useState<ShopBasicInfo>({
     photos: [],
     ownerPhone: MOCK_OWNER_PHONE,
+    hours: {},
     storePhone: "",
     intro: "",
     events: [],

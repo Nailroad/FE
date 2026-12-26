@@ -14,6 +14,7 @@ export function rememberQuoteEntry(search: string) {
   }
 
   try {
+    sessionStorage.removeItem("nailroad:my-login-return");
     sessionStorage.setItem(KEY, query.size ? `/quote?${query}` : "/quote");
   } catch {
     // 저장소를 사용할 수 없으면 로그인 후 기본 경로로 이동
