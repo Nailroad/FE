@@ -2,9 +2,16 @@ import type { SVGProps } from "react";
 
 type IconProps = SVGProps<SVGSVGElement> & {
   size?: number | string;
+  unread?: boolean;
 };
 
-export default function BellIcon({ size = 24, width = size, height = size, ...props }: IconProps) {
+export default function BellIcon({
+  size = 24,
+  width = size,
+  height = size,
+  unread = false,
+  ...props
+}: IconProps) {
   return (
     <svg
       width={width}
@@ -23,6 +30,7 @@ export default function BellIcon({ size = 24, width = size, height = size, ...pr
         strokeLinecap="round"
         strokeLinejoin="round"
       />
+      {unread && <circle cx="18" cy="4.31494" r="3" fill="#ED5564" />}
     </svg>
   );
 }
