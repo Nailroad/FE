@@ -7,6 +7,7 @@
 import Image from "next/image";
 import Link from "next/link";
 
+import defaultPhoto from "@/assets/images/default_photo.png";
 import HeartIcon from "@/components/icons/HeartIcon";
 import StarFillIcon from "@/components/icons/StarFillIcon";
 import type { ShopListItem } from "@/types/shop";
@@ -30,6 +31,7 @@ export default function ShopListCard({ shop, onLikeChange }: ShopListCardProps) 
           </Link>
           <button
             type="button"
+            disabled={shop.shopId < 0}
             aria-pressed={shop.isLiked}
             aria-label={shop.isLiked ? "찜 해제" : "찜하기"}
             onClick={() => onLikeChange(shop.shopId, !shop.isLiked)}
@@ -53,32 +55,30 @@ export default function ShopListCard({ shop, onLikeChange }: ShopListCardProps) 
         </p>
       </div>
 
-      {shop.imageUrls.length > 0 && (
-        <ul className="gap-medium relative z-10 -mr-4 flex [scrollbar-width:none] overflow-x-auto pr-4">
-          {shop.imageUrls.map((src, index) => (
-            <li
-              key={src}
-              className="rounded-medium relative h-[120px] w-[156px] shrink-0 overflow-hidden bg-gray-200"
+      <ul className="gap-medium relative z-10 -mr-4 flex [scrollbar-width:none] overflow-x-auto pr-4">
+        {(shop.imageUrls.length ? shop.imageUrls : [defaultPhoto.src]).map((src, index) => (
+          <li
+            key={src}
+            className="rounded-medium relative h-[120px] w-[156px] shrink-0 overflow-hidden bg-gray-200"
+          >
+            <Link
+              href={`/shop/${shop.shopId}`}
+              tabIndex={-1}
+              aria-hidden="true"
+              className="absolute inset-0"
             >
-              <Link
-                href={`/shop/${shop.shopId}`}
-                tabIndex={-1}
-                aria-hidden="true"
-                className="absolute inset-0"
-              >
-                <Image
-                  src={src}
-                  alt={`${shop.shopName} 사진 ${index + 1}`}
-                  fill
-                  sizes="156px"
-                  unoptimized
-                  className="object-cover"
-                />
-              </Link>
-            </li>
-          ))}
-        </ul>
-      )}
+              <Image
+                src={src}
+                alt={`${shop.shopName} 사진 ${index + 1}`}
+                fill
+                sizes="156px"
+                unoptimized
+                className="object-cover"
+              />
+            </Link>
+          </li>
+        ))}
+      </ul>
     </article>
   );
 }

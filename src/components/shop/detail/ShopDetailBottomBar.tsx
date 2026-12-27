@@ -31,6 +31,7 @@ export default function ShopDetailBottomBar({
       <div className="px-medium py-small gap-medium fixed inset-x-0 bottom-0 z-40 mx-auto flex w-full max-w-[480px] items-center border-t-[0.5px] border-gray-300 bg-white pb-[max(34px,env(safe-area-inset-bottom))]">
         <button
           type="button"
+          disabled={shopId < 0}
           aria-pressed={liked}
           aria-label={liked ? "찜 해제" : "찜하기"}
           onClick={() => onLikeChange(!liked)}
@@ -39,7 +40,11 @@ export default function ShopDetailBottomBar({
           {/* TODO: 찜 수는 API에 없어서 숨김 */}
           <HeartIcon active={liked} />
         </button>
-        <Button onClick={() => router.push(`/quote?shopId=${shopId}`)} className="flex-1">
+        <Button
+          disabled={shopId < 0}
+          onClick={() => router.push(`/quote?shopId=${shopId}`)}
+          className="flex-1"
+        >
           견적 요청하기
         </Button>
       </div>

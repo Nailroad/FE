@@ -189,10 +189,9 @@ export type ShopReviewSummary = {
 
 /**
  * 샵 상세 화면 데이터 = 샵 상세 조회 응답 + 아직 API에 없는 값 (목업)
- * TODO: 가까운 역 / 샵 디자인 API 나오면 교체
+ * TODO: 샵 디자인 조회 API 연동 후 교체
  */
 export type ShopDetail = ShopDetailResponse & {
-  stations: { line: string; name: string; distance: number }[];
   designs: { id: number; imageUrl: string; width: number; height: number; bookmarked: boolean }[];
 };
 
@@ -210,4 +209,11 @@ export type DesignerResponse = {
   profileImageUrl: string | null;
   description: string | null;
   specialties: string[];
+};
+
+export type NearbyStation = {
+  id: string;
+  name: string;
+  line?: string;
+  distance: number;
 };

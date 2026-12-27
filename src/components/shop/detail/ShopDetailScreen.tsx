@@ -41,7 +41,7 @@ export default function ShopDetailScreen() {
 
   const [tab, setTab] = useState<ShopDetailTab>("basic");
 
-  if (!Number.isInteger(id) || id <= 0) notFound();
+  if (!Number.isInteger(id) || id === 0) notFound();
   if (error instanceof ApiError && error.status === 404) notFound();
 
   const topBar = (
@@ -70,8 +70,10 @@ export default function ShopDetailScreen() {
     );
   }
 
-  // TODO: 가까운 역 / 샵 디자인은 API에 없어서 목업
-  const shop: ShopDetail = { ...data, ...MOCK_SHOP_EXTRAS };
+  // TODO: 샵 디자인 조회 API 연동 후 목데이터 제거
+  // TODO(mock): 서버에 데이터가 생기면 삭제
+  const isMock = data.shopId < 0;
+  const shop: ShopDetail = { ...data, designs: isMock ? [] : MOCK_SHOP_EXTRAS.designs };
   const Panel = TAB_PANELS[tab];
 
   return (
@@ -85,7 +87,13 @@ export default function ShopDetailScreen() {
           <div aria-hidden="true" className="h-2 bg-gray-100" />
           <ShopDetailTabs value={tab} onChange={setTab} />
           <div role="tabpanel" className="pb-6">
-            <Panel shop={shop} />
+            {isMock && tab === "review" ? (
+              <p className="typo-body2-medium px-medium py-10 text-center text-gray-600">
+                아직 리뷰가 없어요.
+              </p>
+            ) : (
+              <Panel shop={shop} />
+            )}
           </div>
         </div>
       </div>

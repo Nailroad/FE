@@ -100,6 +100,7 @@ export const fromShopDetail = (detail: ShopDetailResponse, ownerPhone = ""): Sho
   facilities: detail.facilities.map((code) => FACILITY_FROM_CODE[code]),
   location: {
     address: [detail.shopAddress, detail.detailAddress].filter(Boolean).join(" "),
+    geocodeAddress: detail.shopAddress,
     lat: detail.latitude ?? null,
     lng: detail.longitude ?? null,
   },
@@ -122,6 +123,7 @@ export function fromOwnerShop(
         facilities: [],
         location: {
           address: [owner.shopAddress, owner.detailAddress].filter(Boolean).join(" "),
+          geocodeAddress: owner.shopAddress,
           lat: null,
           lng: null,
         },
