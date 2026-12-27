@@ -7,7 +7,8 @@
 
 import { apiRequest } from "./client";
 
-export type ImagePurpose = "SHOP" | "DESIGN" | "REVIEW" | "DESIGNER" | "ESTIMATE";
+export type ImagePurpose =
+  "SHOP" | "DESIGN" | "REVIEW" | "DESIGNER" | "ESTIMATE" | "EVENT" | "MAGAZINE";
 
 /** 백엔드 제한: 사진 1장당 5MB */
 export const MAX_IMAGE_BYTES = 5 * 1024 * 1024;

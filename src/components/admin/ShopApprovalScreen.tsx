@@ -3,14 +3,16 @@
 import Image from "next/image";
 import { useState } from "react";
 
+import { adminShop, adminShops, approveShop, rejectShop } from "@/apis/admin";
 import nailroadLogo from "@/assets/icons/nailroad-logo.svg";
 import ShopApprovalCard, { ApprovalBadge } from "@/components/admin/ShopApprovalCard";
 import ShopRejectSheet from "@/components/admin/ShopRejectSheet";
 import ContentNotice from "@/components/common/ContentNotice";
 import MyDialog from "@/components/my/MyDialog";
-import { adminShopDetails, adminShopList } from "@/mocks/admin/shops";
-import type { AdminShopDetail } from "@/types/admin";
+import { useAdminAction, useAdminQuery } from "@/hooks/useAdminQueries";
 import type { ShopApprovalStatus } from "@/types/shop";
+
+import { AdminConfirm } from "./AdminControls";
 
 const FILTERS = [
   { value: "ALL", label: "전체" },
@@ -24,12 +26,22 @@ type Filter = "ALL" | ShopApprovalStatus;
 export default function ShopApprovalScreen() {
   const [filter, setFilter] = useState<Filter>("ALL");
   const [rejectId, setRejectId] = useState<number | null>(null);
-  const [detail, setDetail] = useState<AdminShopDetail | null>(null);
-  const [notice, setNotice] = useState(false);
-  const shops =
-    filter === "ALL"
-      ? adminShopList.shops
-      : adminShopList.shops.filter((shop) => shop.approvalStatus === filter);
+  const [detailId, setDetailId] = useState<number | null>(null);
+  const [approveId, setApproveId] = useState<number | null>(null);
+  const list = useAdminQuery(["shops", filter], (token) =>
+    adminShops(token, filter === "ALL" ? undefined : filter),
+  );
+  const detailQuery = useAdminQuery(
+    ["shop", detailId],
+    (token) => adminShop(token, detailId!),
+    detailId !== null,
+  );
+  const approve = useAdminAction((token, id: number) => approveShop(token, id));
+  const reject = useAdminAction((token, input: { id: number; reason: string }) =>
+    rejectShop(token, input.id, input.reason),
+  );
+  const shops = list.data?.shops ?? [];
+  const detail = detailQuery.data;
 
   return (
     <main className="flex flex-1 flex-col">
@@ -48,7 +60,6 @@ export default function ShopApprovalScreen() {
               aria-pressed={filter === value}
               onClick={() => {
                 setFilter(value);
-                setNotice(false);
               }}
               className={
                 "typo-body2-medium cursor-pointer rounded-full " +
@@ -61,13 +72,12 @@ export default function ShopApprovalScreen() {
         </div>
         <div className="px-1">
           <p className="typo-body2-medium text-gray-600">총 {shops.length}건</p>
-          {notice && (
-            <p role="status" className="typo-caption1-medium mt-1 text-gray-600">
-              승인 API 연동 준비 중이에요.
-            </p>
-          )}
         </div>
-        {shops.length === 0 ? (
+        {list.isPending ? (
+          <ContentNotice message="불러오는 중이에요." />
+        ) : list.isError ? (
+          <ContentNotice error message={list.error.message} onRetry={() => void list.refetch()} />
+        ) : shops.length === 0 ? (
           <ContentNotice message="해당 상태의 입점 신청이 없어요." />
         ) : (
           <div className="flex flex-col gap-3">
@@ -75,19 +85,51 @@ export default function ShopApprovalScreen() {
               <ShopApprovalCard
                 key={shop.shopId}
                 shop={shop}
-                onDetail={() =>
-                  setDetail(adminShopDetails.find((item) => item.shopId === shop.shopId) ?? null)
-                }
-                onApprove={() => setNotice(true)}
-                onReject={() => setRejectId(shop.shopId)}
+                onDetail={() => setDetailId(shop.shopId)}
+                onApprove={() => {
+                  approve.reset();
+                  setApproveId(shop.shopId);
+                }}
+                onReject={() => {
+                  reject.reset();
+                  setRejectId(shop.shopId);
+                }}
               />
             ))}
           </div>
         )}
       </section>
-      {rejectId !== null && <ShopRejectSheet onDismiss={() => setRejectId(null)} />}
-      {detail && (
-        <MyDialog label="입점 신청 상세" onDismiss={() => setDetail(null)}>
+      {rejectId !== null && (
+        <ShopRejectSheet
+          onDismiss={() => setRejectId(null)}
+          loading={reject.isPending}
+          error={reject.error?.message}
+          onReject={(reason) =>
+            reject.mutate({ id: rejectId, reason }, { onSuccess: () => setRejectId(null) })
+          }
+        />
+      )}
+      {approveId !== null && (
+        <AdminConfirm
+          title="입점을 승인하시겠습니까?"
+          label="승인"
+          onClose={() => setApproveId(null)}
+          loading={approve.isPending}
+          notice={approve.error?.message}
+          onConfirm={() => approve.mutate(approveId, { onSuccess: () => setApproveId(null) })}
+        />
+      )}
+      {detailId !== null && !detail && (
+        <MyDialog label="입점 신청 상세" onDismiss={() => setDetailId(null)}>
+          <ContentNotice
+            error={detailQuery.isError}
+            message={detailQuery.error?.message ?? "불러오는 중이에요."}
+            onRetry={detailQuery.isError ? () => void detailQuery.refetch() : undefined}
+          />
+        </MyDialog>
+      )}
+      {detailId !== null && detail && (
+        <MyDialog label="입점 신청 상세" onDismiss={() => setDetailId(null)}>
           <div className="p-medium flex flex-col gap-4">
             <div className="flex items-center justify-between">
               <h2 className="typo-heading2-semibold">{detail.shopName}</h2>
@@ -115,7 +157,7 @@ export default function ShopApprovalScreen() {
             </dl>
             <button
               type="button"
-              onClick={() => setDetail(null)}
+              onClick={() => setDetailId(null)}
               className="typo-body1-semibold rounded-medium2 h-[46px] cursor-pointer border border-gray-300"
             >
               닫기

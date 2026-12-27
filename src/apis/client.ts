@@ -64,7 +64,7 @@ export async function apiGet<T>(
 type ApiRequestOptions = {
   method?: "GET" | "POST" | "PUT" | "PATCH" | "DELETE";
   /** 로그인 토큰 (useAuthSession().data.accessToken) */
-  accessToken: string;
+  accessToken?: string;
   body?: unknown;
 };
 
@@ -73,8 +73,12 @@ type ApiRequestOptions = {
  * - Authorization: Bearer 토큰을 붙여서 보냄
  * - body가 있으면 JSON으로 보냄
  */
-export function apiRequest<T>(path: string, { method = "GET", accessToken, body }: ApiRequestOptions) {
-  const headers = new Headers({ Authorization: `Bearer ${accessToken}` });
+export function apiRequest<T>(
+  path: string,
+  { method = "GET", accessToken, body }: ApiRequestOptions,
+) {
+  const headers = new Headers();
+  if (accessToken) headers.set("Authorization", `Bearer ${accessToken}`);
   if (body !== undefined) headers.set("Content-Type", "application/json");
 
   return requestResult<T>(new URL(path, getBaseUrl()), {
@@ -89,7 +93,11 @@ export async function requestResult<T>(url: URL, init?: RequestInit): Promise<T>
   const json: ApiResponse<T> | null = await res.json().catch(() => null);
 
   if (!res.ok || !json?.isSuccess) {
-    throw new ApiError(json?.code ?? "REQUEST_FAILED", json?.message ?? "요청을 처리하지 못했어요.", res.status);
+    throw new ApiError(
+      json?.code ?? "REQUEST_FAILED",
+      json?.message ?? "요청을 처리하지 못했어요.",
+      res.status,
+    );
   }
   return json.result;
 }
