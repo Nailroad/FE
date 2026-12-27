@@ -1,9 +1,12 @@
 "use client";
 
-import Link from "next/link";
+import { useMutation } from "@tanstack/react-query";
+import { useRouter } from "next/navigation";
 import { useState } from "react";
 
+import { loginAdmin } from "@/apis/admin";
 import Button from "@/components/common/Button";
+import { saveAdminSession } from "@/hooks/useAdminSession";
 
 const INPUT_CLASS =
   "rounded-medium typo-body2-medium h-[46px] w-full border border-gray-300 px-3 focus:outline-none focus:border-primary-500";
@@ -11,7 +14,16 @@ const INPUT_CLASS =
 export default function AdminLoginScreen() {
   const [loginId, setLoginId] = useState("");
   const [password, setPassword] = useState("");
-  const [message, setMessage] = useState(false);
+  const router = useRouter();
+  const login = useMutation({
+    mutationFn: () => loginAdmin(loginId.trim(), password),
+    retry: false,
+    gcTime: 0,
+    onSuccess: (token) => {
+      saveAdminSession(token);
+      router.replace("/admin/shops");
+    },
+  });
 
   return (
     <main className="px-medium flex flex-1 flex-col">
@@ -20,18 +32,19 @@ export default function AdminLoginScreen() {
         className="mt-[64px] flex flex-col gap-3"
         onSubmit={(event) => {
           event.preventDefault();
-          setMessage(true);
+          if (!login.isPending) login.mutate();
         }}
       >
         <label className="typo-body2-medium flex flex-col gap-2">
           아이디
           <input
             className={INPUT_CLASS}
+            disabled={login.isPending}
             autoComplete="username"
             value={loginId}
             onChange={(event) => {
               setLoginId(event.target.value);
-              setMessage(false);
+              login.reset();
             }}
             required
           />
@@ -40,33 +53,31 @@ export default function AdminLoginScreen() {
           비밀번호
           <input
             className={INPUT_CLASS}
+            disabled={login.isPending}
             type="password"
             autoComplete="current-password"
             value={password}
             onChange={(event) => {
               setPassword(event.target.value);
-              setMessage(false);
+              login.reset();
             }}
             required
           />
         </label>
-        <Button type="submit" className="mt-4 h-[50px] cursor-pointer">
+        <Button
+          type="submit"
+          loading={login.isPending}
+          disabled={!loginId.trim() || !password}
+          className="mt-4 h-[50px] cursor-pointer"
+        >
           로그인
         </Button>
-        {message && (
+        {login.isError && (
           <p role="status" className="typo-body2-medium text-gray-600">
-            관리자 로그인 API 연동 준비 중이에요.
+            {login.error.message}
           </p>
         )}
       </form>
-      {process.env.NODE_ENV === "development" && (
-        <Link
-          href="/admin/shops"
-          className="typo-caption1-medium mt-4 self-center text-gray-600 underline"
-        >
-          관리자 화면 미리보기
-        </Link>
-      )}
     </main>
   );
 }
