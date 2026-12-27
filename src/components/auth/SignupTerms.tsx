@@ -37,8 +37,12 @@ export default function SignupTerms({
         약관 전체 동의
       </label>
       {terms.map(({ termId: id, content, required }, index) => {
-        const heading = content.match(/^\s*#{1,6}\s+([^\r\n]+)/)?.[1];
-        const label = heading ?? `약관 ${index + 1}`;
+        const firstLine = content.trimStart().split(/\r?\n/, 1)[0].trim();
+        const heading =
+          firstLine.match(/^#{1,6}\s+(.+)/)?.[1] ??
+          (/[（(](필수|선택)[）)]$/.test(firstLine) ? firstLine : undefined);
+        const label =
+          heading?.replace(/\s*[（(](필수|선택)[）)]$/, "").trim() || `약관 ${index + 1}`;
         const isExpanded = expanded.includes(id);
         const detailsId = `signup-term-${id}`;
 
@@ -76,7 +80,7 @@ export default function SignupTerms({
             <p
               id={detailsId}
               hidden={!isExpanded}
-              className="rounded-medium typo-caption1-medium mt-2 whitespace-pre-wrap bg-gray-50 p-3 text-gray-600"
+              className="rounded-medium typo-caption1-medium mt-2 bg-gray-50 p-3 whitespace-pre-wrap text-gray-600"
             >
               {content}
             </p>
