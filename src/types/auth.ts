@@ -25,6 +25,8 @@ export type SignupTerm = {
   required: boolean;
 };
 
+export type PreferredTagsRequest = { tagNames: string[] };
+
 export type CompleteSignupRequest = {
   accountType: AccountType;
   name: string;
