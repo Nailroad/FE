@@ -3,12 +3,13 @@
  * 피그마: 2차_사장님 → 매칭탭
  */
 
-import Image, { type StaticImageData } from "next/image";
+import Image from "next/image";
 import Link from "next/link";
 import type { ReactNode } from "react";
 
 import NavArrowBackIcon from "@/components/icons/NavArrowBackIcon";
-import type { OwnerReservationStatus } from "@/mocks/owner/matching";
+
+import type { OwnerReservationStatus } from "./ownerMatchingDisplay";
 
 /** 상세 화면 상단: 뒤로가기 + 제목 / 설명 */
 export function DetailHeader({
@@ -50,7 +51,7 @@ export function CustomerRequestCard({
   removal,
   dates,
 }: {
-  image: StaticImageData;
+  image: string | null;
   customer?: string;
   extension: string;
   removal: string;
@@ -58,13 +59,7 @@ export function CustomerRequestCard({
 }) {
   return (
     <div className="rounded-medium p-medium flex items-center gap-4 border border-gray-300">
-      <Image
-        src={image}
-        alt=""
-        width={96}
-        height={96}
-        className="rounded-medium size-24 shrink-0 object-cover"
-      />
+      <QuoteImage src={image} />
       <div className="flex min-w-0 flex-1 flex-col gap-2">
         {customer && <p className="typo-body1-semibold text-gray-900">{customer}</p>}
         <dl className="typo-body2-medium flex flex-col gap-2">
@@ -87,6 +82,21 @@ export function CustomerRequestCard({
         </dl>
       </div>
     </div>
+  );
+}
+
+/** 고객이 보낸 견적 사진 (없으면 회색 칸) */
+export function QuoteImage({ src }: { src: string | null }) {
+  return src ? (
+    <Image
+      src={src}
+      alt=""
+      width={96}
+      height={96}
+      className="rounded-medium size-24 shrink-0 object-cover"
+    />
+  ) : (
+    <span aria-hidden="true" className="rounded-medium size-24 shrink-0 bg-gray-100" />
   );
 }
 

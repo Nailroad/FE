@@ -1,19 +1,15 @@
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 
+import { matchingId } from "@/components/matching/estimatePresentation";
 import QuoteResponseScreen from "@/components/owner/matching/QuoteResponseScreen";
-import { mockOwnerQuotes } from "@/mocks/owner/matching";
-
-export function generateStaticParams() {
-  return mockOwnerQuotes.map(({ id }) => ({ id }));
-}
 
 async function Content({ params }: Pick<PageProps<"/owner/matching/quote/[id]">, "params">) {
   const { id } = await params;
-  const quote = mockOwnerQuotes.find((item) => item.id === id);
-  if (!quote) notFound();
+  const quoteId = matchingId(id);
+  if (!quoteId) notFound();
 
-  return <QuoteResponseScreen quote={quote} />;
+  return <QuoteResponseScreen quoteId={quoteId} />;
 }
 
 export default function OwnerQuotePage({ params }: PageProps<"/owner/matching/quote/[id]">) {

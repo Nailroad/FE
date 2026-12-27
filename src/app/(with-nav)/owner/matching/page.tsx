@@ -1,7 +1,10 @@
 import { Suspense } from "react";
 
+import {
+  OWNER_QUOTE_FILTERS,
+  OWNER_RESERVATION_FILTERS,
+} from "@/components/owner/matching/ownerMatchingDisplay";
 import OwnerMatchingScreen from "@/components/owner/matching/OwnerMatchingScreen";
-import { OWNER_QUOTE_FILTERS, OWNER_RESERVATION_FILTERS } from "@/mocks/owner/matching";
 
 async function Content({ searchParams }: Pick<PageProps<"/owner/matching">, "searchParams">) {
   const { tab, filter, status } = await searchParams;

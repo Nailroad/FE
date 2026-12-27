@@ -3,20 +3,17 @@
 /**
  * 사장님 예약 상세: 승인 대기 / 입금 대기 / 입금 완료 / 예약 확정 / 예약 취소
  * 피그마: 2차_사장님 → 매칭탭 → 예약 승인 대기, 예약 입금 대기, 예약 확정, 예약 취소
- * TODO: 예약 승인 / 거절 / 최종 확정 API 연결 (PATCH /owner/reservations/{id}/approve, reject, confirm)
+ * - 승인 / 예약불가 / 최종 확정 = PATCH /owner/reservations/{id}/approve, reject, confirm
+ *   처리 후 상세를 새로 받아서 상태가 바뀜
  */
 
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 
 import Button from "@/components/common/Button";
+import ContentNotice from "@/components/common/ContentNotice";
 import ClockIcon from "@/components/icons/ClockIcon";
-import {
-  formatDuration,
-  formatWon,
-  type OwnerReservation,
-  type OwnerReservationStatus,
-} from "@/mocks/owner/matching";
+import { useOwnerReservation, useOwnerReservationAction } from "@/hooks/useOwnerMatching";
 
 import {
   CustomerRequestCard,
@@ -27,6 +24,13 @@ import {
   NoteSection,
   Toast,
 } from "./MatchingParts";
+import {
+  formatDuration,
+  formatWon,
+  type OwnerReservation,
+  type OwnerReservationStatus,
+  toReservation,
+} from "./ownerMatchingDisplay";
 
 const LIST_HREF = "/owner/matching?tab=reservation";
 const TOAST_DURATION_MS = 2000;
@@ -39,13 +43,27 @@ const HEADINGS: Record<OwnerReservationStatus, { title: string; description: str
   cancelled: { title: "예약 취소", description: "고객이 예약을 취소했어요" },
 };
 
-export default function OwnerReservationDetailScreen({
-  reservation,
-}: {
-  reservation: OwnerReservation;
-}) {
+export default function OwnerReservationDetailScreen({ reservationId }: { reservationId: number }) {
+  const { session, query } = useOwnerReservation(reservationId);
+
+  const notice = (message: string, onRetry?: () => void) => (
+    <main className="bg-gray-0 flex min-h-dvh flex-col justify-center">
+      <ContentNotice message={message} onRetry={onRetry} error={!!onRetry} />
+    </main>
+  );
+
+  if (session.isPending) return notice("불러오는 중이에요.");
+  if (!session.data) return notice("로그인이 필요해요.");
+  if (query.isPending) return notice("불러오는 중이에요.");
+  if (!query.data) return notice("예약을 불러오지 못했어요.", () => void query.refetch());
+
+  return <ReservationDetail reservation={toReservation(query.data)} />;
+}
+
+function ReservationDetail({ reservation }: { reservation: OwnerReservation }) {
   const router = useRouter();
-  const [status, setStatus] = useState(reservation.status);
+  const action = useOwnerReservationAction(reservation.id);
+  const { status } = reservation;
   const [toast, setToast] = useState<string | null>(null);
   const toastTimer = useRef<number | undefined>(undefined);
   const { title, description } = HEADINGS[status];
@@ -70,7 +88,7 @@ export default function OwnerReservationDetailScreen({
       <div className="px-medium flex flex-col gap-5 pb-6">
         <CustomerRequestCard
           image={reservation.image}
-          customer={reservation.maskedCustomer}
+          customer={reservation.customer}
           extension={reservation.extension}
           removal={reservation.removal}
         />
@@ -79,7 +97,7 @@ export default function OwnerReservationDetailScreen({
             <InfoRow label="예약 날짜">{reservation.date}</InfoRow>
             <InfoRow label="예약 시간">{reservation.time}</InfoRow>
             <InfoRow label="예약 디자이너">{reservation.designer}</InfoRow>
-            {confirmed && <InfoRow label="최종 금액">{formatWon(reservation.finalPrice)}</InfoRow>}
+            {/* TODO: 최종 금액은 API에 없어서 숨김 (예상 가격만 옴) */}
           </InfoSection>
           <Divider />
           <InfoSection title="견적 정보">
@@ -91,25 +109,35 @@ export default function OwnerReservationDetailScreen({
         </div>
       </div>
 
-      {(status === "approval" || status === "paid" || toast) && (
+      {(status === "approval" || status === "paid" || toast || action.error) && (
         <div className="px-medium bg-gray-0 sticky bottom-0 mt-auto flex flex-col gap-3 pt-2 pb-[max(34px,env(safe-area-inset-bottom))]">
           <Toast message={toast} />
+          {action.error && (
+            <p role="alert" className="typo-caption1-medium text-center text-red-500">
+              {action.error.message}
+            </p>
+          )}
           {status === "approval" && (
             <div className="flex gap-3">
               <button
                 type="button"
-                // TODO: 예약 거절 API 연결 (사유 입력 화면은 디자인 확인 필요)
-                onClick={() => router.replace(LIST_HREF)}
+                disabled={action.isPending}
+                // 사유는 선택이라 안 보냄 (사유 입력 화면은 디자인 없음)
+                onClick={() =>
+                  action.mutate("reject", { onSuccess: () => router.replace(LIST_HREF) })
+                }
                 className="rounded-medium2 typo-body1-semibold flex h-[52px] flex-1 items-center justify-center border border-gray-300 bg-white text-gray-900"
               >
                 예약불가
               </button>
               <Button
                 className="w-[212px]! shrink-0"
-                onClick={() => {
-                  setStatus("deposit");
-                  showToast("예약이 승인되었어요. 고객이 입금할거에요.");
-                }}
+                disabled={action.isPending}
+                onClick={() =>
+                  action.mutate("approve", {
+                    onSuccess: () => showToast("예약이 승인되었어요. 고객이 입금할거에요."),
+                  })
+                }
               >
                 예약 승인하기
               </Button>
@@ -117,10 +145,10 @@ export default function OwnerReservationDetailScreen({
           )}
           {status === "paid" && (
             <Button
-              onClick={() => {
-                setStatus("confirmed");
-                showToast("예약이 확정되었어요.");
-              }}
+              disabled={action.isPending}
+              onClick={() =>
+                action.mutate("confirm", { onSuccess: () => showToast("예약이 확정되었어요.") })
+              }
             >
               예약 확정하기
             </Button>

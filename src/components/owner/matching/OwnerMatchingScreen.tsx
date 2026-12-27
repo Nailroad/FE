@@ -4,6 +4,7 @@
  * 사장님 매칭 탭 메인 (견적 / 예약)
  * 피그마: 2차_사장님 → 매칭탭 → 견적 메인, 예약 메인
  * - 탭 / 필터는 주소(?tab=&filter=&status=)에 저장 → 새로고침, 뒤로가기 해도 유지
+ * - 필터는 서버에서 걸러서 받음, 아래 "더보기"로 다음 페이지
  */
 
 import Image from "next/image";
@@ -13,24 +14,24 @@ import { useEffect, useRef, useState } from "react";
 
 import dropdownCheck from "@/assets/icons/dropdown-check.svg";
 import switchHorizontal from "@/assets/icons/switch-horizontal.svg";
+import ContentNotice from "@/components/common/ContentNotice";
 import Tab from "@/components/common/Tab";
 import CalendarIcon from "@/components/icons/CalendarIcon";
 import NavArrowDownIcon from "@/components/icons/NavArrowDownIcon";
+import { useOwnerEstimates, useOwnerReservations } from "@/hooks/useOwnerMatching";
+
+import { QuoteImage, ReservationBadge } from "./MatchingParts";
 import {
-  mockOwnerQuotes,
-  mockOwnerReservations,
   OWNER_QUOTE_FILTERS,
   OWNER_QUOTE_STATUS_LABEL,
   OWNER_RESERVATION_FILTERS,
   type OwnerQuoteFilter,
-  ownerQuoteFilterFor,
   type OwnerReservationFilter,
-  ownerReservationFilterFor,
   type OwnerReservationStatus,
   shortDates,
-} from "@/mocks/owner/matching";
-
-import { ReservationBadge } from "./MatchingParts";
+  toQuoteCard,
+  toReservationCard,
+} from "./ownerMatchingDisplay";
 
 const TABS = [
   { value: "quote", label: "견적" },
@@ -85,10 +86,55 @@ export default function OwnerMatchingScreen({
   );
 }
 
-function QuoteList({ filter }: { filter: OwnerQuoteFilter }) {
-  const quotes = mockOwnerQuotes.filter(
-    ({ status }) => filter === "all" || ownerQuoteFilterFor(status) === filter,
+/** 로딩 / 실패 / 로그인 안내 (값이 있으면 null) */
+function listNotice({
+  signedIn,
+  sessionPending,
+  pending,
+  failed,
+  label,
+  onRetry,
+}: {
+  signedIn: boolean;
+  sessionPending: boolean;
+  pending: boolean;
+  failed: boolean;
+  label: string;
+  onRetry: () => void;
+}) {
+  if (sessionPending) return <ContentNotice message="불러오는 중이에요." />;
+  if (!signedIn) return <ContentNotice message="로그인이 필요해요." />;
+  if (failed)
+    return <ContentNotice error message={`${label}을 불러오지 못했어요.`} onRetry={onRetry} />;
+  if (pending) return <ContentNotice message="불러오는 중이에요." />;
+  return null;
+}
+
+function MoreButton({ pending, onClick }: { pending: boolean; onClick: () => void }) {
+  return (
+    <button
+      type="button"
+      disabled={pending}
+      onClick={onClick}
+      className="typo-body2-medium py-4 text-gray-600 underline disabled:no-underline"
+    >
+      {pending ? "불러오는 중이에요" : "더보기"}
+    </button>
   );
+}
+
+function QuoteList({ filter }: { filter: OwnerQuoteFilter }) {
+  const api = OWNER_QUOTE_FILTERS.find(({ value }) => value === filter)!.api;
+  const { session, shop, query } = useOwnerEstimates(api);
+  const quotes = query.data?.pages.flatMap((page) => page.items.map(toQuoteCard)) ?? [];
+  const notice = listNotice({
+    signedIn: !!session.data,
+    sessionPending: session.isPending,
+    pending: shop.isPending || query.isPending,
+    failed: (shop.isError && !shop.data) || (query.isError && !query.data),
+    label: "견적",
+    onRetry: () => void (shop.isError ? shop.refetch() : query.refetch()),
+  });
 
   return (
     <section aria-label="견적 목록" className="flex flex-col gap-4">
@@ -108,84 +154,97 @@ function QuoteList({ filter }: { filter: OwnerQuoteFilter }) {
           </Link>
         ))}
       </nav>
-      {quotes.length ? (
-        <ul>
-          {quotes.map((quote) => (
-            <li key={quote.id} className="border-b border-gray-300">
-              <Link
-                href={`${BASE_PATH}/quote/${quote.id}`}
-                className="flex items-center gap-4 py-4"
-              >
-                <Image
-                  src={quote.image}
-                  alt=""
-                  width={96}
-                  height={96}
-                  className="rounded-medium size-24 shrink-0 object-cover"
-                />
-                <div className="flex min-w-0 flex-1 flex-col justify-between self-stretch">
-                  <div className="flex flex-col gap-1">
-                    <p
-                      className={`typo-body2-semibold ${quote.status === "answered" || quote.status === "waiting" ? "text-primary-500" : "text-gray-500"}`}
-                    >
-                      {OWNER_QUOTE_STATUS_LABEL[quote.status]}
-                    </p>
-                    <p className="typo-body1-semibold text-gray-900">{quote.customer}</p>
-                    <p className="typo-body2-medium flex items-center gap-1 text-gray-600">
-                      <CalendarIcon className="shrink-0" />
-                      <span className="truncate">{shortDates(quote.dates)}</span>
-                    </p>
+      {notice ??
+        (quotes.length ? (
+          <ul>
+            {quotes.map((quote) => (
+              <li key={quote.id} className="border-b border-gray-300">
+                <Link
+                  href={`${BASE_PATH}/quote/${quote.id}`}
+                  className="flex items-center gap-4 py-4"
+                >
+                  <QuoteImage src={quote.image} />
+                  <div className="flex min-w-0 flex-1 flex-col justify-between self-stretch">
+                    <div className="flex flex-col gap-1">
+                      <p
+                        className={`typo-body2-semibold ${quote.status === "answered" || quote.status === "waiting" ? "text-primary-500" : "text-gray-500"}`}
+                      >
+                        {OWNER_QUOTE_STATUS_LABEL[quote.status]}
+                      </p>
+                      <p className="typo-body1-semibold text-gray-900">{quote.customer}</p>
+                      <p className="typo-body2-medium flex items-center gap-1 text-gray-600">
+                        <CalendarIcon className="shrink-0" />
+                        <span className="truncate">{shortDates(quote.dates)}</span>
+                      </p>
+                    </div>
+                    <p className="typo-caption1-medium text-gray-500">{quote.requestedAgo}</p>
                   </div>
-                  <p className="typo-caption1-medium text-gray-500">{quote.requestedAgo}</p>
-                </div>
-              </Link>
-            </li>
-          ))}
-        </ul>
-      ) : (
-        <p className="typo-body2-medium py-10 text-center text-gray-500">견적이 없어요</p>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <p className="typo-body2-medium py-10 text-center text-gray-500">견적이 없어요</p>
+        ))}
+      {query.hasNextPage && (
+        <MoreButton pending={query.isFetchingNextPage} onClick={() => void query.fetchNextPage()} />
       )}
     </section>
   );
 }
 
 function ReservationList({ status }: { status: OwnerReservationFilter }) {
-  const reservations = mockOwnerReservations.filter(
-    (item) => status === "all" || ownerReservationFilterFor(item.status) === status,
-  );
+  const api = OWNER_RESERVATION_FILTERS.find(({ value }) => value === status)!.api;
+  const { session, query } = useOwnerReservations(api);
+  const reservations = query.data?.pages.flatMap((page) => page.items.map(toReservationCard)) ?? [];
+  const totalCount = query.data?.pages[0]?.totalCount;
+  const notice = listNotice({
+    signedIn: !!session.data,
+    sessionPending: session.isPending,
+    pending: query.isPending,
+    failed: query.isError && !query.data,
+    label: "예약",
+    onRetry: () => void query.refetch(),
+  });
 
   return (
     <section aria-label="예약 목록" className="flex flex-col gap-4 pb-4">
       <div className="flex items-center justify-between">
-        <p className="typo-body2-medium text-gray-600">총 {reservations.length}건</p>
+        <p className="typo-body2-medium text-gray-600">
+          {totalCount !== undefined && `총 ${totalCount}건`}
+        </p>
         <StatusDropdown value={status} />
       </div>
-      {reservations.length ? (
-        <ul className="flex flex-col gap-3">
-          {reservations.map((item) => (
-            <li key={item.id}>
-              <Link
-                href={`${BASE_PATH}/reservation/${item.id}`}
-                className="rounded-medium2 p-medium flex flex-col gap-2 border border-gray-200"
-              >
-                <div className="flex flex-col gap-1">
-                  <div className="flex items-center justify-between gap-2">
-                    <p className="typo-body1-semibold text-gray-900">{item.customer}</p>
-                    <ReservationBadge status={item.status} />
+      {notice ??
+        (reservations.length ? (
+          <ul className="flex flex-col gap-3">
+            {reservations.map((item) => (
+              <li key={item.id}>
+                <Link
+                  href={`${BASE_PATH}/reservation/${item.id}`}
+                  className="rounded-medium2 p-medium flex flex-col gap-2 border border-gray-200"
+                >
+                  <div className="flex flex-col gap-1">
+                    <div className="flex items-center justify-between gap-2">
+                      <p className="typo-body1-semibold text-gray-900">{item.customer}</p>
+                      <ReservationBadge status={item.status} />
+                    </div>
+                    {RESERVATION_ALERTS[item.status] && (
+                      <p className="typo-body2-medium text-primary-500">
+                        {RESERVATION_ALERTS[item.status]}
+                      </p>
+                    )}
                   </div>
-                  {RESERVATION_ALERTS[item.status] && (
-                    <p className="typo-body2-medium text-primary-500">
-                      {RESERVATION_ALERTS[item.status]}
-                    </p>
-                  )}
-                </div>
-                <p className="typo-body2-medium text-gray-600">{item.visitAt}</p>
-              </Link>
-            </li>
-          ))}
-        </ul>
-      ) : (
-        <p className="typo-body2-medium py-10 text-center text-gray-500">예약이 없어요</p>
+                  <p className="typo-body2-medium text-gray-600">{item.visitAt}</p>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <p className="typo-body2-medium py-10 text-center text-gray-500">예약이 없어요</p>
+        ))}
+      {query.hasNextPage && (
+        <MoreButton pending={query.isFetchingNextPage} onClick={() => void query.fetchNextPage()} />
       )}
     </section>
   );

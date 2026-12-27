@@ -13,7 +13,9 @@ import CloseIcon from "@/components/icons/CloseIcon";
 import CompleteCheckIcon from "@/components/icons/CompleteCheckIcon";
 import MyDialog from "@/components/my/MyDialog";
 
-const HOURS = [0, 1, 2, 3, 4, 5];
+// 서버 기준: 10분 ~ 12시간
+const HOURS = Array.from({ length: 13 }, (_, hour) => hour);
+const MAX_MINUTES = 12 * 60;
 const MINUTES = [0, 10, 20, 30, 40, 50];
 const ROW_HEIGHT = 40;
 
@@ -69,7 +71,11 @@ function DurationPicker({
         <button type="button" onClick={onClose} className={secondaryButton}>
           취소
         </button>
-        <Button className="flex-1" onClick={() => onSelect(hour * 60 + minute)}>
+        <Button
+          className="flex-1"
+          disabled={hour * 60 + minute === 0}
+          onClick={() => onSelect(Math.min(hour * 60 + minute, MAX_MINUTES))}
+        >
           선택 완료
         </Button>
       </div>
