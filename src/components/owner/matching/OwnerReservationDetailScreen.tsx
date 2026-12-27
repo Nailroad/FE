@@ -124,7 +124,7 @@ function ReservationDetail({ reservation }: { reservation: OwnerReservation }) {
             <div className="flex gap-3">
               <button
                 type="button"
-                disabled={action.isPending}
+                disabled={action.isPending || reservation.id < 0}
                 // 사유는 선택이라 안 보냄 (사유 입력 화면은 디자인 없음)
                 onClick={() =>
                   action.mutate("reject", { onSuccess: () => router.replace(LIST_HREF) })
@@ -135,7 +135,7 @@ function ReservationDetail({ reservation }: { reservation: OwnerReservation }) {
               </button>
               <Button
                 className="w-[212px]! shrink-0"
-                disabled={action.isPending}
+                disabled={action.isPending || reservation.id < 0}
                 onClick={() =>
                   action.mutate("approve", {
                     onSuccess: () => showToast("예약이 승인되었어요. 고객이 입금할거에요."),
@@ -148,7 +148,7 @@ function ReservationDetail({ reservation }: { reservation: OwnerReservation }) {
           )}
           {status === "paid" && (
             <Button
-              disabled={action.isPending}
+              disabled={action.isPending || reservation.id < 0}
               onClick={() =>
                 action.mutate("confirm", { onSuccess: () => showToast("예약이 확정되었어요.") })
               }

@@ -18,6 +18,7 @@ import {
   getShopEstimates,
   sendEstimateProposal,
 } from "@/apis/ownerMatching";
+import { MOCK_OWNER_DEPOSIT_RESERVATION, MOCK_OWNER_RESERVATIONS } from "@/mocks/ownerReservation";
 import type {
   EstimateProposalRequest,
   OwnerReservationFilter,
@@ -68,7 +69,31 @@ export function useOwnerReservations(filter: OwnerReservationFilter) {
     queryKey: ["owner-reservations", session.data?.user.userId, filter],
     enabled: Boolean(accessToken),
     initialPageParam: undefined as number | undefined,
-    queryFn: ({ pageParam }) => getOwnerReservations(accessToken!, filter, pageParam),
+    queryFn: async ({ pageParam }) => {
+      const page = await getOwnerReservations(accessToken!, filter, pageParam);
+      // TODO(mock): 서버에 데이터가 생기면 삭제
+      if (
+        !session.isError &&
+        session.data?.user.accountType === "SHOP_OWNER" &&
+        process.env.NEXT_PUBLIC_USE_MOCK_FALLBACK === "true" &&
+        pageParam === undefined &&
+        !page.hasNext &&
+        page.items.length === 0 &&
+        page.totalCount === 0 &&
+        (filter === "ALL" || filter === "DEPOSIT_PENDING")
+      ) {
+        if (filter !== "ALL") {
+          const all = await getOwnerReservations(accessToken!, "ALL");
+          if (all.items.length || all.hasNext || all.totalCount > 0) return page;
+        }
+        return {
+          ...page,
+          items: MOCK_OWNER_RESERVATIONS,
+          totalCount: MOCK_OWNER_RESERVATIONS.length,
+        };
+      }
+      return page;
+    },
     getNextPageParam: (page) => (page.hasNext ? (page.nextCursor ?? undefined) : undefined),
   });
   return { session, query };
@@ -81,7 +106,20 @@ export function useOwnerReservation(reservationId: number) {
   const query = useQuery({
     queryKey: ["owner-reservations", session.data?.user.userId, "detail", reservationId],
     enabled: Boolean(accessToken),
-    queryFn: () => getOwnerReservation(accessToken!, reservationId),
+    queryFn: () => {
+      // TODO(mock): 서버에 데이터가 생기면 삭제
+      if (reservationId < 0) {
+        if (
+          !session.isError &&
+          session.data?.user.accountType === "SHOP_OWNER" &&
+          process.env.NEXT_PUBLIC_USE_MOCK_FALLBACK === "true" &&
+          reservationId === MOCK_OWNER_DEPOSIT_RESERVATION.reservationId
+        )
+          return MOCK_OWNER_DEPOSIT_RESERVATION;
+        throw new ApiError("RESERVATION_NOT_FOUND", "예약을 찾을 수 없어요.", 404);
+      }
+      return getOwnerReservation(accessToken!, reservationId);
+    },
     retry: retryUnlessNotFound,
   });
   return { session, query };
@@ -114,6 +152,8 @@ export function useOwnerReservationAction(reservationId: number) {
   return useMutation({
     retry: false,
     mutationFn: async (action: "approve" | "reject" | "confirm") => {
+      if (reservationId <= 0)
+        throw new ApiError("RESERVATION_NOT_FOUND", "예약을 찾을 수 없어요.", 404);
       const auth = await queryClient.fetchQuery(authSessionQuery);
       if (!auth) throw new ApiError("AUTH_REQUIRED", "로그인 후 이용해 주세요.", 401);
       return changeOwnerReservation(auth.accessToken, reservationId, action);

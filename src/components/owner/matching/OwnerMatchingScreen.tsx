@@ -196,13 +196,15 @@ function QuoteList({ filter }: { filter: OwnerQuoteFilter }) {
 function ReservationList({ status }: { status: OwnerReservationFilter }) {
   const api = OWNER_RESERVATION_FILTERS.find(({ value }) => value === status)!.api;
   const { session, query } = useOwnerReservations(api);
-  const reservations = query.data?.pages.flatMap((page) => page.items.map(toReservationCard)) ?? [];
+  const reservations = (query.data?.pages.flatMap((page) => page.items) ?? [])
+    .filter((item) => item.reservationId > 0 || !query.isError)
+    .map(toReservationCard);
   const totalCount = query.data?.pages[0]?.totalCount;
   const notice = listNotice({
     signedIn: !!session.data,
     sessionPending: session.isPending,
     pending: query.isPending,
-    failed: query.isError && !query.data,
+    failed: query.isError && reservations.length === 0,
     label: "예약",
     onRetry: () => void query.refetch(),
   });
