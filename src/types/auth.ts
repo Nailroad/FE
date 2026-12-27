@@ -1,4 +1,7 @@
 export type AccountType = "CUSTOMER" | "SHOP_OWNER";
+export type SocialProvider = "KAKAO" | "GOOGLE";
+
+export type PhoneVerificationResponse = { existingProvider: SocialProvider | null };
 
 export type AuthUser = {
   userId: number;

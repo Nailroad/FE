@@ -1,6 +1,6 @@
 import Image from "next/image";
 
-import { getKakaoLoginUrl } from "@/apis/auth";
+import { getSocialLoginUrl } from "@/apis/auth";
 import nailroadLogo from "@/assets/icons/nailroad-logo.svg";
 
 import SocialAuthOptions from "./SocialAuthOptions";
@@ -26,8 +26,10 @@ export default function LoginScreen({ failed = false }: { failed?: boolean }) {
           가장 쉬운 방법
         </p>
       </div>
-      {failed && <p role="alert">카카오 로그인을 완료하지 못했어요. 다시 시도해 주세요.</p>}
-      <SocialAuthOptions kakaoLoginUrl={getKakaoLoginUrl()} />
+      {failed && <p role="alert">로그인을 완료하지 못했어요. 다시 시도해 주세요.</p>}
+      <SocialAuthOptions
+        loginUrls={{ kakao: getSocialLoginUrl("KAKAO"), google: getSocialLoginUrl("GOOGLE") }}
+      />
     </main>
   );
 }
