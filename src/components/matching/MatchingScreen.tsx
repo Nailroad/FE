@@ -3,15 +3,20 @@
 import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { useEffect } from "react";
 
+import ContentNotice from "@/components/common/ContentNotice";
 import Tab from "@/components/common/Tab";
 import ArrowRightIcon from "@/components/icons/ArrowRightIcon";
+import { useAuthSession } from "@/hooks/useAuthSession";
 import { useCustomerEstimates } from "@/hooks/useCustomerEstimates";
 import { useCurrentReservation, usePastReservations } from "@/hooks/useReservations";
 import requestImage from "@/mocks/matching/request-design.png";
+import { readMatchingMode, saveMatchingMode } from "@/utils/matchingMode";
 
 import { estimateLabels, QUOTE_FILTERS, type QuoteFilter } from "./estimatePresentation";
 import { DepositCard, MatchingCardContent, ReservationProgress } from "./MatchingCards";
+import MatchingModeSwitch from "./MatchingModeSwitch";
 import MatchingQueryState, { LoadMore } from "./MatchingQueryState";
 import {
   displayDay,
@@ -29,16 +34,42 @@ const tabs = [
 export default function MatchingScreen({
   tab,
   filter,
+  explicitCustomer,
 }: {
   tab: (typeof tabs)[number]["value"];
   filter: QuoteFilter;
+  explicitCustomer: boolean;
 }) {
   const router = useRouter();
+  const session = useAuthSession();
+  const user = session.data?.user;
+  const ownerId = user?.accountType === "SHOP_OWNER" ? user.userId : undefined;
+  const redirectToOwner =
+    ownerId !== undefined && !explicitCustomer && readMatchingMode(ownerId) === "owner";
+
+  useEffect(() => {
+    if (ownerId === undefined || !session.isSuccess) return;
+    if (redirectToOwner) router.replace("/owner/matching");
+    else if (explicitCustomer) saveMatchingMode(ownerId, "customer");
+  }, [explicitCustomer, ownerId, redirectToOwner, router, session.isSuccess]);
+
+  if (session.isError) {
+    return (
+      <ContentNotice
+        error
+        message="계정 정보를 확인하지 못했어요."
+        onRetry={() => void session.refetch()}
+      />
+    );
+  }
+
+  if (session.isPending || redirectToOwner) return <ContentNotice message="불러오는 중이에요." />;
 
   return (
     <main className="bg-gray-0 flex flex-1 flex-col pt-[env(safe-area-inset-top)] [&_a[href]]:cursor-pointer [&_button:enabled]:cursor-pointer">
-      <header className="px-medium flex h-14 items-center">
+      <header className="px-medium flex h-14 items-center justify-between">
         <h1 className="typo-heading1-bold">매칭</h1>
+        {ownerId !== undefined && <MatchingModeSwitch mode="customer" userId={ownerId} tab={tab} />}
       </header>
       <div className="px-medium border-b border-gray-200">
         <Tab

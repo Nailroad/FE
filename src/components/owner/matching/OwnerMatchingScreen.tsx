@@ -13,11 +13,12 @@ import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 
 import dropdownCheck from "@/assets/icons/dropdown-check.svg";
-import switchHorizontal from "@/assets/icons/switch-horizontal.svg";
 import ContentNotice from "@/components/common/ContentNotice";
 import Tab from "@/components/common/Tab";
 import CalendarIcon from "@/components/icons/CalendarIcon";
 import NavArrowDownIcon from "@/components/icons/NavArrowDownIcon";
+import MatchingModeSwitch from "@/components/matching/MatchingModeSwitch";
+import { useAuthSession } from "@/hooks/useAuthSession";
 import { useOwnerEstimates, useOwnerReservations } from "@/hooks/useOwnerMatching";
 
 import { QuoteImage, ReservationBadge } from "./MatchingParts";
@@ -58,21 +59,15 @@ export default function OwnerMatchingScreen({
   status: OwnerReservationFilter;
 }) {
   const router = useRouter();
+  const { data: session } = useAuthSession();
 
   return (
     <main className="bg-gray-0 flex flex-1 flex-col pt-[env(safe-area-inset-top)] [&_a[href]]:cursor-pointer [&_button:enabled]:cursor-pointer">
       <header className="px-medium flex h-14 items-center justify-between">
         <h1 className="typo-heading1-bold text-gray-900">매칭</h1>
-        {/* TODO: 관리자 모드 전환 동작 정해지면 연결 */}
-        <button
-          type="button"
-          className="typo-body2-medium text-primary-500 flex items-center gap-1"
-        >
-          관리자 모드
-          <span className="flex size-4 items-center justify-center">
-            <Image src={switchHorizontal} alt="" width={11.6667} height={13} />
-          </span>
-        </button>
+        {session?.user.accountType === "SHOP_OWNER" && (
+          <MatchingModeSwitch mode="owner" userId={session.user.userId} tab={tab} />
+        )}
       </header>
       <div className="px-medium flex flex-col gap-4">
         <Tab
