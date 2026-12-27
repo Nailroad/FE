@@ -1,11 +1,19 @@
 "use client";
 
-import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import {
+  type InfiniteData,
+  useInfiniteQuery,
+  useMutation,
+  useQuery,
+  useQueryClient,
+} from "@tanstack/react-query";
 
 import { ApiError } from "@/apis/client";
+import { uploadImages } from "@/apis/images";
 import {
   cancelReservation,
   createReservation,
+  createReservationReview,
   getCurrentReservation,
   getPastReservations,
   getReservation,
@@ -14,6 +22,7 @@ import type {
   CreateReservationRequest,
   RefundAccountRequest,
   ReservationDetail,
+  ReservationPage,
 } from "@/types/reservation";
 
 import { authSessionQuery, useAuthSession } from "./useAuthSession";
@@ -116,5 +125,62 @@ export function useReservationActions() {
     },
   });
 
-  return { create, cancel };
+  const review = useMutation({
+    gcTime: 0,
+    mutationFn: async ({
+      reservationId,
+      userId,
+      rating,
+      content,
+      files,
+    }: {
+      reservationId: number;
+      userId: number;
+      rating: number;
+      content: string;
+      files: File[];
+    }) => {
+      const auth = await requireSession();
+      if (auth.user.userId !== userId)
+        throw new ApiError("AUTH_REQUIRED", "로그인 후 이용해 주세요.", 401);
+      const imageKeys = await uploadImages({
+        accessToken: auth.accessToken,
+        purpose: "REVIEW",
+        files,
+      });
+      if (imageKeys.length !== files.length) throw new Error("사진을 올리지 못했어요.");
+      const result = await createReservationReview(auth.accessToken, reservationId, {
+        rating,
+        content,
+        imageKeys,
+      });
+      return { result, userId, reservationId };
+    },
+    onSuccess: async ({ userId, reservationId }) => {
+      const pastKey = ["reservations", userId, "past"];
+      await queryClient.cancelQueries({ queryKey: pastKey });
+      queryClient.setQueryData<InfiniteData<ReservationPage>>(
+        pastKey,
+        (previous) =>
+          previous && {
+            ...previous,
+            pages: previous.pages.map((page) => ({
+              ...page,
+              items: page.items.map((item) =>
+                item.reservationId === reservationId ? { ...item, isReviewed: true } : item,
+              ),
+            })),
+          },
+      );
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: pastKey }),
+        queryClient.invalidateQueries({ queryKey: ["shop-reviews"] }),
+        queryClient.invalidateQueries({ queryKey: ["shop-review-summary"] }),
+        queryClient.invalidateQueries({ queryKey: ["shop"] }),
+        queryClient.invalidateQueries({ queryKey: ["shops"] }),
+      ]);
+    },
+  });
+
+  return { create, cancel, review };
 }
