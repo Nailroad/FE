@@ -4,6 +4,8 @@ import type { Design } from "@/types/design";
 type DesignMasonryProps = {
   designs: Design[];
   bookmarkDisabled?: boolean;
+  /** API에서 전달한 순서 유지 */
+  preserveOrder?: boolean;
   /** 카드 북마크를 눌렀을 때 */
   onBookmarkChange?: (id: number, bookmarked: boolean) => void;
   /** 사진이 불러와졌을 때 원본 크기 전달 */
@@ -71,10 +73,11 @@ function splitIntoColumns(designs: Design[]) {
 export default function DesignMasonry({
   designs,
   bookmarkDisabled,
+  preserveOrder = false,
   onBookmarkChange,
   onImageLoad,
 }: DesignMasonryProps) {
-  const columns = splitIntoColumns(arrangeByBatch(designs));
+  const columns = splitIntoColumns(preserveOrder ? designs : arrangeByBatch(designs));
 
   return (
     <div className="px-medium gap-medium2 flex items-start">

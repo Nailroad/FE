@@ -40,7 +40,15 @@ export function useShopLike() {
     );
     queryClient.setQueriesData<ShopDetailResponse>(
       { queryKey: ["shop", shopId, auth?.user.userId] },
-      (data) => data && { ...data, isLiked: liked },
+      (data) =>
+        data && {
+          ...data,
+          isLiked: liked,
+          likeCount:
+            data.isLiked === liked
+              ? data.likeCount
+              : Math.max(0, data.likeCount + (liked ? 1 : -1)),
+        },
     );
   };
 

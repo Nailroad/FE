@@ -12,8 +12,6 @@ import TopBar from "@/components/common/TopBar";
 import NavArrowBackIcon from "@/components/icons/NavArrowBackIcon";
 import { useShopDetail } from "@/hooks/useShopDetail";
 import { useShopLike } from "@/hooks/useShopLike";
-import { MOCK_SHOP_EXTRAS } from "@/mocks/shop";
-import type { ShopDetail } from "@/types/shop";
 
 import BasicInfoTab from "./BasicInfoTab";
 import DesignerTab from "./DesignerTab";
@@ -70,10 +68,9 @@ export default function ShopDetailScreen() {
     );
   }
 
-  // TODO: 샵 디자인 조회 API 연동 후 목데이터 제거
   // TODO(mock): 서버에 데이터가 생기면 삭제
   const isMock = data.shopId < 0;
-  const shop: ShopDetail = { ...data, designs: isMock ? [] : MOCK_SHOP_EXTRAS.designs };
+  const shop = data;
   const Panel = TAB_PANELS[tab];
 
   return (
@@ -101,6 +98,7 @@ export default function ShopDetailScreen() {
       <ShopDetailBottomBar
         shopId={shop.shopId}
         liked={shop.isLiked}
+        likeCount={shop.likeCount}
         onLikeChange={(liked) => changeLike(shop.shopId, liked)}
       />
     </main>

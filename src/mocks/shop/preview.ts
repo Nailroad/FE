@@ -20,6 +20,7 @@ export const MOCK_PREVIEW_SHOP: ShopDetailResponse = {
   designers: [],
   averageRating: 0,
   reviewCount: 0,
+  likeCount: 0,
   isLiked: false,
 };
 
