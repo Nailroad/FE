@@ -1,5 +1,6 @@
 import type {
   CreateReservationRequest,
+  CreateReviewRequest,
   CurrentReservation,
   RefundAccountRequest,
   ReservationDetail,
@@ -35,4 +36,16 @@ export function cancelReservation(
     `${path}/${reservationId}/cancel`,
     { method: "PATCH", accessToken, body },
   );
+}
+
+export function createReservationReview(
+  accessToken: string,
+  reservationId: number,
+  body: CreateReviewRequest,
+) {
+  return apiRequest<{ reviewId: number }>(`${path}/${reservationId}/review`, {
+    method: "POST",
+    accessToken,
+    body,
+  });
 }
