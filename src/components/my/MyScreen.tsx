@@ -8,7 +8,7 @@ import { useEffect } from "react";
 import defaultProfile from "@/assets/images/default-profile.png";
 import kakaoAccount from "@/assets/images/kakao-account.png";
 import ContentNotice from "@/components/common/ContentNotice";
-import BellIcon from "@/components/icons/BellIcon";
+import NotificationLink from "@/components/common/NotificationLink";
 import NavArrowBackIcon from "@/components/icons/NavArrowBackIcon";
 import SettingIcon from "@/components/icons/SettingIcon";
 import { useOwnerShop } from "@/hooks/useOwnerShop";
@@ -77,9 +77,7 @@ export default function MyScreen() {
       <header className="px-medium flex h-14 shrink-0 items-center justify-between">
         <h1 className="typo-heading1-bold pl-[5px]">마이</h1>
         <div className={`flex items-center text-gray-900 ${ownerContent ? "gap-2" : "gap-medium"}`}>
-          <Link href="/notifications" aria-label="알림">
-            <BellIcon />
-          </Link>
+          <NotificationLink />
           <Link href="/settings?from=my" aria-label="설정">
             <SettingIcon />
           </Link>

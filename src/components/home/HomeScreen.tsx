@@ -6,9 +6,9 @@ import Link from "next/link";
 import nailroadLogo from "@/assets/icons/nailroad-logo.svg";
 import ContentNotice from "@/components/common/ContentNotice";
 import Header from "@/components/common/Header";
+import NotificationLink from "@/components/common/NotificationLink";
 import CustomNailEmptyState from "@/components/custom-nail/CustomNailEmptyState";
 import HomeEventBanners from "@/components/home/HomeEventBanners";
-import BellIcon from "@/components/icons/BellIcon";
 import SettingIcon from "@/components/icons/SettingIcon";
 import { useAuthSession } from "@/hooks/useAuthSession";
 import { useDesignLikes } from "@/hooks/useLikes";
@@ -66,13 +66,10 @@ export default function HomeScreen({
         }
         right={
           <div className="flex shrink-0 items-center gap-2">
-            <Link
+            <NotificationLink
               href={notificationHref}
-              aria-label="알림"
               className="flex size-6 items-center justify-center text-gray-900"
-            >
-              <BellIcon />
-            </Link>
+            />
             <Link
               href="/settings?from=home"
               aria-label="설정"
