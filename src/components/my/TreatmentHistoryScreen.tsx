@@ -15,7 +15,11 @@ import MyEmptyState from "./MyEmptyState";
 
 export default function TreatmentHistoryScreen() {
   const { session, query } = usePastReservations();
-  const treatments = query.data?.pages.flatMap((page) => page.items) ?? [];
+  const items = query.data?.pages.flatMap((page) => page.items) ?? [];
+  const treatments = [
+    ...items.filter((item) => !(item.status === "COMPLETED" && item.isReviewed)),
+    ...items.filter((item) => item.status === "COMPLETED" && item.isReviewed),
+  ];
 
   return (
     <main className="bg-gray-0 flex flex-1 flex-col pt-[env(safe-area-inset-top)]">
@@ -35,10 +39,13 @@ export default function TreatmentHistoryScreen() {
             {treatments.map((treatment) => {
               const { day, time } = displayReservationTime(treatment.startsAt);
               return (
-                <li key={treatment.reservationId}>
+                <li
+                  key={treatment.reservationId}
+                  className="rounded-medium flex items-start gap-2 border border-gray-300 p-4"
+                >
                   <Link
                     href={`/my/history/${treatment.reservationId}`}
-                    className="rounded-medium gap-medium2 flex cursor-pointer items-center border border-gray-300 p-4"
+                    className="gap-medium2 flex min-w-0 flex-1 cursor-pointer items-center"
                   >
                     <MatchingCardContent
                       image={treatment.imageUrl}
@@ -48,10 +55,29 @@ export default function TreatmentHistoryScreen() {
                       time={time}
                       price={treatment.price}
                     />
+                  </Link>
+                  {treatment.status === "COMPLETED" ? (
+                    treatment.isReviewed ? (
+                      <button
+                        type="button"
+                        disabled
+                        className="rounded-small typo-caption1-medium flex h-[25px] w-[60px] shrink-0 items-center justify-center bg-gray-200 text-gray-500"
+                      >
+                        작성 완료
+                      </button>
+                    ) : (
+                      <Link
+                        href={"/my/history/" + treatment.reservationId + "/review"}
+                        className="rounded-small typo-caption1-medium border-primary-500 text-primary-500 flex h-[25px] w-[60px] shrink-0 cursor-pointer items-center justify-center border"
+                      >
+                        리뷰 쓰기
+                      </Link>
+                    )
+                  ) : (
                     <span className="typo-caption1-medium self-start rounded-full bg-gray-100 px-2 py-1 text-gray-600">
                       {reservationLabels[treatment.status]}
                     </span>
-                  </Link>
+                  )}
                 </li>
               );
             })}
