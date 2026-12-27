@@ -113,6 +113,7 @@ export type OwnerReservationDetail = {
   price: number;
   durationMinutes: number;
   customerRequest: string | null;
+  depositDueAt: string | null;
   cancelledBy: "CUSTOMER" | "OWNER" | "ADMIN" | "SYSTEM" | null;
   cancelReason: string | null;
 };

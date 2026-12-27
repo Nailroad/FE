@@ -80,8 +80,11 @@ function ReservationDetail({ reservation }: { reservation: OwnerReservation }) {
   return (
     <main className="bg-gray-0 flex min-h-dvh flex-col gap-6 pt-[env(safe-area-inset-top)] [&_button:enabled]:cursor-pointer">
       <DetailHeader backHref={LIST_HREF} title={title} description={description}>
-        {status === "deposit" && reservation.depositSecondsLeft !== undefined && (
-          <DepositCountdown seconds={reservation.depositSecondsLeft} />
+        {status === "deposit" && reservation.depositDeadline !== null && (
+          <DepositCountdown
+            key={reservation.depositDeadline}
+            deadline={reservation.depositDeadline}
+          />
         )}
       </DetailHeader>
 
@@ -160,13 +163,18 @@ function ReservationDetail({ reservation }: { reservation: OwnerReservation }) {
 }
 
 /** 입금 마감까지 남은 시간 (1초마다 줄어듦) */
-function DepositCountdown({ seconds }: { seconds: number }) {
-  const [left, setLeft] = useState(seconds);
+function DepositCountdown({ deadline }: { deadline: number }) {
+  const [left, setLeft] = useState(() => Math.max(0, Math.ceil((deadline - Date.now()) / 1000)));
 
   useEffect(() => {
-    const timer = window.setInterval(() => setLeft((prev) => Math.max(0, prev - 1)), 1000);
-    return () => window.clearInterval(timer);
-  }, []);
+    const update = () => setLeft(Math.max(0, Math.ceil((deadline - Date.now()) / 1000)));
+    const timer = window.setInterval(update, 1000);
+    document.addEventListener("visibilitychange", update);
+    return () => {
+      window.clearInterval(timer);
+      document.removeEventListener("visibilitychange", update);
+    };
+  }, [deadline]);
 
   const pad = (value: number) => String(value).padStart(2, "0");
   const time = `${pad(Math.floor(left / 3600))}:${pad(Math.floor((left % 3600) / 60))}:${pad(left % 60)}`;
