@@ -14,8 +14,6 @@ export default function DesignTab({ shop }: { shop: ShopDetailResponse }) {
   const query = usePublicShopDesigns(shop.shopId);
   const { changeLike, pending, error } = useDesignLike();
 
-  // TODO(mock): 서버에 데이터가 생기면 삭제
-  if (shop.shopId < 0) return <ContentNotice message="등록된 디자인이 없어요." />;
   if (query.isPending) return <ContentNotice message="불러오는 중..." />;
   if (query.isError)
     return (
@@ -45,6 +43,7 @@ export default function DesignTab({ shop }: { shop: ShopDetailResponse }) {
       <DesignMasonry
         designs={designs}
         preserveOrder
+        allowMockDetail={shop.shopId < 0}
         onBookmarkChange={changeLike}
         bookmarkDisabled={pending}
       />

@@ -150,6 +150,7 @@ export default function DesignDetailScreen({
             </span>
           </button>
           <Button
+            disabled={designId < 0}
             onClick={() => router.push(`/quote?designId=${designId}`)}
             className="h-[50px]! flex-1"
           >

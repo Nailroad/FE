@@ -20,22 +20,35 @@ export const MOCK_PREVIEW_SHOP: ShopDetailResponse = {
   designers: [],
   averageRating: 0,
   reviewCount: 0,
-  likeCount: 0,
+  likeCount: 12,
   isLiked: false,
 };
 
 // TODO(mock): 서버에 데이터가 생기면 삭제
-export const MOCK_PREVIEW_SHOPS: ShopListItem[] = [
+export const MOCK_PREVIEW_SHOP_DETAILS: ShopDetailResponse[] = [
+  MOCK_PREVIEW_SHOP,
   {
-    shopId: MOCK_PREVIEW_SHOP.shopId,
-    shopName: MOCK_PREVIEW_SHOP.shopName,
-    shopAddress: MOCK_PREVIEW_SHOP.shopAddress,
-    latitude: MOCK_PREVIEW_SHOP.latitude,
-    longitude: MOCK_PREVIEW_SHOP.longitude,
-    status: MOCK_PREVIEW_SHOP.status,
-    imageUrls: MOCK_PREVIEW_SHOP.imageUrls,
-    averageRating: MOCK_PREVIEW_SHOP.averageRating,
-    reviewCount: MOCK_PREVIEW_SHOP.reviewCount,
-    isLiked: MOCK_PREVIEW_SHOP.isLiked,
+    ...MOCK_PREVIEW_SHOP,
+    shopId: -10802,
+    shopName: "예시 홍대 휴무 샵",
+    shopAddress: "서울특별시 마포구 와우산로 94",
+    latitude: 37.554,
+    longitude: 126.9264,
+    status: "PAUSED",
+    likeCount: 3,
   },
 ];
+
+// TODO(mock): 서버에 데이터가 생기면 삭제
+export const MOCK_PREVIEW_SHOPS: ShopListItem[] = MOCK_PREVIEW_SHOP_DETAILS.map((shop) => ({
+  shopId: shop.shopId,
+  shopName: shop.shopName,
+  shopAddress: shop.shopAddress,
+  latitude: shop.latitude,
+  longitude: shop.longitude,
+  status: shop.status,
+  imageUrls: shop.imageUrls,
+  averageRating: shop.averageRating,
+  reviewCount: shop.reviewCount,
+  isLiked: shop.isLiked,
+}));
