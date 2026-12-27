@@ -7,6 +7,7 @@ async function Content({ searchParams }: Pick<PageProps<"/matching">, "searchPar
   const { tab, filter } = await searchParams;
   return (
     <MatchingScreen
+      explicitCustomer={tab !== undefined || filter !== undefined}
       tab={tab === "reservation" ? "reservation" : "quote"}
       filter={QUOTE_FILTERS.find(({ value }) => value === filter) ?? QUOTE_FILTERS[0]}
     />

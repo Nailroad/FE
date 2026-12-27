@@ -4,6 +4,7 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 
 import { deleteMyAccount, logout } from "@/apis/auth";
 import { ApiError } from "@/apis/client";
+import { clearMatchingMode } from "@/utils/matchingMode";
 import { takeMyLoginReturn } from "@/utils/myLoginReturn";
 import { releaseFcmToken, restoreFcmToken } from "@/utils/pushToken";
 
@@ -30,8 +31,10 @@ export function useAccountActions() {
         await deleteMyAccount(session.accessToken);
         await releaseFcmToken(session.accessToken);
       }
+      return session.user.userId;
     },
-    onSuccess: async () => {
+    onSuccess: async (userId) => {
+      clearMatchingMode(userId);
       await queryClient.cancelQueries();
       queryClient.clear();
       queryClient.setQueryData(authSessionQuery.queryKey, null);

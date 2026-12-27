@@ -27,7 +27,12 @@ const GLASS_STYLE = [
 ].join(" ");
 
 function isActivePath(pathname: string, href: string) {
-  return pathname === href || pathname.startsWith(`${href}/`);
+  return (
+    pathname === href ||
+    pathname.startsWith(`${href}/`) ||
+    (href === "/matching" &&
+      (pathname === "/owner/matching" || pathname.startsWith("/owner/matching/")))
+  );
 }
 
 export default function NavBar() {
