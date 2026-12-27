@@ -11,7 +11,12 @@ import { useRouter } from "next/navigation";
 import { ApiError } from "@/apis/client";
 import { setDesignLike } from "@/apis/design";
 import { authSessionQuery, useAuthSession } from "@/hooks/useAuthSession";
-import type { DesignDetailResponse, DesignListItem, DesignListResponse } from "@/types/design";
+import type {
+  DesignDetailResponse,
+  DesignListItem,
+  DesignListResponse,
+  DesignRecommendationResponse,
+} from "@/types/design";
 import type { DesignLikeItem, LikePage } from "@/types/likes";
 
 type LikeVariables = { designId: number; liked: boolean };
@@ -37,14 +42,29 @@ export function useDesignLike() {
       const detailKey = ["design", designId, userId];
       const shopDesignsKey = ["public-shop-designs", userId];
       const favoritesKey = ["design-likes", userId];
+      const recommendationsKey = ["design-recommendations", userId];
       await Promise.all([
         queryClient.cancelQueries({ queryKey: listKey }),
         queryClient.cancelQueries({ queryKey: detailKey }),
         queryClient.cancelQueries({ queryKey: shopDesignsKey }),
         queryClient.cancelQueries({ queryKey: favoritesKey }),
+        queryClient.cancelQueries({ queryKey: recommendationsKey }),
       ]);
       queryClient.setQueriesData<InfiniteData<DesignListResponse>>(
         { queryKey: listKey },
+        (data) =>
+          data && {
+            ...data,
+            pages: data.pages.map((page) => ({
+              ...page,
+              items: page.items.map((item) =>
+                item.designId === designId ? { ...item, isLiked: liked } : item,
+              ),
+            })),
+          },
+      );
+      queryClient.setQueriesData<InfiniteData<DesignRecommendationResponse>>(
+        { queryKey: recommendationsKey },
         (data) =>
           data && {
             ...data,
@@ -93,6 +113,7 @@ export function useDesignLike() {
         queryClient.invalidateQueries({ queryKey: detailKey }),
         queryClient.invalidateQueries({ queryKey: shopDesignsKey }),
         queryClient.invalidateQueries({ queryKey: favoritesKey }),
+        queryClient.invalidateQueries({ queryKey: recommendationsKey }),
       ]);
     },
   });
