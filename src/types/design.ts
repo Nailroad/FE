@@ -42,6 +42,10 @@ export type DesignListResponse = {
   totalCount: number;
 };
 
+export type DesignRecommendationResponse = Omit<DesignListResponse, "nextCursor" | "totalCount"> & {
+  nextCursor: string | null;
+};
+
 /** GET /api/v1/designs/{designId} */
 export type DesignDetailResponse = DesignListItem & {
   shopName: string;

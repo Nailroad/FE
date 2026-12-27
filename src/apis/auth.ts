@@ -3,11 +3,12 @@ import type {
   AuthUser,
   CompleteSignupRequest,
   PhoneVerificationResponse,
+  PreferredTagsRequest,
   SignupTerm,
   SocialProvider,
 } from "@/types/auth";
 
-import { ApiError, requestResult } from "./client";
+import { ApiError, apiRequest, requestResult } from "./client";
 
 function authUrl(path: string) {
   return new URL(path, process.env.NEXT_PUBLIC_AUTH_API_ORIGIN);
@@ -54,6 +55,14 @@ function onboardingRequest<T>(path: string, accessToken: string, body?: object) 
   if (body === undefined) return authRequest<T>(path, { headers });
   headers.set("Content-Type", "application/json");
   return authRequest<T>(path, { method: "POST", headers, body: JSON.stringify(body) });
+}
+
+export function savePreferredTags(accessToken: string, body: PreferredTagsRequest) {
+  return apiRequest<void>("/api/v1/users/me/preferred-tags", {
+    method: "PATCH",
+    accessToken,
+    body,
+  });
 }
 
 export function getSignupTerms(accessToken: string) {

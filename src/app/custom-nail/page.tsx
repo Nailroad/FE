@@ -1,5 +1,5 @@
-import CustomNailEmptyState from "@/components/custom-nail/CustomNailEmptyState";
+import CustomNailGrid from "@/components/custom-nail/CustomNailGrid";
 
 export default function CustomNailPage() {
-  return <CustomNailEmptyState className="min-h-[min(508px,65svh)]" />;
+  return <CustomNailGrid />;
 }
