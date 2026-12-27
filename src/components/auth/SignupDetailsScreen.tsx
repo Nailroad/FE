@@ -5,18 +5,26 @@ import Image from "next/image";
 import Link from "next/link";
 import { type FormEvent, useRef, useState } from "react";
 
-import { completeSignup, getSignupTerms, sendSignupCode, verifySignupCode } from "@/apis/auth";
+import {
+  completeSignup,
+  getSignupTerms,
+  getSocialLoginUrl,
+  sendSignupCode,
+  verifySignupCode,
+} from "@/apis/auth";
 import { ApiError } from "@/apis/client";
 import successIcon from "@/assets/icons/success.svg";
 import Button from "@/components/common/Button";
 import CheckCircleIcon from "@/components/icons/CheckCircleIcon";
+import MyDialog from "@/components/my/MyDialog";
 import { authSessionQuery, useAuthSession } from "@/hooks/useAuthSession";
+import type { SocialProvider } from "@/types/auth";
 
 import type { SignupMemberType } from "./options";
 import SignupBackBar from "./SignupBackBar";
 import SignupTerms from "./SignupTerms";
 
-type PhoneVerification = "idle" | "code-sent" | "verified";
+type PhoneVerification = "idle" | "code-sent" | "verified" | "existing-account";
 
 const FIELD_CLASS =
   "rounded-medium typo-body2-medium flex min-h-[46px] w-full items-center gap-3 border px-3 focus-within:border-gray-900";
@@ -39,6 +47,8 @@ export default function SignupDetailsScreen({
   const [phone, setPhone] = useState("");
   const [phoneError, setPhoneError] = useState("");
   const [verification, setVerification] = useState<PhoneVerification>("idle");
+  const [existingProvider, setExistingProvider] = useState<SocialProvider | null>(null);
+  const [showExistingAccount, setShowExistingAccount] = useState(false);
   const [code, setCode] = useState("");
   const [codeError, setCodeError] = useState("");
   const [agreed, setAgreed] = useState<number[]>([]);
@@ -53,7 +63,8 @@ export default function SignupDetailsScreen({
 
   async function getAccessToken() {
     const session = await queryClient.fetchQuery(authSessionQuery);
-    if (!session) throw new ApiError("AUTH_REQUIRED", "카카오 로그인을 다시 해 주세요.", 401);
+    if (!session || (user && session.user.userId !== user.userId))
+      throw new ApiError("AUTH_REQUIRED", "로그인을 다시 해 주세요.", 401);
     return session.accessToken;
   }
 
@@ -66,6 +77,7 @@ export default function SignupDetailsScreen({
   const terms = termsQuery.data ?? [];
 
   const verified = verification === "verified";
+  const existingProviderLabel = existingProvider === "KAKAO" ? "카카오" : "구글";
   const isValidPhone = /^010\d{8}$/.test(phone);
   const hasRequiredAgreements = terms.every(
     ({ termId, required }) => !required || agreed.includes(termId),
@@ -99,6 +111,8 @@ export default function SignupDetailsScreen({
     setPhone(digits);
     setPhoneError("");
     setVerification("idle");
+    setExistingProvider(null);
+    setShowExistingAccount(false);
     setCode("");
     setCodeError("");
   }
@@ -125,6 +139,8 @@ export default function SignupDetailsScreen({
       "send",
       async (token) => {
         await sendSignupCode(token, phone);
+        setExistingProvider(null);
+        setShowExistingAccount(false);
         setVerification("code-sent");
         setCode("");
         setCodeError("");
@@ -144,7 +160,18 @@ export default function SignupDetailsScreen({
     void runRequest(
       "verify",
       async (token) => {
-        await verifySignupCode(token, phone, code);
+        const result = await verifySignupCode(token, phone, code);
+        if (result?.existingProvider === "KAKAO" || result?.existingProvider === "GOOGLE") {
+          setExistingProvider(result.existingProvider);
+          setVerification("existing-account");
+          setShowExistingAccount(true);
+          return;
+        }
+        if (result?.existingProvider !== null)
+          throw new ApiError(
+            "PHONE_VERIFICATION_FAILED",
+            "전화번호 인증 상태를 확인하지 못했어요. 다시 시도해 주세요.",
+          );
         setVerification("verified");
       },
       setCodeError,
@@ -153,6 +180,10 @@ export default function SignupDetailsScreen({
 
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (existingProvider) {
+      setShowExistingAccount(true);
+      return;
+    }
     if (inFlight.current || terms.length === 0 || termsQuery.isError) return;
     const signupName = name.trim();
     setNameError(signupName ? "" : "이름을 입력해 주세요.");
@@ -236,7 +267,7 @@ export default function SignupDetailsScreen({
   if (!user || user.onboardingComplete) {
     return (
       <Link className="p-medium underline" href={user ? "/home" : "/login"}>
-        {user ? "홈으로 이동" : "카카오 로그인 후 회원가입을 진행해 주세요"}
+        {user ? "홈으로 이동" : "로그인 후 회원가입을 진행해 주세요"}
       </Link>
     );
   }
@@ -313,6 +344,14 @@ export default function SignupDetailsScreen({
                 <CheckCircleIcon />
                 <span className="sr-only">전화번호 인증 완료</span>
               </span>
+            ) : verification === "existing-account" ? (
+              <button
+                type="button"
+                onClick={() => setShowExistingAccount(true)}
+                className="text-primary-500 shrink-0 cursor-pointer"
+              >
+                기존 계정 로그인
+              </button>
             ) : isValidPhone ? (
               <button
                 type="button"
@@ -336,6 +375,19 @@ export default function SignupDetailsScreen({
             >
               {phoneError}
             </p>
+          )}
+          {verification === "existing-account" && (
+            <div className="typo-caption1-medium flex items-center justify-between gap-2 text-gray-600">
+              <span>이미 가입된 전화번호예요.</span>
+              <button
+                type="button"
+                disabled={pending !== null}
+                onClick={requestCode}
+                className="cursor-pointer underline"
+              >
+                다시 인증
+              </button>
+            </div>
           )}
           {verification === "code-sent" && (
             <div className="gap-small flex flex-col">
@@ -415,7 +467,11 @@ export default function SignupDetailsScreen({
         <Button
           type="submit"
           disabled={
-            terms.length === 0 || termsQuery.isError || pending === "send" || pending === "verify"
+            !!existingProvider ||
+            terms.length === 0 ||
+            termsQuery.isError ||
+            pending === "send" ||
+            pending === "verify"
           }
           loading={pending === "signup"}
           className={`mt-auto shrink-0 cursor-pointer ${ACTION_CLASS}`}
@@ -423,6 +479,29 @@ export default function SignupDetailsScreen({
           회원가입 완료
         </Button>
       </form>
+      {showExistingAccount && existingProvider && (
+        <MyDialog label="이미 가입된 전화번호예요" onDismiss={() => setShowExistingAccount(false)}>
+          <div className="flex flex-col gap-4 p-5 text-center">
+            <h2 className="typo-heading2-semibold">이미 가입된 전화번호예요</h2>
+            <p className="typo-body2-medium whitespace-pre-line text-gray-600">
+              기존 {existingProviderLabel} 계정으로 10분 이내에 로그인하면 현재 소셜 계정과
+              연결돼요.
+            </p>
+            <div className="flex flex-col gap-2">
+              <Button onClick={() => window.location.assign(getSocialLoginUrl(existingProvider))}>
+                {existingProviderLabel}로 로그인
+              </Button>
+              <button
+                type="button"
+                onClick={() => setShowExistingAccount(false)}
+                className="typo-body2-medium cursor-pointer py-2 text-gray-600"
+              >
+                닫기
+              </button>
+            </div>
+          </div>
+        </MyDialog>
+      )}
     </main>
   );
 }
