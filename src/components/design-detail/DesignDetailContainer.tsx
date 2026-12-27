@@ -70,7 +70,7 @@ export default function DesignDetailContainer({ designId }: DesignDetailContaine
       hashtags={data.hashtags.map((item) => item.label)}
       bookmarked={bookmarked}
       likeCount={data.likeCount}
-      bookmarkDisabled={pending}
+      bookmarkDisabled={pending || designId < 0}
       bookmarkError={error?.message}
       onBookmarkClick={handleBookmarkClick}
       showBookmarkToast={bookmarked && toastDesignId === designId}

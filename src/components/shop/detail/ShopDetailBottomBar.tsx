@@ -11,12 +11,14 @@ import HeartIcon from "@/components/icons/HeartIcon";
 type ShopDetailBottomBarProps = {
   shopId: number;
   liked: boolean;
+  likeCount: number;
   onLikeChange: (liked: boolean) => void;
 };
 
 export default function ShopDetailBottomBar({
   shopId,
   liked,
+  likeCount,
   onLikeChange,
 }: ShopDetailBottomBarProps) {
   const router = useRouter();
@@ -37,8 +39,8 @@ export default function ShopDetailBottomBar({
           onClick={() => onLikeChange(!liked)}
           className="flex w-[41px] shrink-0 cursor-pointer flex-col items-center"
         >
-          {/* TODO: 찜 수는 API에 없어서 숨김 */}
           <HeartIcon active={liked} />
+          <span className="typo-caption1-medium text-gray-900">{likeCount}</span>
         </button>
         <Button
           disabled={shopId < 0}

@@ -80,8 +80,11 @@ function ReservationDetail({ reservation }: { reservation: OwnerReservation }) {
   return (
     <main className="bg-gray-0 flex min-h-dvh flex-col gap-6 pt-[env(safe-area-inset-top)] [&_button:enabled]:cursor-pointer">
       <DetailHeader backHref={LIST_HREF} title={title} description={description}>
-        {status === "deposit" && reservation.depositSecondsLeft !== undefined && (
-          <DepositCountdown seconds={reservation.depositSecondsLeft} />
+        {status === "deposit" && reservation.depositDeadline !== null && (
+          <DepositCountdown
+            key={reservation.depositDeadline}
+            deadline={reservation.depositDeadline}
+          />
         )}
       </DetailHeader>
 
@@ -121,7 +124,7 @@ function ReservationDetail({ reservation }: { reservation: OwnerReservation }) {
             <div className="flex gap-3">
               <button
                 type="button"
-                disabled={action.isPending}
+                disabled={action.isPending || reservation.id < 0}
                 // 사유는 선택이라 안 보냄 (사유 입력 화면은 디자인 없음)
                 onClick={() =>
                   action.mutate("reject", { onSuccess: () => router.replace(LIST_HREF) })
@@ -132,7 +135,7 @@ function ReservationDetail({ reservation }: { reservation: OwnerReservation }) {
               </button>
               <Button
                 className="w-[212px]! shrink-0"
-                disabled={action.isPending}
+                disabled={action.isPending || reservation.id < 0}
                 onClick={() =>
                   action.mutate("approve", {
                     onSuccess: () => showToast("예약이 승인되었어요. 고객이 입금할거에요."),
@@ -145,7 +148,7 @@ function ReservationDetail({ reservation }: { reservation: OwnerReservation }) {
           )}
           {status === "paid" && (
             <Button
-              disabled={action.isPending}
+              disabled={action.isPending || reservation.id < 0}
               onClick={() =>
                 action.mutate("confirm", { onSuccess: () => showToast("예약이 확정되었어요.") })
               }
@@ -160,13 +163,18 @@ function ReservationDetail({ reservation }: { reservation: OwnerReservation }) {
 }
 
 /** 입금 마감까지 남은 시간 (1초마다 줄어듦) */
-function DepositCountdown({ seconds }: { seconds: number }) {
-  const [left, setLeft] = useState(seconds);
+function DepositCountdown({ deadline }: { deadline: number }) {
+  const [left, setLeft] = useState(() => Math.max(0, Math.ceil((deadline - Date.now()) / 1000)));
 
   useEffect(() => {
-    const timer = window.setInterval(() => setLeft((prev) => Math.max(0, prev - 1)), 1000);
-    return () => window.clearInterval(timer);
-  }, []);
+    const update = () => setLeft(Math.max(0, Math.ceil((deadline - Date.now()) / 1000)));
+    const timer = window.setInterval(update, 1000);
+    document.addEventListener("visibilitychange", update);
+    return () => {
+      window.clearInterval(timer);
+      document.removeEventListener("visibilitychange", update);
+    };
+  }, [deadline]);
 
   const pad = (value: number) => String(value).padStart(2, "0");
   const time = `${pad(Math.floor(left / 3600))}:${pad(Math.floor((left % 3600) / 60))}:${pad(left % 60)}`;

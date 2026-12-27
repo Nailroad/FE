@@ -129,8 +129,8 @@ export type OwnerReservation = OwnerReservationCard & {
   price: number;
   duration: number;
   note: string;
-  /** 입금 대기: 입금 마감까지 남은 초 (TODO: 백엔드 마감 시각 확인 중, 지금은 없음) */
-  depositSecondsLeft?: number;
+  /** 입금 대기 마감 시각 (밀리초) */
+  depositDeadline: number | null;
 };
 
 /* ───────────── 공통 포맷 ───────────── */
@@ -311,6 +311,7 @@ export function toReservationCard(item: OwnerReservationListItem): OwnerReservat
 
 export function toReservation(detail: OwnerReservationDetail): OwnerReservation {
   const visit = visitParts(detail.startsAt);
+  const deadline = detail.depositDueAt ? reservationTimestamp(detail.depositDueAt) : NaN;
   return {
     ...toReservationCard({ ...detail, updatedAt: "" }),
     image: detail.imageUrl,
@@ -322,5 +323,7 @@ export function toReservation(detail: OwnerReservationDetail): OwnerReservation 
     price: detail.price,
     duration: detail.durationMinutes,
     note: detail.customerRequest?.trim() || "없음",
+    depositDeadline:
+      detail.status === "DEPOSIT_PENDING" && Number.isFinite(deadline) ? deadline : null,
   };
 }

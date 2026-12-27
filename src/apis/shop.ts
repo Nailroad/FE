@@ -4,6 +4,7 @@
  * - 나머지는 로그인 토큰 필요. 샵 수정 · 디자이너 API는 승인된 샵만 가능
  */
 
+import type { DesignListItem } from "@/types/design";
 import type {
   DesignerRequest,
   DesignerResponse,
@@ -46,6 +47,11 @@ export function getShops(params: ShopListParams, accessToken?: string) {
 /** 샵 상세 조회 */
 export function getShop(shopId: number, accessToken?: string) {
   return apiGet<ShopDetailResponse>(`/api/v1/shops/${shopId}`, undefined, accessToken);
+}
+
+/** 고객용 샵 디자인 목록 조회 */
+export function getPublicShopDesigns(shopId: number, accessToken?: string) {
+  return apiGet<DesignListItem[]>(`/api/v1/shops/${shopId}/designs`, undefined, accessToken);
 }
 
 /** 샵 찜 추가 / 해제 (이미 그 상태여도 성공) */

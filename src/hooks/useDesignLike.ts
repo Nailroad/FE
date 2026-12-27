@@ -11,7 +11,7 @@ import { useRouter } from "next/navigation";
 import { ApiError } from "@/apis/client";
 import { setDesignLike } from "@/apis/design";
 import { authSessionQuery, useAuthSession } from "@/hooks/useAuthSession";
-import type { DesignDetailResponse, DesignListResponse } from "@/types/design";
+import type { DesignDetailResponse, DesignListItem, DesignListResponse } from "@/types/design";
 import type { DesignLikeItem, LikePage } from "@/types/likes";
 
 type LikeVariables = { designId: number; liked: boolean };
@@ -35,10 +35,12 @@ export function useDesignLike() {
     onSuccess: async ({ userId, designId, liked }) => {
       const listKey = ["designs", userId];
       const detailKey = ["design", designId, userId];
+      const shopDesignsKey = ["public-shop-designs", userId];
       const favoritesKey = ["design-likes", userId];
       await Promise.all([
         queryClient.cancelQueries({ queryKey: listKey }),
         queryClient.cancelQueries({ queryKey: detailKey }),
+        queryClient.cancelQueries({ queryKey: shopDesignsKey }),
         queryClient.cancelQueries({ queryKey: favoritesKey }),
       ]);
       queryClient.setQueriesData<InfiniteData<DesignListResponse>>(
@@ -53,6 +55,9 @@ export function useDesignLike() {
               ),
             })),
           },
+      );
+      queryClient.setQueriesData<DesignListItem[]>({ queryKey: shopDesignsKey }, (data) =>
+        data?.map((item) => (item.designId === designId ? { ...item, isLiked: liked } : item)),
       );
       queryClient.setQueryData<DesignDetailResponse>(
         detailKey,
@@ -86,6 +91,7 @@ export function useDesignLike() {
       await Promise.all([
         queryClient.invalidateQueries({ queryKey: listKey }),
         queryClient.invalidateQueries({ queryKey: detailKey }),
+        queryClient.invalidateQueries({ queryKey: shopDesignsKey }),
         queryClient.invalidateQueries({ queryKey: favoritesKey }),
       ]);
     },

@@ -6,7 +6,14 @@ import OwnerReservationDetailScreen from "@/components/owner/matching/OwnerReser
 
 async function Content({ params }: Pick<PageProps<"/owner/matching/reservation/[id]">, "params">) {
   const { id } = await params;
-  const reservationId = matchingId(id);
+  // TODO(mock): 서버에 데이터가 생기면 삭제
+  const previewId =
+    /^-[1-9]\d*$/.test(id) &&
+    Number.isSafeInteger(Number(id)) &&
+    process.env.NEXT_PUBLIC_USE_MOCK_FALLBACK === "true"
+      ? Number(id)
+      : undefined;
+  const reservationId = matchingId(id) ?? previewId;
   if (!reservationId) notFound();
 
   return <OwnerReservationDetailScreen reservationId={reservationId} />;
