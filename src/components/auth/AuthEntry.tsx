@@ -52,7 +52,7 @@ export default function AuthEntry({
   if (failed || !user) {
     return (
       <div className="p-medium flex flex-col gap-3">
-        <p role="alert">카카오 로그인 연결을 확인하지 못했어요.</p>
+        <p role="alert">로그인 연결을 확인하지 못했어요.</p>
         <Link href="/login" className="underline">
           로그인 화면으로 이동
         </Link>

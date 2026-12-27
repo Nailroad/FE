@@ -1,4 +1,11 @@
-import type { AuthSession, AuthUser, CompleteSignupRequest, SignupTerm } from "@/types/auth";
+import type {
+  AuthSession,
+  AuthUser,
+  CompleteSignupRequest,
+  PhoneVerificationResponse,
+  SignupTerm,
+  SocialProvider,
+} from "@/types/auth";
 
 import { ApiError, requestResult } from "./client";
 
@@ -6,8 +13,8 @@ function authUrl(path: string) {
   return new URL(path, process.env.NEXT_PUBLIC_AUTH_API_ORIGIN);
 }
 
-export function getKakaoLoginUrl() {
-  return authUrl("/oauth2/authorization/kakao").href;
+export function getSocialLoginUrl(provider: SocialProvider) {
+  return authUrl(`/oauth2/authorization/${provider.toLowerCase()}`).href;
 }
 
 function authRequest<T>(path: string, init?: RequestInit) {
@@ -58,7 +65,11 @@ export function sendSignupCode(accessToken: string, phone: string) {
 }
 
 export function verifySignupCode(accessToken: string, phone: string, code: string) {
-  return onboardingRequest<void>("/api/v1/onboarding/phone/verify", accessToken, { phone, code });
+  return onboardingRequest<PhoneVerificationResponse>(
+    "/api/v1/onboarding/phone/verify",
+    accessToken,
+    { phone, code },
+  );
 }
 
 export function completeSignup(accessToken: string, body: CompleteSignupRequest) {
