@@ -2,6 +2,8 @@
 
 import { createContext, type ReactNode, useCallback, useContext, useMemo, useState } from "react";
 
+import type { EstimateRadiusKm } from "@/types/estimate";
+
 /** 요청 방식: 여러 샵에 요청 / 지정한 샵에 요청 */
 export type QuoteRequestType = "multi" | "direct";
 
@@ -15,7 +17,7 @@ export type QuoteRemoval = "own" | "other" | "none";
 /** 제거할 항목: 젤 제거 / 연장 제거 (여러 개 선택) */
 export type QuoteRemovalItem = "gel" | "extension";
 /** 여러 샵: 선택 반경 (km) */
-export type QuoteRadiusKm = 1 | 3 | 5;
+export type QuoteRadiusKm = EstimateRadiusKm;
 /** 날짜별 희망 시간: 시간 무관 / 시간 지정(0~23시, 1시간 단위) */
 export type QuoteSchedule = { date: string; time?: "any" | "custom"; hours?: number[] };
 
@@ -39,6 +41,10 @@ export type QuoteDraft = {
   radiusKm?: QuoteRadiusKm;
   /** 3B. 지정 샵 */
   shopId?: number;
+  shopIds?: number[];
+  shopName?: string;
+  designShopId?: number;
+  entryShopId?: number;
   /** 4. 날짜 (최대 3개, YYYY-MM-DD) */
   schedules?: QuoteSchedule[];
 };

@@ -4,11 +4,12 @@ import { useRouter } from "next/navigation";
 
 import Button from "@/components/common/Button";
 import BottomActionBar from "@/components/quote/BottomActionBar";
+import { validateQuoteSchedule } from "@/components/quote/estimateRequest";
 import { type QuoteSchedule, useQuote } from "@/components/quote/QuoteProvider";
 import QuoteTitle from "@/components/quote/QuoteTitle";
 import QuoteTopBar from "@/components/quote/QuoteTopBar";
 import Calendar from "@/components/quote/schedule/Calendar";
-import { fromDateKey, toDateKey, useToday } from "@/components/quote/schedule/dateKey";
+import { addDateDays, useToday } from "@/components/quote/schedule/dateKey";
 import ScheduleCard from "@/components/quote/schedule/ScheduleCard";
 
 const MAX_DATES = 3;
@@ -16,7 +17,7 @@ const BOOKABLE_DAYS = 14;
 
 /**
  * 4. 날짜 · 시간 선택 (피그마 8286)
- * - 오늘 ~ 2주 뒤, 최대 3개 (다시 누르면 해제)
+ * - 내일 ~ 2주 뒤, 최대 3개 (다시 누르면 해제)
  * - 날짜마다 시간 무관 / 시간 지정(1칸 이상)을 골라야 다음 버튼 활성
  * - TODO: 가능 디자이너(지정 샵만)
  */
@@ -39,9 +40,8 @@ export default function QuoteScheduleScreen() {
   const changeSchedule = (date: string, values: Partial<QuoteSchedule>) =>
     update({ schedules: schedules.map((s) => (s.date === date ? { ...s, ...values } : s)) });
 
-  const canNext =
-    schedules.length > 0 &&
-    schedules.every((s) => s.time === "any" || (s.time === "custom" && !!s.hours?.length));
+  const error = today && schedules.map((s) => validateQuoteSchedule(s, today)).find(Boolean);
+  const canNext = !!today && schedules.length > 0 && !error;
 
   return (
     <main className="bg-gray-0 flex flex-1 flex-col">
@@ -59,10 +59,8 @@ export default function QuoteScheduleScreen() {
           <div className="px-medium">
             {today ? (
               <Calendar
-                minDate={today}
-                maxDate={toDateKey(
-                  new Date(fromDateKey(today).getTime() + BOOKABLE_DAYS * 24 * 60 * 60 * 1000),
-                )}
+                minDate={addDateDays(today, 1)}
+                maxDate={addDateDays(today, BOOKABLE_DAYS)}
                 selected={schedules.map((s) => s.date)}
                 onSelect={toggleDate}
               />
@@ -86,6 +84,11 @@ export default function QuoteScheduleScreen() {
         </div>
       </div>
 
+      {error && (
+        <p role="alert" className="px-medium typo-body2-medium text-[#ed5564]">
+          {error}
+        </p>
+      )}
       <BottomActionBar>
         <Button disabled={!canNext} onClick={() => router.push("/quote/confirm")}>
           다음

@@ -1,17 +1,17 @@
 "use client";
 
 import Image from "next/image";
-import Link from "next/link";
-import { useState } from "react";
 
 import googleLogo from "@/assets/icons/google-logo.svg";
 import kakaoLogo from "@/assets/icons/kakao-logo.svg";
 
 import { SOCIAL_PROVIDERS } from "./options";
 
-export default function SocialAuthOptions() {
-  const [loginNotice, setLoginNotice] = useState("");
-
+export default function SocialAuthOptions({
+  loginUrls,
+}: {
+  loginUrls: Record<(typeof SOCIAL_PROVIDERS)[number]["value"], string>;
+}) {
   return (
     <div className="gap-xlarge relative flex w-full flex-col items-center">
       <div className="gap-medium2 flex w-full flex-col">
@@ -27,7 +27,7 @@ export default function SocialAuthOptions() {
               key={value}
               type="button"
               className={`${className} cursor-pointer`}
-              onClick={() => setLoginNotice(`${label} 로그인은 연동 준비 중이에요.`)}
+              onClick={() => window.location.assign(loginUrls[value])}
             >
               <Image
                 src={isKakao ? kakaoLogo : googleLogo}
@@ -42,18 +42,6 @@ export default function SocialAuthOptions() {
           );
         })}
       </div>
-      <Link
-        href="/signup"
-        className="typo-body2-medium text-gray-600 hover:underline"
-      >
-        회원가입
-      </Link>
-      <p
-        role="status"
-        className="typo-caption1-medium absolute inset-x-0 top-full mt-2 text-center text-gray-600"
-      >
-        {loginNotice}
-      </p>
     </div>
   );
 }

@@ -12,7 +12,11 @@ export default async function DesignDetailPage({ params }: DesignDetailPageProps
   const { id } = await params;
   const designId = Number(id);
 
-  if (!Number.isInteger(designId) || designId <= 0) {
+  if (
+    !Number.isInteger(designId) ||
+    designId === 0 ||
+    (designId < 0 && process.env.NEXT_PUBLIC_USE_MOCK_FALLBACK !== "true")
+  ) {
     notFound();
   }
 

@@ -1,11 +1,23 @@
+import { notFound } from "next/navigation";
+import { Suspense } from "react";
+
+import EventDetailScreen from "@/components/home/EventDetailScreen";
+
 export const instant = false;
 
-type BannerPageProps = {
-  params: Promise<{ id: string }>;
-};
+async function Content({ params }: Pick<PageProps<"/banner/[id]">, "params">) {
+  const { id } = await params;
+  const eventId = Number(id);
 
-export default async function BannerPage({ params }: BannerPageProps) {
-  await params;
+  if (!/^[1-9]\d*$/.test(id) || !Number.isSafeInteger(eventId)) notFound();
 
-  return <main className="min-h-dvh bg-gray-0" />;
+  return <EventDetailScreen eventId={eventId} />;
+}
+
+export default function BannerPage({ params }: PageProps<"/banner/[id]">) {
+  return (
+    <Suspense>
+      <Content params={params} />
+    </Suspense>
+  );
 }

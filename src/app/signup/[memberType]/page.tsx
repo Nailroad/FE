@@ -13,8 +13,9 @@ export default async function SignupDetailsPage({
   params: Promise<{ memberType: string }>;
 }) {
   const { memberType } = await params;
+  const selectedType = MEMBER_TYPES.find(({ value }) => value === memberType);
 
-  if (!MEMBER_TYPES.some(({ value }) => value === memberType)) notFound();
+  if (!selectedType) notFound();
 
-  return <SignupDetailsScreen previousHref="/signup" />;
+  return <SignupDetailsScreen previousHref="/signup" memberType={selectedType.value} />;
 }

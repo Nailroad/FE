@@ -4,16 +4,22 @@ import { usePathname, useRouter } from "next/navigation";
 import { type ReactNode, useEffect } from "react";
 
 import { type QuoteDraft, useQuote } from "@/components/quote/QuoteProvider";
+import { useAuthSession } from "@/hooks/useAuthSession";
+import { rememberQuoteEntry } from "@/utils/quoteReturn";
 
 const designDone = (d: QuoteDraft) =>
   !!d.image &&
   d.extension !== undefined &&
+  (!d.extension ||
+    (Number.isInteger(d.extensionCount) && d.extensionCount! >= 1 && d.extensionCount! <= 10)) &&
   d.removal !== undefined &&
   (d.removal === "none" || !!d.removalItems?.length);
 
 const targetDone = (d: QuoteDraft) =>
   designDone(d) &&
-  (d.requestType === "multi" ? !!d.region && !!d.radiusKm : d.requestType === "direct" && !!d.shopId);
+  (d.requestType === "multi"
+    ? !!d.region && !!d.radiusKm && !!d.shopIds?.length
+    : d.requestType === "direct" && !!d.shopId);
 
 const scheduleDone = (d: QuoteDraft) =>
   targetDone(d) &&
@@ -24,7 +30,7 @@ const scheduleDone = (d: QuoteDraft) =>
 function canEnter(pathname: string, d: QuoteDraft, submitted: boolean) {
   switch (pathname) {
     case "/quote/type":
-      return designDone(d);
+      return designDone(d) && !d.designShopId && !d.entryShopId;
     case "/quote/type/multi/region":
       return designDone(d) && d.requestType === "multi";
     case "/quote/type/multi/map":
@@ -52,11 +58,36 @@ export default function QuoteGuard({ children }: { children: ReactNode }) {
   const pathname = usePathname();
   const router = useRouter();
   const { draft, submitted } = useQuote();
+  const session = useAuthSession();
+  const user = session.data?.user;
   const allowed = canEnter(pathname, draft, submitted);
 
   useEffect(() => {
-    if (!allowed) router.replace(pathname === "/quote/complete" ? "/home" : "/quote");
-  }, [allowed, pathname, router]);
+    if (session.isPending || session.isError) return;
+    if (!user) {
+      rememberQuoteEntry(pathname === "/quote" ? window.location.search : "");
+      router.replace("/login");
+    } else if (!user.onboardingComplete) {
+      router.replace("/signup");
+    } else if (!allowed) {
+      router.replace(pathname === "/quote/complete" ? "/home" : "/quote");
+    }
+  }, [allowed, pathname, router, session.isPending, session.isError, user]);
 
-  return allowed ? children : null;
+  if (session.isPending)
+    return (
+      <p role="status" className="p-medium">
+        로그인 상태를 확인하고 있어요.
+      </p>
+    );
+  if (session.isError)
+    return (
+      <div className="p-medium">
+        <p role="alert">로그인 상태를 확인하지 못했어요.</p>
+        <button type="button" onClick={() => session.refetch()} className="underline">
+          다시 시도
+        </button>
+      </div>
+    );
+  return user?.onboardingComplete && allowed ? children : null;
 }

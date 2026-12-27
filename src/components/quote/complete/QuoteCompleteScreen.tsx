@@ -1,8 +1,8 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect } from "react";
 
-import Button from "@/components/common/Button";
 import CompleteCheckIcon from "@/components/icons/CompleteCheckIcon";
 import BottomActionBar from "@/components/quote/BottomActionBar";
 import { useQuote } from "@/components/quote/QuoteProvider";
@@ -12,7 +12,6 @@ import QuoteTopBar from "@/components/quote/QuoteTopBar";
  * 6. 견적 요청 완료
  * - 뒤로가기 없음 (요청 다시 보내기 방지), 홈 버튼만
  * - 들어오면 입력값 비움 → 다음 견적은 처음부터
- * - TODO: 견적내용 보기 이동 화면
  */
 export default function QuoteCompleteScreen() {
   const { reset } = useQuote();
@@ -34,7 +33,13 @@ export default function QuoteCompleteScreen() {
       </div>
 
       <BottomActionBar>
-        <Button>견적내용 보기</Button>
+        <Link
+          href="/matching?filter=requested"
+          replace
+          className="rounded-medium2 typo-body1-semibold bg-primary-500 text-gray-0 hover:bg-primary-600 flex h-[52px] items-center justify-center"
+        >
+          견적내용 보기
+        </Link>
       </BottomActionBar>
     </main>
   );

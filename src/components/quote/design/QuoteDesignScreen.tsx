@@ -1,12 +1,14 @@
 "use client";
 
 import { useRouter } from "next/navigation";
+import { useState } from "react";
 
 import Button from "@/components/common/Button";
 import BottomActionBar from "@/components/quote/BottomActionBar";
 import CountStepper from "@/components/quote/design/CountStepper";
 import QuoteImageBox from "@/components/quote/design/QuoteImageBox";
 import QuoteMemo from "@/components/quote/design/QuoteMemo";
+import { validateQuoteImage } from "@/components/quote/estimateRequest";
 import OptionButtons from "@/components/quote/OptionButtons";
 import {
   type QuoteRemoval,
@@ -16,6 +18,7 @@ import {
 import QuoteTitle from "@/components/quote/QuoteTitle";
 import QuoteTopBar from "@/components/quote/QuoteTopBar";
 import { useDesignDetail } from "@/hooks/useDesignDetail";
+import { useShopDetail } from "@/hooks/useShopDetail";
 
 const EXTENSION_OPTIONS = [
   { value: "yes", label: "네" },
@@ -36,6 +39,7 @@ const REMOVAL_ITEM_OPTIONS = [
 type QuoteDesignScreenProps = {
   /** 디자인 상세에서 들어오면 디자인 id, 직접 올리기로 들어오면 없음 */
   designId?: number;
+  shopId?: number;
 };
 
 /**
@@ -45,9 +49,11 @@ type QuoteDesignScreenProps = {
  * - 입력값은 QuoteProvider에 저장 → 다음 단계에서 돌아와도 유지
  * - 사진 + 연장 + 제거를 모두 골라야 다음 버튼 활성
  */
-export default function QuoteDesignScreen({ designId }: QuoteDesignScreenProps) {
+export default function QuoteDesignScreen({ designId, shopId }: QuoteDesignScreenProps) {
   const router = useRouter();
   const { draft, update } = useQuote();
+  const [fileError, setFileError] = useState<string | null>(null);
+  const shopQuery = useShopDetail(shopId ?? 0);
 
   // 사진: 직접 올린 사진이 있으면 그것, 없으면 들어온 디자인 사진
   const image = draft.image ?? (designId ? { type: "design" as const, designId } : undefined);
@@ -62,6 +68,9 @@ export default function QuoteDesignScreen({ designId }: QuoteDesignScreenProps) 
         : undefined;
 
   const handleFileSelect = (file: File) => {
+    const error = validateQuoteImage(file);
+    setFileError(error);
+    if (error) return;
     if (draft.image?.type === "upload") URL.revokeObjectURL(draft.image.previewUrl); // 이전 미리보기 정리
     update({ image: { type: "upload", file, previewUrl: URL.createObjectURL(file) } });
   };
@@ -72,13 +81,32 @@ export default function QuoteDesignScreen({ designId }: QuoteDesignScreenProps) 
   // 다음 버튼: 사진 + 연장(네면 개수) + 제거(자샵/타샵이면 항목 1개 이상)
   const canNext =
     !!imageSrc &&
+    (!designId || !!detail?.shopId) &&
+    (!shopId || !!shopQuery.data) &&
     extension !== undefined &&
+    (!extension ||
+      (Number.isInteger(extensionCount) && extensionCount >= 1 && extensionCount <= 10)) &&
     removal !== undefined &&
     (!needsRemovalItems || removalItems.length > 0);
 
   const handleNext = () => {
-    update({ designId, image, extensionCount: extension ? extensionCount : undefined });
-    router.push("/quote/type");
+    const fixedShop = designId ? detail?.shopId : shopId;
+    update({
+      designId,
+      image,
+      extensionCount: extension ? extensionCount : undefined,
+      designShopId: designId ? fixedShop : undefined,
+      entryShopId: shopId,
+      ...(fixedShop
+        ? {
+            requestType: "direct",
+            shopId: fixedShop,
+            shopName: designId ? detail?.shopName : shopQuery.data?.shopName,
+            shopIds: undefined,
+          }
+        : {}),
+    });
+    router.push(fixedShop ? "/quote/schedule" : "/quote/type");
   };
 
   return (
@@ -99,6 +127,16 @@ export default function QuoteDesignScreen({ designId }: QuoteDesignScreenProps) 
             onFileSelect={handleFileSelect}
           />
 
+          {fileError && (
+            <p role="alert" className="typo-body2-medium text-[#ed5564]">
+              {fileError}
+            </p>
+          )}
+          {shopId && shopQuery.isError && (
+            <button type="button" onClick={() => shopQuery.refetch()} className="underline">
+              샵 정보를 불러오지 못했어요. 다시 시도
+            </button>
+          )}
           {/* 연장 */}
           <section className="gap-medium2 flex flex-col">
             <h2 className="typo-body1-semibold text-black">연장이 필요하신가요?</h2>
@@ -114,6 +152,7 @@ export default function QuoteDesignScreen({ designId }: QuoteDesignScreenProps) 
               <span className="typo-body2-medium text-gray-600">연장 개수</span>
               <CountStepper
                 value={extensionCount}
+                max={10}
                 onChange={(count) => update({ extensionCount: count })}
               />
             </div>

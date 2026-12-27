@@ -6,9 +6,12 @@ import { Suspense } from "react";
 import QuoteDesignScreen from "@/components/quote/design/QuoteDesignScreen";
 
 function QuoteDesignStep() {
-  const value = Number(useSearchParams().get("designId"));
-  const designId = Number.isInteger(value) && value > 0 ? value : undefined;
-  return <QuoteDesignScreen designId={designId} />;
+  const params = useSearchParams();
+  const id = (key: string) => {
+    const value = Number(params.get(key));
+    return Number.isSafeInteger(value) && value > 0 ? value : undefined;
+  };
+  return <QuoteDesignScreen designId={id("designId")} shopId={id("shopId")} />;
 }
 
 export default function QuoteDesignPage() {

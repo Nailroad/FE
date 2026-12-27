@@ -3,7 +3,7 @@
 import type { ReactNode } from "react";
 import { Map, useKakaoLoader } from "react-kakao-maps-sdk";
 
-import { MOCK_DEFAULT_CENTER } from "@/mocks/quote";
+import { DEFAULT_MAP_CENTER } from "./defaultCenter";
 
 /** 위도(lat) / 경도(lng) 좌표 */
 export type LatLng = { lat: number; lng: number };
@@ -17,12 +17,16 @@ type KakaoMapProps = {
   className?: string;
   /** 지도 위에 올릴 것들 (핀, 원 등) */
   children?: ReactNode;
+  /** false면 드래그 / 확대 막기 (보기 전용 미리보기) */
+  interactive?: boolean;
   /** 지도가 만들어졌을 때 (지도 객체로 직접 이동시키기 등). useCallback으로 넘기기 */
   onCreate?: (map: kakao.maps.Map) => void;
   /** 드래그 / 확대가 끝나고 지도가 멈췄을 때 */
   onIdle?: (map: kakao.maps.Map) => void;
   onCenterChanged?: (map: kakao.maps.Map) => void;
   onZoomChanged?: (map: kakao.maps.Map) => void;
+  /** 지도 빈 곳을 눌렀을 때 */
+  onClick?: (map: kakao.maps.Map) => void;
 };
 
 /**
@@ -32,14 +36,16 @@ type KakaoMapProps = {
  * 3. 다 불러오면 <Map>으로 지도를 그림
  */
 export default function KakaoMap({
-  center = MOCK_DEFAULT_CENTER,
+  center = DEFAULT_MAP_CENTER,
   level = 4,
   className = "h-[320px] w-full",
   children,
+  interactive = true,
   onCreate,
   onIdle,
   onCenterChanged,
   onZoomChanged,
+  onClick,
 }: KakaoMapProps) {
   const [loading, error] = useKakaoLoader({
     appkey: process.env.NEXT_PUBLIC_KAKAO_MAP_KEY ?? "",
@@ -67,10 +73,13 @@ export default function KakaoMap({
       center={center}
       level={level}
       className={className}
+      draggable={interactive}
+      zoomable={interactive}
       onCreate={onCreate}
       onIdle={onIdle}
       onCenterChanged={onCenterChanged}
       onZoomChanged={onZoomChanged}
+      onClick={onClick}
     >
       {children}
     </Map>
