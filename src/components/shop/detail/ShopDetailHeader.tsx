@@ -7,6 +7,7 @@
 import Image from "next/image";
 import { useState } from "react";
 
+import defaultPhoto from "@/assets/images/default_photo.png";
 import Chip from "@/components/common/Chip";
 import SubwayStation from "@/components/common/SubwayStation";
 import CallIcon from "@/components/icons/CallIcon";
@@ -14,6 +15,7 @@ import ClockIcon from "@/components/icons/ClockIcon";
 import NavArrowDownIcon from "@/components/icons/NavArrowDownIcon";
 import PinIcon from "@/components/icons/PinIcon";
 import StarFillIcon from "@/components/icons/StarFillIcon";
+import { useNearbyStations } from "@/hooks/useNearbyStations";
 import type { ShopDetail } from "@/types/shop";
 
 import { DAYS, formatHours, todayOfWeek } from "./shopHours";
@@ -25,12 +27,17 @@ type ShopDetailHeaderProps = {
 export default function ShopDetailHeader({ shop }: ShopDetailHeaderProps) {
   const [hoursOpen, setHoursOpen] = useState(false);
   const today = todayOfWeek();
-  const nearest = shop.stations[0];
+  const { stations } = useNearbyStations({
+    address: shop.shopAddress,
+    lat: shop.latitude,
+    lng: shop.longitude,
+  });
+  const nearest = stations[0];
 
   return (
     <section className="gap-large flex flex-col">
-      <ul className="gap-medium2 px-medium flex snap-x snap-mandatory overflow-x-auto [scrollbar-width:none]">
-        {shop.imageUrls.map((src, index) => (
+      <ul className="gap-medium2 px-medium flex snap-x snap-mandatory [scrollbar-width:none] overflow-x-auto">
+        {(shop.imageUrls.length ? shop.imageUrls : [defaultPhoto.src]).map((src, index) => (
           <li
             key={src}
             className="rounded-medium2 relative h-[220px] w-[294px] shrink-0 snap-start scroll-ml-4 overflow-hidden bg-gray-300"
@@ -107,6 +114,7 @@ export default function ShopDetailHeader({ shop }: ShopDetailHeaderProps) {
         </div>
 
         <Chip
+          disabled={shop.shopId < 0 || !shop.shopPhone}
           leftIcon={<CallIcon />}
           onClick={() => window.location.assign(`tel:${shop.shopPhone}`)}
           className="shrink-0 cursor-pointer"

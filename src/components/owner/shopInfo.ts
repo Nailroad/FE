@@ -51,7 +51,7 @@ export type ShopBasicInfo = {
   events: ShopEvent[];
   facilities: ShopFacility[];
   /** 회원가입 때 입력, 8443에서 수정 */
-  location: { address: string; lat: number | null; lng: number | null };
+  location: { address: string; geocodeAddress?: string; lat: number | null; lng: number | null };
 };
 
 /** 시술 메뉴 한 줄 (가격은 원, 아직 안 쓰면 undefined) */
