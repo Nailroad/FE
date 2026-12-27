@@ -126,17 +126,20 @@ export function OutlineButton({
   children,
   onClick,
   danger = false,
+  disabled = false,
 }: {
   children: ReactNode;
   onClick: () => void;
   danger?: boolean;
+  disabled?: boolean;
 }) {
   return (
     <button
       type="button"
       onClick={onClick}
+      disabled={disabled}
       className={
-        "typo-body1-semibold rounded-medium2 h-[50px] w-full cursor-pointer border border-gray-300 " +
+        "typo-body1-semibold rounded-medium2 h-[50px] w-full cursor-pointer border border-gray-300 disabled:cursor-not-allowed disabled:opacity-50 " +
         (danger ? "text-red-500" : "text-gray-900")
       }
     >
@@ -152,6 +155,7 @@ export function AdminConfirm({
   onClose,
   onConfirm,
   notice,
+  loading = false,
 }: {
   title: string;
   children?: ReactNode;
@@ -159,9 +163,15 @@ export function AdminConfirm({
   onClose: () => void;
   onConfirm: () => void;
   notice?: string;
+  loading?: boolean;
 }) {
   return (
-    <MyDialog label={title} onDismiss={onClose}>
+    <MyDialog
+      label={title}
+      onDismiss={() => {
+        if (!loading) onClose();
+      }}
+    >
       <div className="p-medium flex flex-col gap-4">
         <h2 className="typo-heading2-semibold text-center">{title}</h2>
         {children}
@@ -171,8 +181,14 @@ export function AdminConfirm({
           </p>
         )}
         <div className="grid grid-cols-2 gap-3">
-          <OutlineButton onClick={onClose}>취소</OutlineButton>
-          <Button onClick={onConfirm} className="cursor-pointer">
+          <OutlineButton
+            onClick={() => {
+              if (!loading) onClose();
+            }}
+          >
+            취소
+          </OutlineButton>
+          <Button loading={loading} onClick={onConfirm} className="cursor-pointer">
             {label}
           </Button>
         </div>

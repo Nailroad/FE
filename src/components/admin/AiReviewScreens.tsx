@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useParams, useRouter, useSearchParams } from "next/navigation";
 import { useState } from "react";
 
+import { adminReviews, saveAdminReview } from "@/apis/admin";
 import { AdminHeader, AdminTabs } from "@/components/admin/AdminControls";
 import Button from "@/components/common/Button";
 import ContentNotice from "@/components/common/ContentNotice";
@@ -12,13 +13,14 @@ import type { DesignFilterKey } from "@/components/design/DesignFilterBar";
 import BottomSheet from "@/components/design/filter/BottomSheet";
 import ChipOptions from "@/components/design/filter/ChipOptions";
 import ColorOptions from "@/components/design/filter/ColorOptions";
-import { COLOR_SWATCHES, FILTER_OPTIONS } from "@/components/design/filter/filterOptions";
+import { getColorSwatch, getFilterOptions } from "@/components/design/filter/filterOptions";
 import ShapeOptions from "@/components/design/filter/ShapeOptions";
 import CloseIcon from "@/components/icons/CloseIcon";
 import NavArrowBackIcon from "@/components/icons/NavArrowBackIcon";
 import PlusIcon from "@/components/icons/PlusIcon";
-import { reviewDesigns } from "@/mocks/admin/management";
-import type { AdminReviewDesign } from "@/types/adminManagement";
+import { useAdminAction, useAdminPages, useAdminQuery } from "@/hooks/useAdminQueries";
+import { useDesignFilters } from "@/hooks/useDesignFilters";
+import type { AdminReviewItem, AdminReviewPage, ReviewInput } from "@/types/adminApi";
 
 const LABELS = [
   { key: "category", label: "카테고리" },
@@ -27,61 +29,47 @@ const LABELS = [
   { key: "hashtag", label: "해시태그" },
 ] as const;
 
-const HASHTAG_GROUPS = [
-  {
-    label: "분위기·콘셉트",
-    tags: [
-      "#여리여리",
-      "#키치네일",
-      "#청순네일",
-      "#심플네일",
-      "#과즙네일",
-      "#뮤트네일",
-      "#발레코어네일",
-      "#갸루네일",
-      "#쇠맛네일",
-      "#보헤미안네일",
-      "#오리엔탈네일",
-      "#뉘앙스네일",
-    ],
-  },
-  {
-    label: "무늬·모티브",
-    tags: ["#니트네일", "#낙서네일", "#레오파드", "#체크네일", "#마블네일", "#벚꽃네일"],
-  },
-  {
-    label: "세부 표현·마감",
-    tags: ["#수채화네일", "#3D네일", "#치크네일", "#비비드네일", "#오로라네일"],
-  },
-  {
-    label: "상황·용도",
-    tags: ["#웨딩네일", "#졸업네일", "#여행네일", "#페스티벌네일", "#파티네일", "#연말네일"],
-  },
-  { label: "퍼스널컬러", tags: ["#여쿨네일", "#봄웜네일", "#가을웜네일", "#겨쿨네일"] },
-  { label: "현재 시즌", tags: ["#가을네일", "#겨울네일"] },
-];
-
 function ReviewEditor({
   design,
   onPrevious,
   onNext,
+  reviewed = false,
+  onSaved,
 }: {
-  design: AdminReviewDesign;
+  design: AdminReviewItem;
+  reviewed?: boolean;
+  onSaved: () => void;
   onPrevious?: () => void;
   onNext?: () => void;
 }) {
   const [selected, setSelected] = useState<Record<DesignFilterKey, string[]>>({
-    category: design.category,
-    shape: design.shape,
-    color: design.color,
-    hashtag: design.hashtag,
+    category: design.styles.map((item) => item.code),
+    shape: design.shapes.map((item) => item.code),
+    color: design.colors.map((item) => item.code),
+    hashtag: design.hashtags.map((item) => item.code),
   });
   const [sheet, setSheet] = useState<DesignFilterKey | null>(null);
   const [draft, setDraft] = useState<string[]>([]);
-  const [notice, setNotice] = useState(false);
+  const filters = useDesignFilters();
+  const options = getFilterOptions(filters.data);
+  const mutation = useAdminAction((token, input: ReviewInput) =>
+    saveAdminReview(token, design.designId, input),
+  );
+  const valid =
+    LABELS.every(
+      ({ key }) =>
+        selected[key].length > 0 &&
+        selected[key].every((code) => options[key].some((option) => option.code === code)),
+    ) && selected.color.length === 1;
+  const labelFor = (key: DesignFilterKey, code: string) =>
+    options[key].find((item) => item.code === code)?.label ?? code;
   const toggle = (value: string) =>
     setDraft((current) =>
-      current.includes(value) ? current.filter((item) => item !== value) : [...current, value],
+      current.includes(value)
+        ? current.filter((item) => item !== value)
+        : sheet === "color"
+          ? [value]
+          : [...current, value],
     );
   return (
     <>
@@ -89,7 +77,7 @@ function ReviewEditor({
         <p className="typo-body1-medium mt-2 -mb-2 text-center text-gray-600">{design.shopName}</p>
         <div className="rounded-medium2 relative aspect-[343/280] overflow-hidden bg-gray-100">
           <Image
-            src={design.imageUrl}
+            src={design.designImageUrl}
             alt="검수할 네일 디자인"
             fill
             sizes="448px"
@@ -134,10 +122,12 @@ function ReviewEditor({
                   {key === "color" && (
                     <span
                       className="size-4 rounded-full border border-gray-300"
-                      style={{ background: COLOR_SWATCHES[item] }}
+                      style={{
+                        background: getColorSwatch({ code: item, label: labelFor(key, item) }),
+                      }}
                     />
                   )}
-                  {item}
+                  {labelFor(key, item)}
                   <CloseIcon size={14} className="text-gray-500" />
                 </button>
               ))}
@@ -155,13 +145,36 @@ function ReviewEditor({
             </div>
           </div>
         ))}
-        {notice && (
-          <p role="status" className="typo-body2-medium text-gray-600">
-            검수 결과 저장 API 연동 준비 중이에요.
+        {design.designId < 0 && <ContentNotice message="테스트용 예시 디자인이에요." />}
+        {filters.isError && (
+          <ContentNotice
+            error
+            message={filters.error.message}
+            onRetry={() => void filters.refetch()}
+          />
+        )}
+        {mutation.isError && (
+          <p role="alert" className="typo-body2-medium text-primary-500">
+            {mutation.error.message}
           </p>
         )}
-        <Button onClick={() => setNotice(true)} className="mt-auto mb-4 cursor-pointer">
-          {design.reviewed ? "수정 내용 저장" : "저장 및 검수 완료"}
+        <Button
+          loading={mutation.isPending}
+          disabled={design.designId < 0 || !valid || filters.isPending}
+          onClick={() =>
+            mutation.mutate(
+              {
+                styles: selected.category,
+                shapes: selected.shape,
+                colors: selected.color,
+                hashtags: selected.hashtag,
+              },
+              { onSuccess: onSaved },
+            )
+          }
+          className="mt-auto mb-4 cursor-pointer"
+        >
+          {reviewed ? "수정 내용 저장" : "저장 및 검수 완료"}
         </Button>
       </section>
       {sheet && (
@@ -176,24 +189,20 @@ function ReviewEditor({
           </h2>
           <div className="min-h-0 overflow-y-auto py-3">
             {sheet === "color" ? (
-              <ColorOptions selected={draft} onToggle={toggle} />
+              <ColorOptions options={options.color} selected={draft} onToggle={toggle} />
             ) : sheet === "shape" ? (
-              <ShapeOptions selected={draft} onToggle={toggle} />
+              <ShapeOptions options={options.shape} selected={draft} onToggle={toggle} />
             ) : sheet === "hashtag" ? (
               <div className="flex flex-col gap-4">
-                {HASHTAG_GROUPS.map(({ label, tags }) => (
-                  <section key={label} className="flex flex-col gap-2">
-                    <h3 className="px-medium typo-caption1-medium text-gray-600">{label}</h3>
-                    <ChipOptions
-                      options={tags.filter((tag) => FILTER_OPTIONS.hashtag.includes(tag))}
-                      selected={draft}
-                      onToggle={toggle}
-                    />
+                {filters.data?.hashtagGroups.map((group) => (
+                  <section key={group.label} className="flex flex-col gap-2">
+                    <h3 className="px-medium typo-caption1-medium text-gray-600">{group.label}</h3>
+                    <ChipOptions options={group.items} selected={draft} onToggle={toggle} />
                   </section>
                 ))}
               </div>
             ) : (
-              <ChipOptions options={FILTER_OPTIONS[sheet]} selected={draft} onToggle={toggle} />
+              <ChipOptions options={options[sheet]} selected={draft} onToggle={toggle} />
             )}
           </div>
           <div className="px-medium flex gap-3">
@@ -224,36 +233,61 @@ export function AiReviewListScreen() {
   const params = useSearchParams();
   const tab = params.get("tab") === "done" ? "done" : "pending";
   const [index, setIndex] = useState(0);
-  const pending = reviewDesigns.filter((item) => !item.reviewed);
-  const done = reviewDesigns.filter((item) => item.reviewed);
-  const selected = pending[index];
+  const query = useAdminPages<AdminReviewItem, AdminReviewPage>(["reviews", tab], (token, cursor) =>
+    adminReviews(token, tab === "done", cursor),
+  );
+  const items = query.data?.pages.flatMap((page) => page.items) ?? [];
+  const count = query.data?.pages[0];
+  const currentIndex = Math.min(index, Math.max(0, items.length - 1));
+  const selected = items[currentIndex];
   return (
     <main className="flex flex-1 flex-col">
       <AdminHeader title="AI 분류 검수" />
       <AdminTabs
         items={[
-          { value: "pending", label: "검수 대기 (" + pending.length + ")" },
-          { value: "done", label: "검수 완료 (" + done.length + ")" },
+          { value: "pending", label: "검수 대기 (" + (count?.pendingCount ?? 0) + ")" },
+          { value: "done", label: "검수 완료 (" + (count?.reviewedCount ?? 0) + ")" },
         ]}
         value={tab}
-        onChange={(value) => router.replace("/admin/ai-review?tab=" + value)}
+        onChange={(value) => {
+          setIndex(0);
+          router.replace("/admin/ai-review?tab=" + value);
+        }}
       />
-      {tab === "pending" ? (
+      {query.isPending ? (
+        <ContentNotice message="불러오는 중이에요." />
+      ) : query.isError ? (
+        <ContentNotice error message={query.error.message} onRetry={() => void query.refetch()} />
+      ) : tab === "pending" ? (
         selected ? (
           <ReviewEditor
             key={selected.designId}
             design={selected}
-            onPrevious={() => setIndex((index + pending.length - 1) % pending.length)}
-            onNext={() => setIndex((index + 1) % pending.length)}
+            onPrevious={currentIndex > 0 ? () => setIndex(currentIndex - 1) : undefined}
+            onNext={
+              currentIndex + 1 < items.length
+                ? () => setIndex(currentIndex + 1)
+                : query.hasNextPage && !query.isFetchingNextPage
+                  ? () =>
+                      void query.fetchNextPage().then((result) => {
+                        if (
+                          (result.data?.pages.flatMap((page) => page.items).length ?? 0) >
+                          items.length
+                        )
+                          setIndex(currentIndex + 1);
+                      })
+                  : undefined
+            }
+            onSaved={() => setIndex(0)}
           />
         ) : (
           <ContentNotice message="검수 대기 디자인이 없어요." />
         )
       ) : (
         <section className="px-medium flex flex-col gap-3 pt-4">
-          <p className="typo-body2-medium text-gray-600">총 {done.length}건</p>
+          <p className="typo-body2-medium text-gray-600">총 {count?.reviewedCount ?? 0}건</p>
           <div className="grid grid-cols-3 gap-x-2 gap-y-3">
-            {done.map((item) => (
+            {items.map((item) => (
               <Link
                 key={item.designId}
                 href={"/admin/ai-review/" + item.designId}
@@ -261,7 +295,7 @@ export function AiReviewListScreen() {
               >
                 <span className="rounded-medium2 relative aspect-square overflow-hidden bg-gray-100">
                   <Image
-                    src={item.thumbnailUrl}
+                    src={item.designImageUrl}
                     fill
                     sizes="120px"
                     alt="검수 완료 디자인"
@@ -273,6 +307,12 @@ export function AiReviewListScreen() {
               </Link>
             ))}
           </div>
+          {!items.length && <ContentNotice message="검수 완료 디자인이 없어요." />}
+          {query.hasNextPage && (
+            <Button loading={query.isFetchingNextPage} onClick={() => void query.fetchNextPage()}>
+              더보기
+            </Button>
+          )}
         </section>
       )}
     </main>
@@ -281,12 +321,32 @@ export function AiReviewListScreen() {
 
 export function AiReviewDetailScreen() {
   const { designId } = useParams<{ designId: string }>();
-  const design = reviewDesigns.find((item) => item.designId === Number(designId) && item.reviewed);
+  const router = useRouter();
+  const query = useAdminQuery(["review", Number(designId)], async (token) => {
+    let cursor: number | undefined;
+    do {
+      const page = await adminReviews(token, true, cursor);
+      const item = page.items.find((item) => item.designId === Number(designId));
+      if (item) return item;
+      cursor = page.hasNext ? (page.nextCursor ?? undefined) : undefined;
+    } while (cursor !== undefined);
+    return null;
+  });
+  const design = query.data;
   return (
     <main className="flex flex-1 flex-col">
       <AdminHeader back="/admin/ai-review?tab=done" />
-      {design ? (
-        <ReviewEditor key={design.designId} design={design} />
+      {query.isPending ? (
+        <ContentNotice message="불러오는 중이에요." />
+      ) : query.isError ? (
+        <ContentNotice error message={query.error.message} onRetry={() => void query.refetch()} />
+      ) : design ? (
+        <ReviewEditor
+          key={design.designId}
+          design={design}
+          reviewed
+          onSaved={() => router.replace("/admin/ai-review?tab=done")}
+        />
       ) : (
         <ContentNotice error message="검수 정보를 찾을 수 없어요." />
       )}

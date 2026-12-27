@@ -2,9 +2,18 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { useParams } from "next/navigation";
+import { useParams, useRouter } from "next/navigation";
 import { useState } from "react";
 
+import {
+  adminDesigns,
+  adminShop,
+  adminShops,
+  changeAdminDesign,
+  deleteAdminDesign,
+  registerAdminDesign,
+} from "@/apis/admin";
+import { uploadImages } from "@/apis/images";
 import { AdminConfirm, AdminHeader, OutlineButton } from "@/components/admin/AdminControls";
 import AdminImagePicker from "@/components/admin/AdminImagePicker";
 import Button from "@/components/common/Button";
@@ -12,13 +21,14 @@ import ContentNotice from "@/components/common/ContentNotice";
 import NavArrowBackIcon from "@/components/icons/NavArrowBackIcon";
 import MyDialog from "@/components/my/MyDialog";
 import SearchField from "@/components/quote/SearchField";
-import { portfolioImages, portfolioShops } from "@/mocks/admin/management";
+import { useAdminAction, useAdminQuery } from "@/hooks/useAdminQueries";
 
 const FILTERS = ["전체", "공개", "숨김"] as const;
 
 export function PortfolioListScreen() {
   const [keyword, setKeyword] = useState("");
-  const shops = portfolioShops.filter((shop) =>
+  const query = useAdminQuery(["shops", "APPROVED"], (token) => adminShops(token, "APPROVED"));
+  const shops = (query.data?.shops ?? []).filter((shop) =>
     (shop.shopName + shop.shopAddress).includes(keyword.trim()),
   );
   return (
@@ -34,7 +44,11 @@ export function PortfolioListScreen() {
         <h2 className="typo-heading2-semibold mt-1">
           {keyword ? "검색결과 " + shops.length + "개" : "입점 샵"}
         </h2>
-        {shops.length === 0 ? (
+        {query.isPending ? (
+          <ContentNotice message="불러오는 중이에요." />
+        ) : query.isError ? (
+          <ContentNotice error message={query.error.message} onRetry={() => void query.refetch()} />
+        ) : shops.length === 0 ? (
           <ContentNotice message="검색 결과가 없어요." />
         ) : (
           <ul>
@@ -49,7 +63,7 @@ export function PortfolioListScreen() {
                     <p className="typo-caption1-medium mt-1 text-gray-600">{shop.shopAddress}</p>
                   </div>
                   <span className="typo-caption1-medium flex shrink-0 items-center gap-4 text-gray-600">
-                    {shop.imageCount}개{" "}
+                    {shop.designCount}개{" "}
                     <NavArrowBackIcon size={20} className="rotate-180 text-gray-900" />
                   </span>
                 </Link>
@@ -64,17 +78,45 @@ export function PortfolioListScreen() {
 
 export function PortfolioShopScreen() {
   const { shopId } = useParams<{ shopId: string }>();
-  const shop = portfolioShops.find((item) => item.shopId === Number(shopId));
+  const shopQuery = useAdminQuery(["shop", Number(shopId)], (token) =>
+    adminShop(token, Number(shopId)),
+  );
+  const imageQuery = useAdminQuery(["designs", Number(shopId)], (token) =>
+    adminDesigns(token, Number(shopId)),
+  );
+  const shop = shopQuery.data;
   const [filter, setFilter] = useState<(typeof FILTERS)[number]>("전체");
   const [upload, setUpload] = useState(false);
   const [file, setFile] = useState<File>();
-  const [notice, setNotice] = useState(false);
-  const images = portfolioImages.filter((item) => item.shopId === Number(shopId));
+  const uploadAction = useAdminAction(async (token, selected: File) => {
+    const bitmap = await createImageBitmap(selected);
+    const dimensions = { imageWidth: bitmap.width, imageHeight: bitmap.height };
+    bitmap.close();
+    const [imageKey] = await uploadImages({
+      accessToken: token,
+      purpose: "DESIGN",
+      shopId: Number(shopId),
+      files: [selected],
+    });
+    return registerAdminDesign(token, Number(shopId), { imageKey, ...dimensions });
+  });
+  const images = imageQuery.data?.designs ?? [];
   const shown = images.filter((item) => filter === "전체" || item.visible === (filter === "공개"));
   return (
     <main>
       <AdminHeader back="/admin/portfolio" />
-      {!shop ? (
+      {shopQuery.isPending || imageQuery.isPending ? (
+        <ContentNotice message="불러오는 중이에요." />
+      ) : shopQuery.isError || imageQuery.isError ? (
+        <ContentNotice
+          error
+          message={shopQuery.error?.message ?? imageQuery.error?.message ?? "조회하지 못했어요."}
+          onRetry={() => {
+            void shopQuery.refetch();
+            void imageQuery.refetch();
+          }}
+        />
+      ) : !shop ? (
         <ContentNotice message="샵 정보를 찾을 수 없어요." error />
       ) : (
         <section className="px-medium flex flex-col gap-4 pt-4">
@@ -83,13 +125,15 @@ export function PortfolioShopScreen() {
             <p className="typo-body2-medium mt-1 text-gray-600">{shop.shopAddress}</p>
           </div>
           <div className="flex items-center justify-between">
-            <p className="typo-body2-medium whitespace-nowrap">등록 이미지 {images.length}개</p>
+            <p className="typo-body2-medium whitespace-nowrap">
+              등록 이미지 {images.length}개 {images.some((item) => item.designId < 0) && "(예시)"}
+            </p>
             <Button
               className="h-10! w-[126px]! shrink-0 cursor-pointer text-[14px]!"
               onClick={() => {
                 setUpload(true);
                 setFile(undefined);
-                setNotice(false);
+                uploadAction.reset();
               }}
             >
               ＋ 이미지 등록
@@ -120,7 +164,7 @@ export function PortfolioShopScreen() {
               >
                 <span className="rounded-medium2 relative aspect-square overflow-hidden bg-gray-100">
                   <Image
-                    src={item.imageUrl}
+                    src={item.designImageUrl}
                     fill
                     sizes="120px"
                     alt="포트폴리오 이미지"
@@ -142,7 +186,12 @@ export function PortfolioShopScreen() {
         </section>
       )}
       {upload && (
-        <MyDialog label="이미지 등록" onDismiss={() => setUpload(false)}>
+        <MyDialog
+          label="이미지 등록"
+          onDismiss={() => {
+            if (!uploadAction.isPending) setUpload(false);
+          }}
+        >
           <div className="p-medium flex flex-col gap-4">
             <h2 className="typo-heading2-semibold text-center">이미지 등록</h2>
             <AdminImagePicker
@@ -150,18 +199,26 @@ export function PortfolioShopScreen() {
               label={file ? "이미지 변경" : "이미지 선택"}
               onChange={(selected) => {
                 setFile(selected);
-                setNotice(false);
+                uploadAction.reset();
               }}
             />
             {file && <p className="typo-caption1-medium break-words text-gray-600">{file.name}</p>}
-            {notice && (
+            {uploadAction.isError && (
               <p role="status" className="typo-body2-medium text-gray-600">
-                이미지 등록 API 연동 준비 중이에요.
+                {uploadAction.error.message}
               </p>
             )}
             <div className="grid grid-cols-2 gap-3">
-              <OutlineButton onClick={() => setUpload(false)}>취소</OutlineButton>
-              <Button disabled={!file} onClick={() => setNotice(true)}>
+              <OutlineButton disabled={uploadAction.isPending} onClick={() => setUpload(false)}>
+                취소
+              </OutlineButton>
+              <Button
+                disabled={!file}
+                loading={uploadAction.isPending}
+                onClick={() =>
+                  file && uploadAction.mutate(file, { onSuccess: () => setUpload(false) })
+                }
+              >
                 등록하기
               </Button>
             </div>
@@ -174,24 +231,44 @@ export function PortfolioShopScreen() {
 
 export function PortfolioImageScreen() {
   const { shopId, designId } = useParams<{ shopId: string; designId: string }>();
-  const shop = portfolioShops.find((item) => item.shopId === Number(shopId));
-  const image = portfolioImages.find(
-    (item) => item.shopId === Number(shopId) && item.designId === Number(designId),
+  const router = useRouter();
+  const shopQuery = useAdminQuery(["shop", Number(shopId)], (token) =>
+    adminShop(token, Number(shopId)),
   );
+  const imageQuery = useAdminQuery(["designs", Number(shopId)], (token) =>
+    adminDesigns(token, Number(shopId)),
+  );
+  const shop = shopQuery.data;
+  const image = imageQuery.data?.designs.find((item) => item.designId === Number(designId));
   const [action, setAction] = useState<"visibility" | "delete" | null>(null);
-  const [notice, setNotice] = useState(false);
+  const mutation = useAdminAction((token, action: "visibility" | "delete") =>
+    action === "delete"
+      ? deleteAdminDesign(token, Number(shopId), Number(designId))
+      : changeAdminDesign(token, Number(shopId), Number(designId), !image?.visible),
+  );
   const back = "/admin/portfolio/" + shopId;
   return (
     <main>
       <AdminHeader back={back} />
-      {!shop || !image ? (
+      {shopQuery.isPending || imageQuery.isPending ? (
+        <ContentNotice message="불러오는 중이에요." />
+      ) : shopQuery.isError || imageQuery.isError ? (
+        <ContentNotice
+          error
+          message={shopQuery.error?.message ?? imageQuery.error?.message ?? "조회하지 못했어요."}
+          onRetry={() => {
+            void shopQuery.refetch();
+            void imageQuery.refetch();
+          }}
+        />
+      ) : !shop || !image ? (
         <ContentNotice error message="디자인 정보를 찾을 수 없어요." />
       ) : (
         <section className="px-medium flex flex-col gap-4 pt-4">
           <h1 className="typo-heading2-semibold">{shop.shopName}</h1>
           <div className="rounded-medium2 relative aspect-square overflow-hidden bg-gray-100">
             <Image
-              src={image.imageUrl}
+              src={image.designImageUrl}
               fill
               sizes="448px"
               alt="포트폴리오 이미지"
@@ -207,18 +284,20 @@ export function PortfolioImageScreen() {
           </div>
           <div className="flex flex-col gap-2">
             <OutlineButton
+              disabled={image.designId < 0}
               onClick={() => {
                 setAction("visibility");
-                setNotice(false);
+                mutation.reset();
               }}
             >
               {image.visible ? "숨김 처리" : "공개 처리"}
             </OutlineButton>
             <OutlineButton
               danger
+              disabled={image.designId < 0}
               onClick={() => {
                 setAction("delete");
-                setNotice(false);
+                mutation.reset();
               }}
             >
               이미지 삭제
@@ -231,8 +310,16 @@ export function PortfolioImageScreen() {
           title={action === "delete" ? "삭제하시겠습니까?" : "공개 상태를 변경하시겠습니까?"}
           label={action === "delete" ? "삭제" : "확인"}
           onClose={() => setAction(null)}
-          onConfirm={() => setNotice(true)}
-          notice={notice ? "API 연동 준비 중이에요." : undefined}
+          onConfirm={() =>
+            mutation.mutate(action, {
+              onSuccess: () => {
+                setAction(null);
+                if (action === "delete") router.replace(back);
+              },
+            })
+          }
+          loading={mutation.isPending}
+          notice={mutation.error?.message}
         />
       )}
     </main>

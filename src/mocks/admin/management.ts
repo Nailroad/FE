@@ -1,15 +1,14 @@
 import type {
   AdminDepositItem,
-  AdminEstimateDetail,
+  AdminDesign,
   AdminEstimateItem,
+  AdminEstimateResponse,
   AdminEventItem,
   AdminMagazineItem,
-  AdminPortfolioImage,
-  AdminPortfolioShop,
-  AdminRefundItem,
-  AdminReservationDetail,
-  AdminReviewDesign,
-} from "@/types/adminManagement";
+  AdminReservationResponse,
+  AdminReviewItem,
+  RefundItem,
+} from "@/types/adminApi";
 
 import contentImage from "./content.png";
 import bannerImage from "./event-banner.png";
@@ -18,44 +17,40 @@ import portfolioImage from "./portfolio.png";
 import reviewImage from "./review.png";
 
 // TODO(mock): 서버에 데이터가 생기면 삭제
-export const portfolioShops: AdminPortfolioShop[] = [
-  { shopId: -1, shopName: "오늘네일", shopAddress: "서울 관악구 남부순환로 1800", imageCount: 6 },
-  { shopId: -2, shopName: "온리네일", shopAddress: "서울 마포구 월드컵로 100", imageCount: 3 },
-  { shopId: -3, shopName: "예시 네일", shopAddress: "서울 서대문구", imageCount: 3 },
-];
+export const portfolioImages: AdminDesign[] = Array.from({ length: 6 }, (_, i) => ({
+  designId: -98001 - i,
+  name: null,
+  designImageUrl: portfolioImage.src,
+  imageWidth: portfolioImage.width,
+  imageHeight: portfolioImage.height,
+  visible: i % 4 !== 3,
+}));
 
-export const portfolioImages: AdminPortfolioImage[] = portfolioShops.flatMap((shop, index) =>
-  Array.from({ length: shop.imageCount }, (_, i) => ({
-    designId: -(index * 100 + i + 1),
-    shopId: shop.shopId,
-    imageUrl: portfolioImage.src,
-    visible: i % 4 !== 3,
-  })),
-);
-
-export const reviewDesigns: AdminReviewDesign[] = portfolioImages.map((image, index) => ({
-  ...image,
-  shopName: portfolioShops.find((shop) => shop.shopId === image.shopId)!.shopName,
-  imageUrl: reviewImage.src,
-  thumbnailUrl: image.imageUrl,
-  reviewed: index >= 3,
-  category: ["자석"],
-  shape: ["마운틴 피크"],
-  color: ["퍼플", "투명"],
-  hashtag: ["#발레코어네일"],
+export const pendingReviews: AdminReviewItem[] = portfolioImages
+  .slice(0, 3)
+  .map(({ designId, imageWidth, imageHeight }) => ({
+    designId,
+    imageWidth,
+    imageHeight,
+    shopName: "예시 네일샵",
+    designImageUrl: reviewImage.src,
+    styles: [{ code: "MAGNET", label: "자석" }],
+    shapes: [{ code: "MOUNTAIN_PEAK", label: "마운틴 피크" }],
+    colors: [{ code: "PURPLE", label: "퍼플" }],
+    hashtags: [{ code: "BALLETCORE_NAIL", label: "#발레코어네일" }],
+  }));
+export const reviewedDesigns: AdminReviewItem[] = pendingReviews.map((item) => ({
+  ...item,
+  designId: item.designId - 100,
 }));
 
 const bank = { bankName: "예시은행", accountNumber: "0000000000", accountHolder: "예시 예금주" };
 const date = "2026-12-20T13:00:00";
-export type DepositPreview = AdminDepositItem & {
-  status: "WAITING" | "CHECK" | "CONFIRMED";
-  settled: boolean;
-};
-export const deposits: DepositPreview[] = [
+export const deposits: AdminDepositItem[] = [
   {
     ...bank,
     reservationId: -1,
-    customerName: "김지우",
+    customerName: "예시 고객",
     shopName: "네일샵 A",
     earlyPartner: true,
     startsAt: date,
@@ -64,13 +59,11 @@ export const deposits: DepositPreview[] = [
     feePrice: 0,
     paymentPrice: 20000,
     paidAt: null,
-    status: "CHECK",
-    settled: false,
   },
   {
     ...bank,
     reservationId: -2,
-    customerName: "김지우",
+    customerName: "예시 고객",
     shopName: "네일샵 A",
     earlyPartner: true,
     startsAt: date,
@@ -79,13 +72,11 @@ export const deposits: DepositPreview[] = [
     feePrice: 0,
     paymentPrice: 20000,
     paidAt: null,
-    status: "WAITING",
-    settled: false,
   },
   {
     ...bank,
     reservationId: -3,
-    customerName: "김지우",
+    customerName: "예시 고객",
     shopName: "네일샵 A",
     earlyPartner: true,
     startsAt: date,
@@ -94,13 +85,11 @@ export const deposits: DepositPreview[] = [
     feePrice: 0,
     paymentPrice: 20000,
     paidAt: date,
-    status: "CONFIRMED",
-    settled: false,
   },
   {
     ...bank,
     reservationId: -4,
-    customerName: "김지우",
+    customerName: "예시 고객",
     shopName: "네일샵 A",
     earlyPartner: false,
     startsAt: date,
@@ -109,16 +98,14 @@ export const deposits: DepositPreview[] = [
     feePrice: 2000,
     paymentPrice: 18000,
     paidAt: date,
-    status: "CONFIRMED",
-    settled: true,
   },
 ];
 
-export const refunds: AdminRefundItem[] = [
+export const refunds: RefundItem[] = [
   {
     ...bank,
     reservationId: -5,
-    customerName: "김지우",
+    customerName: "예시 고객",
     customerPhone: "010-0000-0000",
     shopName: "무슨샵",
     confirmed: true,
@@ -127,13 +114,14 @@ export const refunds: AdminRefundItem[] = [
     cancelReason: "고객 개인 사정",
     refundBasis: "시술 2일 전까지 취소",
     depositVerified: true,
+    depositPrice: 20000,
     refundPrice: 20000,
     refundedAt: null,
   },
   {
     ...bank,
     reservationId: -6,
-    customerName: "김지우",
+    customerName: "예시 고객",
     customerPhone: "010-0000-0000",
     shopName: "무슨샵",
     confirmed: true,
@@ -142,6 +130,7 @@ export const refunds: AdminRefundItem[] = [
     cancelReason: "고객 개인 사정",
     refundBasis: "시술 2일 전까지 취소",
     depositVerified: true,
+    depositPrice: 20000,
     refundPrice: 20000,
     refundedAt: date,
   },
@@ -194,7 +183,7 @@ export const magazines: AdminMagazineItem[] = [
 ];
 
 const estimateBase = {
-  customerName: "김지우",
+  customerName: "예시 고객",
   createdAt: "2026-12-15T09:00:00",
   requestedShopCount: 5,
 };
@@ -204,7 +193,7 @@ export const estimates: AdminEstimateItem[] = [
   { ...estimateBase, estimateId: -3, status: "RESERVED", answeredShopCount: 3 },
   { ...estimateBase, estimateId: -4, status: "EXPIRED", answeredShopCount: 0 },
 ];
-export const estimateDetails: AdminEstimateDetail[] = estimates.map((item) => ({
+export const estimateDetails: AdminEstimateResponse[] = estimates.map((item) => ({
   estimateId: item.estimateId,
   status: item.status,
   customerName: item.customerName,
@@ -212,6 +201,8 @@ export const estimateDetails: AdminEstimateDetail[] = estimates.map((item) => ({
   imageUrl: contentImage.src,
   region: "마포구",
   extensionRequired: false,
+  extensionCount: null,
+  removalItems: ["GEL"],
   removalType: "DIFFERENT_SALON",
   preferredDates: ["2026-12-20", "2026-12-21"],
   shops: Array.from({ length: item.requestedShopCount }, (_, i) => ({
@@ -224,7 +215,7 @@ export const estimateDetails: AdminEstimateDetail[] = estimates.map((item) => ({
 }));
 
 const reservationBase = {
-  customerName: "김지우",
+  customerName: "예시 고객",
   shopName: "오늘네일",
   startsAt: date,
   price: 65000,
@@ -237,8 +228,14 @@ const reservationBase = {
   cancelledBy: null,
   cancelReason: null,
   rejectReason: null,
+  imageUrl: contentImage.src,
+  extensionRequired: false,
+  extensionCount: null,
+  removalType: "NONE" as const,
+  removalItems: [],
+  customerRequest: null,
 };
-export const reservations: AdminReservationDetail[] = [
+export const reservations: AdminReservationResponse[] = [
   { ...reservationBase, reservationId: -1, status: "REQUESTED" },
   { ...reservationBase, reservationId: -2, status: "DEPOSIT_PENDING" },
   { ...reservationBase, reservationId: -3, status: "CONFIRMED" },

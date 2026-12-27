@@ -6,14 +6,29 @@ import { useParams, useRouter, useSearchParams } from "next/navigation";
 import { useState } from "react";
 
 import {
+  adminEstimate,
+  adminEstimates,
+  adminReservation,
+  adminReservations,
+  cancelAdminReservation,
+} from "@/apis/admin";
+import {
   AdminBadge,
+  AdminConfirm,
   AdminHeader,
   AdminRows,
   AdminTabs,
   formatWon,
 } from "@/components/admin/AdminControls";
+import Button from "@/components/common/Button";
 import ContentNotice from "@/components/common/ContentNotice";
-import { estimateDetails, estimates, reservations } from "@/mocks/admin/management";
+import {
+  displayDay,
+  displayReservationTime,
+  reservationTimestamp,
+} from "@/components/matching/reservationPresentation";
+import { useAdminAction, useAdminPages, useAdminQuery } from "@/hooks/useAdminQueries";
+import type { AdminEstimateItem, AdminPage, AdminReservationItem } from "@/types/adminApi";
 import type { AdminEstimateStatus, AdminReservationStatus } from "@/types/adminManagement";
 
 const ESTIMATE_FILTERS = [
@@ -49,17 +64,21 @@ const reservationLabel: Record<AdminReservationStatus, string> = {
   CANCELLED_UNPAID: "미입금 취소",
   COMPLETED: "예약 종료",
 };
-const reservationGroup = (status: AdminReservationStatus): ReservationFilter =>
-  status === "REQUESTED"
-    ? "REQUESTED"
-    : status === "CONFIRMED" || status === "CHANGED"
-      ? "CONFIRMED"
-      : ["DEPOSIT_PENDING", "DEPOSIT_CONFIRMED", "CHANGE_REQUESTED"].includes(status)
-        ? "WAITING"
-        : "ENDED";
 const displayId = (id: number) => String(Math.abs(id)).padStart(6, "0");
-const dateDisplay = (date: string) => date.slice(0, 10).replaceAll("-", ".");
-const timeDisplay = (date: string) => dateDisplay(date) + " " + date.slice(11, 16);
+const dateDisplay = (date: string) => {
+  const time = reservationTimestamp(date);
+  return Number.isFinite(time)
+    ? new Intl.DateTimeFormat("sv-SE", {
+        timeZone: "Asia/Seoul",
+        year: "numeric",
+        month: "2-digit",
+        day: "2-digit",
+      })
+        .format(time)
+        .replaceAll("-", ".")
+    : "—";
+};
+const timeDisplay = (date: string) => dateDisplay(date) + " " + displayReservationTime(date).time;
 
 function StatusPills<T extends string>({
   filters,
@@ -99,14 +118,33 @@ export function ManagementScreen() {
   const tab = params.get("kind") === "reservation" ? "reservation" : "estimate";
   const [estimateFilter, setEstimateFilter] = useState<EstimateFilter>("REQUESTED");
   const [reservationFilter, setReservationFilter] = useState<ReservationFilter>("REQUESTED");
-  const shownEstimates = estimates.filter((item) =>
-    estimateFilter === "ENDED"
-      ? ["DECLINED", "EXPIRED"].includes(item.status)
-      : item.status === estimateFilter,
+  const estimatesQuery = useAdminPages<AdminEstimateItem, AdminPage<AdminEstimateItem>>(
+    ["estimates", estimateFilter],
+    (token, cursor) =>
+      adminEstimates(token, estimateFilter === "ENDED" ? "CLOSED" : estimateFilter, cursor),
+    tab === "estimate",
   );
-  const shownReservations = reservations.filter(
-    (item) => reservationGroup(item.status) === reservationFilter,
+  const reservationsQuery = useAdminPages<AdminReservationItem, AdminPage<AdminReservationItem>>(
+    ["reservations", reservationFilter],
+    (token, cursor) =>
+      adminReservations(
+        token,
+        reservationFilter === "WAITING"
+          ? "CONFIRM_PENDING"
+          : reservationFilter === "ENDED"
+            ? "CLOSED"
+            : reservationFilter,
+        cursor,
+      ),
+    tab === "reservation",
   );
+  const shownEstimates = (estimatesQuery.data?.pages.flatMap((page) => page.items) ?? []).filter(
+    (item) => !estimatesQuery.isError || item.estimateId > 0,
+  );
+  const shownReservations = (
+    reservationsQuery.data?.pages.flatMap((page) => page.items) ?? []
+  ).filter((item) => !reservationsQuery.isError || item.reservationId > 0);
+  const query = tab === "estimate" ? estimatesQuery : reservationsQuery;
   return (
     <main>
       <AdminHeader title="관리" />
@@ -136,7 +174,7 @@ export function ManagementScreen() {
                   <AdminBadge label={estimateLabel[item.status]} />
                 </div>
                 <p className="typo-body2-medium text-gray-600">
-                  견적 ID {displayId(item.estimateId)}
+                  견적 ID {displayId(item.estimateId)} {item.estimateId < 0 && "(예시)"}
                 </p>
                 <AdminRows
                   rows={[
@@ -149,7 +187,9 @@ export function ManagementScreen() {
                 </Link>
               </article>
             ))}
-            {!shownEstimates.length && <ContentNotice message="견적 내역이 없어요." />}
+            {estimatesQuery.isSuccess && !shownEstimates.length && (
+              <ContentNotice message="견적 내역이 없어요." />
+            )}
           </>
         ) : (
           <>
@@ -176,7 +216,9 @@ export function ManagementScreen() {
                     }
                   />
                 </div>
-                <p className="typo-body2-medium text-gray-600">{displayId(item.reservationId)}</p>
+                <p className="typo-body2-medium text-gray-600">
+                  {displayId(item.reservationId)} {item.reservationId < 0 && "(예시)"}
+                </p>
                 <AdminRows
                   rows={[
                     ["예약샵", item.shopName],
@@ -192,8 +234,19 @@ export function ManagementScreen() {
                 </Link>
               </article>
             ))}
-            {!shownReservations.length && <ContentNotice message="예약 내역이 없어요." />}
+            {reservationsQuery.isSuccess && !shownReservations.length && (
+              <ContentNotice message="예약 내역이 없어요." />
+            )}
           </>
+        )}
+        {query.isPending && <ContentNotice message="불러오는 중이에요." />}
+        {query.isError && (
+          <ContentNotice error message={query.error.message} onRetry={() => void query.refetch()} />
+        )}
+        {query.hasNextPage && (
+          <Button loading={query.isFetchingNextPage} onClick={() => void query.fetchNextPage()}>
+            더보기
+          </Button>
         )}
       </section>
     </main>
@@ -202,7 +255,10 @@ export function ManagementScreen() {
 
 export function EstimateDetailScreen() {
   const { id } = useParams<{ id: string }>();
-  const estimate = estimateDetails.find((item) => item.estimateId === Number(id));
+  const query = useAdminQuery(["estimate", Number(id)], (token) =>
+    adminEstimate(token, Number(id)),
+  );
+  const estimate = query.data;
   const labels = {
     ANSWERED: "응답 완료",
     PENDING: "응답 대기",
@@ -212,7 +268,11 @@ export function EstimateDetailScreen() {
   return (
     <main>
       <AdminHeader back="/admin/manage?kind=estimate" />
-      {!estimate ? (
+      {query.isPending ? (
+        <ContentNotice message="불러오는 중이에요." />
+      ) : query.isError ? (
+        <ContentNotice error message={query.error.message} onRetry={() => void query.refetch()} />
+      ) : !estimate ? (
         <ContentNotice error message="견적 내역을 찾을 수 없어요." />
       ) : (
         <section className="px-medium flex flex-col gap-4">
@@ -238,6 +298,20 @@ export function EstimateDetailScreen() {
               <dd>{dateDisplay(estimate.createdAt)}</dd>
               <dt className="text-gray-600">희망 지역</dt>
               <dd>{estimate.region}</dd>
+              <dt className="text-gray-600">연장</dt>
+              <dd>
+                {estimate.extensionRequired ? (estimate.extensionCount ?? "—") + "개" : "없음"}
+              </dd>
+              <dt className="text-gray-600">제거</dt>
+              <dd>
+                {estimate.removalType === "NONE"
+                  ? "없음"
+                  : (estimate.removalType === "SAME_SALON" ? "자샵" : "타샵") +
+                    " " +
+                    estimate.removalItems
+                      .map((item) => (item === "GEL" ? "젤" : "연장"))
+                      .join(", ")}
+              </dd>
             </dl>
           </article>
           <div className="flex items-center justify-between">
@@ -277,13 +351,37 @@ export function EstimateDetailScreen() {
 
 export function ReservationDetailScreen() {
   const { id } = useParams<{ id: string }>();
-  const reservation = reservations.find((item) => item.reservationId === Number(id));
-  const estimate = estimateDetails.find((item) => item.estimateId === reservation?.estimateId);
+  const query = useAdminQuery(["reservation", Number(id)], (token) =>
+    adminReservation(token, Number(id)),
+  );
+  const reservation = query.data;
+  const estimateQuery = useAdminQuery(
+    ["estimate", reservation?.estimateId],
+    (token) => adminEstimate(token, reservation!.estimateId),
+    reservation?.status === "REQUESTED" && Boolean(reservation.estimateId),
+  );
+  const [cancelOpen, setCancelOpen] = useState(false);
+  const [reason, setReason] = useState("");
+  const mutation = useAdminAction((token, reason: string) =>
+    cancelAdminReservation(token, Number(id), reason),
+  );
+  const [now] = useState(() => Date.now());
+  const canCancel =
+    reservation &&
+    reservation.reservationId > 0 &&
+    ["REQUESTED", "DEPOSIT_PENDING", "DEPOSIT_CONFIRMED", "CONFIRMED"].includes(
+      reservation.status,
+    ) &&
+    reservationTimestamp(reservation.startsAt) > now;
   const removal = { NONE: "제거 없음", SAME_SALON: "자샵 제거", DIFFERENT_SALON: "타샵 제거" };
   return (
     <main>
       <AdminHeader back="/admin/manage?kind=reservation" />
-      {!reservation ? (
+      {query.isPending ? (
+        <ContentNotice message="불러오는 중이에요." />
+      ) : query.isError ? (
+        <ContentNotice error message={query.error.message} onRetry={() => void query.refetch()} />
+      ) : !reservation ? (
         <ContentNotice error message="예약 내역을 찾을 수 없어요." />
       ) : (
         <section className="px-medium flex flex-col gap-4">
@@ -293,9 +391,9 @@ export function ReservationDetailScreen() {
           </div>
           <article className="rounded-medium p-medium flex items-center gap-4 border border-gray-300">
             <span className="rounded-medium relative size-24 shrink-0 overflow-hidden bg-gray-100">
-              {estimate?.imageUrl && (
+              {reservation.imageUrl && (
                 <Image
-                  src={estimate.imageUrl}
+                  src={reservation.imageUrl}
                   alt="예약 디자인"
                   fill
                   sizes="96px"
@@ -308,18 +406,49 @@ export function ReservationDetailScreen() {
               <dt className="text-gray-600">고객명</dt>
               <dd>{reservation.customerName}</dd>
               <dt className="text-gray-600">연장 여부</dt>
-              <dd>{estimate ? (estimate.extensionRequired ? "예" : "아니요") : "—"}</dd>
+              <dd>
+                {reservation.extensionRequired
+                  ? (reservation.extensionCount ?? "—") + "개"
+                  : "없음"}
+              </dd>
               <dt className="text-gray-600">제거 여부</dt>
-              <dd>{estimate ? removal[estimate.removalType] : "—"}</dd>
+              <dd>
+                {removal[reservation.removalType]}{" "}
+                {reservation.removalItems
+                  .map((item) => (item === "GEL" ? "젤" : "연장"))
+                  .join(", ")}
+              </dd>
             </dl>
           </article>
+          {reservation.status === "REQUESTED" && (
+            <AdminRows
+              rows={[
+                [
+                  "희망 날짜",
+                  estimateQuery.isPending ? (
+                    "불러오는 중이에요."
+                  ) : estimateQuery.isError ? (
+                    <button
+                      type="button"
+                      className="cursor-pointer underline"
+                      onClick={() => void estimateQuery.refetch()}
+                    >
+                      다시 시도
+                    </button>
+                  ) : (
+                    estimateQuery.data?.preferredDates.map(displayDay).join(", ") || "—"
+                  ),
+                ],
+              ]}
+            />
+          )}
           <h2 className="typo-body1-semibold">예약 정보</h2>
           <dl className="typo-body2-medium grid grid-cols-[84px_minmax(0,1fr)] gap-3">
             {(
               [
                 ["예약 번호", displayId(reservation.reservationId)],
                 ["예약 날짜", dateDisplay(reservation.startsAt)],
-                ["예약 시간", reservation.startsAt.slice(11, 16)],
+                ["예약 시간", displayReservationTime(reservation.startsAt).time],
                 ["예약 디자이너", reservation.designerName],
                 ["견적 금액", formatWon(reservation.price)],
               ] as const
@@ -333,10 +462,47 @@ export function ReservationDetailScreen() {
           <hr className="border-gray-200" />
           <h2 className="typo-body1-semibold">시술 참고사항</h2>
           <div className="rounded-medium typo-body2-medium bg-gray-50 p-4 text-gray-600">
-            시술 참고사항을 확인할 수 없어요.
+            {reservation.customerRequest ?? "없음"}
           </div>
           {reservation.cancelReason && (
             <AdminRows rows={[["취소 사유", reservation.cancelReason]]} />
+          )}
+          {reservation.rejectReason && (
+            <AdminRows rows={[["거절 사유", reservation.rejectReason]]} />
+          )}
+          {canCancel && (
+            <Button
+              onClick={() => {
+                mutation.reset();
+                setCancelOpen(true);
+              }}
+            >
+              예약 취소
+            </Button>
+          )}
+          {cancelOpen && (
+            <AdminConfirm
+              title="예약 취소"
+              label="예약 취소"
+              onClose={() => setCancelOpen(false)}
+              loading={mutation.isPending}
+              notice={mutation.error?.message}
+              onConfirm={() =>
+                mutation.mutate(reason.trim(), { onSuccess: () => setCancelOpen(false) })
+              }
+            >
+              <textarea
+                aria-label="취소 사유"
+                maxLength={100}
+                value={reason}
+                onChange={(event) => setReason(event.target.value)}
+                placeholder="취소 사유 (선택)"
+                className="rounded-medium border border-gray-300 p-3"
+              />
+              <p className="typo-body2-medium text-gray-600">
+                고객과 사장님에게 예약 취소 알림이 전송됩니다.
+              </p>
+            </AdminConfirm>
           )}
         </section>
       )}

@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useParams, useRouter, useSearchParams } from "next/navigation";
 import { useState } from "react";
 
+import { adminDeposits, adminRefunds, completeRefund, confirmDeposit } from "@/apis/admin";
 import {
   AdminBadge,
   AdminConfirm,
@@ -17,26 +18,23 @@ import Button from "@/components/common/Button";
 import ContentNotice from "@/components/common/ContentNotice";
 import CopyIcon from "@/components/icons/CopyIcon";
 import DepositMoneyIcon from "@/components/icons/DepositMoneyIcon";
+import {
+  displayReservationTime,
+  reservationTimestamp,
+} from "@/components/matching/reservationPresentation";
 import SearchField from "@/components/quote/SearchField";
-import { deposits, refunds } from "@/mocks/admin/management";
+import { useAdminAction, useAdminQuery } from "@/hooks/useAdminQueries";
 
 const PAYMENT_FILTERS = [
   { value: "ALL", label: "입금 상태 전체" },
   { value: "WAITING", label: "입금 대기" },
-  { value: "CHECK", label: "확인 대기" },
   { value: "CONFIRMED", label: "확인 완료" },
-] as const;
-const SETTLEMENT_FILTERS = [
-  { value: "ALL", label: "정산 상태 전체" },
-  { value: "WAITING", label: "정산 대기" },
-  { value: "CONFIRMED", label: "정산 완료" },
 ] as const;
 const REFUND_FILTERS = [
   { value: "ALL", label: "환불 상태 전체" },
   { value: "WAITING", label: "환불 대기" },
   { value: "CONFIRMED", label: "환불 완료" },
 ] as const;
-const STATUS = { WAITING: "입금 대기", CHECK: "확인 대기", CONFIRMED: "확인 완료" } as const;
 const formatDate = (date: string) =>
   new Intl.DateTimeFormat("ko-KR", {
     month: "2-digit",
@@ -44,31 +42,29 @@ const formatDate = (date: string) =>
     weekday: "short",
     timeZone: "Asia/Seoul",
   })
-    .format(new Date(date + "+09:00"))
+    .format(reservationTimestamp(date))
     .replaceAll(". ", ".")
     .replace(/\.\(/, " (");
-const formatDateTime = (date: string) => formatDate(date) + " " + date.slice(11, 16);
+const formatDateTime = (date: string) => formatDate(date) + " " + displayReservationTime(date).time;
 
 export function PaymentsScreen() {
   const router = useRouter();
   const params = useSearchParams();
   const tab = params.get("tab") === "refund" ? "refund" : "deposit";
-  const [kind, setKind] = useState<"deposit" | "settlement">("deposit");
-  const [filter, setFilter] = useState<"ALL" | "WAITING" | "CHECK" | "CONFIRMED">("ALL");
+  const [filter, setFilter] = useState<"ALL" | "WAITING" | "CONFIRMED">("ALL");
   const [keyword, setKeyword] = useState("");
   const [action, setAction] = useState<{ label: string; id: number } | null>(null);
-  const [notice, setNotice] = useState(false);
-  const isSettlement = tab === "deposit" && kind === "settlement";
+  const depositsQuery = useAdminQuery(["deposits"], adminDeposits, tab === "deposit");
+  const refundsQuery = useAdminQuery(["refunds"], adminRefunds, tab === "refund");
+  const query = tab === "refund" ? refundsQuery : depositsQuery;
+  const deposits = depositsQuery.data ?? [];
+  const refunds = refundsQuery.data ?? [];
+  const mutation = useAdminAction(confirmDeposit);
   const matches = (item: { shopName: string; customerName: string; reservationId: number }) =>
     (item.shopName + " " + item.customerName + " " + item.reservationId).includes(keyword.trim());
   const shownDeposits = deposits.filter(
     (item) =>
-      matches(item) &&
-      (!isSettlement || item.status === "CONFIRMED") &&
-      (filter === "ALL" ||
-        (isSettlement
-          ? (item.settled ? "CONFIRMED" : "WAITING") === filter
-          : item.status === filter)),
+      matches(item) && (filter === "ALL" || (item.paidAt ? "CONFIRMED" : "WAITING") === filter),
   );
   const shownRefunds = refunds.filter(
     (item) =>
@@ -76,7 +72,7 @@ export function PaymentsScreen() {
   );
   function open(label: string, id: number) {
     setAction({ label, id });
-    setNotice(false);
+    mutation.reset();
   }
   return (
     <main>
@@ -93,20 +89,6 @@ export function PaymentsScreen() {
         }}
       />
       <section className="px-medium flex flex-col gap-4 pt-4">
-        {tab === "deposit" && (
-          <AdminTabs
-            pills
-            items={[
-              { value: "deposit", label: "입금 관리" },
-              { value: "settlement", label: "정산 관리" },
-            ]}
-            value={kind}
-            onChange={(value) => {
-              setKind(value);
-              setFilter("ALL");
-            }}
-          />
-        )}
         <SearchField
           value={keyword}
           onChange={setKeyword}
@@ -115,21 +97,22 @@ export function PaymentsScreen() {
         />
         <div className="flex items-center justify-between">
           <p className="typo-body2-medium text-gray-600">
-            총 {tab === "refund" ? shownRefunds.length : shownDeposits.length}건
+            총 {tab === "refund" ? shownRefunds.length : shownDeposits.length}건{" "}
+            {(tab === "refund" ? shownRefunds : shownDeposits).some(
+              (item) => item.reservationId < 0,
+            ) && "(예시)"}
           </p>
           <AdminFilter
-            items={
-              tab === "refund"
-                ? REFUND_FILTERS
-                : isSettlement
-                  ? SETTLEMENT_FILTERS
-                  : PAYMENT_FILTERS
-            }
+            items={tab === "refund" ? REFUND_FILTERS : PAYMENT_FILTERS}
             value={filter}
             onChange={setFilter}
           />
         </div>
-        {tab === "refund" ? (
+        {query.isPending ? (
+          <ContentNotice message="불러오는 중이에요." />
+        ) : query.isError ? (
+          <ContentNotice error message={query.error.message} onRetry={() => void query.refetch()} />
+        ) : tab === "refund" ? (
           <>
             {shownRefunds.map((item) => (
               <article
@@ -179,24 +162,8 @@ export function PaymentsScreen() {
                 <div className="flex justify-between">
                   <h2 className="typo-body1-semibold">{item.shopName}</h2>
                   <AdminBadge
-                    label={
-                      isSettlement
-                        ? item.settled
-                          ? "정산 완료"
-                          : "정산 대기"
-                        : STATUS[item.status]
-                    }
-                    tone={
-                      isSettlement
-                        ? item.settled
-                          ? "green"
-                          : "yellow"
-                        : item.status === "CONFIRMED"
-                          ? "green"
-                          : item.status === "CHECK"
-                            ? "yellow"
-                            : "gray"
-                    }
+                    label={item.paidAt ? "확인 완료" : "입금 대기"}
+                    tone={item.paidAt ? "green" : "gray"}
                   />
                 </div>
                 <p className="typo-body2-medium">
@@ -206,41 +173,28 @@ export function PaymentsScreen() {
                   </span>
                 </p>
                 <AdminRows
-                  rows={
-                    isSettlement
-                      ? [
-                          ["예약금", formatWon(item.depositPrice)],
-                          ["수수료", formatWon(item.feePrice)],
-                        ]
-                      : [
-                          ["시술일", formatDate(item.startsAt)],
-                          ["예약금", formatWon(item.depositPrice)],
-                        ]
-                  }
+                  rows={[
+                    ["시술일", formatDate(item.startsAt)],
+                    ["예약금", formatWon(item.depositPrice)],
+                    ["수수료", formatWon(item.feePrice)],
+                    ["은행", item.bankName],
+                    ["계좌번호", item.accountNumber],
+                    ["예금주", item.accountHolder],
+                  ]}
                 />
-                {isSettlement && (
-                  <div className="typo-body1-semibold flex justify-between border-t border-gray-200 pt-2">
-                    <span>정산액</span>
-                    <span>{formatWon(item.paymentPrice)}</span>
-                  </div>
+                <div className="typo-body1-semibold flex justify-between border-t border-gray-200 pt-2">
+                  <span>정산액</span>
+                  <span>{formatWon(item.paymentPrice)}</span>
+                </div>
+                {!item.paidAt && (
+                  <Button
+                    className="h-[46px]! cursor-pointer"
+                    disabled={item.reservationId < 0}
+                    onClick={() => open("입금 확인", item.reservationId)}
+                  >
+                    입금 확인
+                  </Button>
                 )}
-                {isSettlement
-                  ? !item.settled && (
-                      <Button
-                        className="h-[46px]! cursor-pointer"
-                        onClick={() => open("정산 완료 처리", item.reservationId)}
-                      >
-                        정산 완료 처리
-                      </Button>
-                    )
-                  : item.status === "CHECK" && (
-                      <Button
-                        className="h-[46px]! cursor-pointer"
-                        onClick={() => open("입금 확인", item.reservationId)}
-                      >
-                        입금 확인
-                      </Button>
-                    )}
               </article>
             ))}
             {!shownDeposits.length && <ContentNotice message="조회된 내역이 없어요." />}
@@ -252,10 +206,13 @@ export function PaymentsScreen() {
           title={action.label}
           label="확인"
           onClose={() => setAction(null)}
-          onConfirm={() => setNotice(true)}
-          notice={notice ? "API 연동 준비 중이에요." : undefined}
+          onConfirm={() => mutation.mutate(action.id, { onSuccess: () => setAction(null) })}
+          loading={mutation.isPending}
+          notice={mutation.error?.message}
         >
           <p className="typo-body2-medium text-center text-gray-600">
+            실제 입금을 확인하고 사장님에게 정산액을 송금하셨나요?
+            <br />
             예약 번호 {Math.abs(action.id).toString().padStart(6, "0")}
           </p>
         </AdminConfirm>
@@ -266,10 +223,16 @@ export function PaymentsScreen() {
 
 export function RefundDetailScreen() {
   const { id } = useParams<{ id: string }>();
-  const item = refunds.find((entry) => entry.reservationId === Number(id));
+  const query = useAdminQuery(["refunds"], adminRefunds);
+  const item = query.data?.find((entry) => entry.reservationId === Number(id));
   const [confirm, setConfirm] = useState(false);
-  const [notice, setNotice] = useState(false);
+  const mutation = useAdminAction(completeRefund);
   const [copied, setCopied] = useState(false);
+  if (query.isPending) return <ContentNotice message="불러오는 중이에요." />;
+  if (query.isError)
+    return (
+      <ContentNotice error message={query.error.message} onRetry={() => void query.refetch()} />
+    );
   if (!item)
     return (
       <main>
@@ -291,13 +254,13 @@ export function RefundDetailScreen() {
       title: "취소 정보",
       rows: [
         ["취소 일시", formatDateTime(item.cancelledAt)],
-        ["취소 사유", item.cancelReason],
+        ["취소 사유", item.cancelReason ?? "—"],
       ],
     },
     {
       title: "환불 정보",
       rows: [
-        ["예약금", "—"],
+        ["예약금", formatWon(item.depositPrice)],
         ["환불 기준", item.refundBasis],
         ["환불 금액", formatWon(item.refundPrice)],
       ],
@@ -333,7 +296,7 @@ export function RefundDetailScreen() {
             </dl>
           </article>
         ))}
-        {!item.refundedAt && (
+        {!item.refundedAt && item.accountNumber && (
           <div className="rounded-medium p-medium flex items-center gap-4 bg-gray-100">
             <DepositMoneyIcon size={24} />
             <div>
@@ -345,7 +308,7 @@ export function RefundDetailScreen() {
                   className="cursor-pointer"
                   onClick={async () => {
                     try {
-                      await navigator.clipboard.writeText(item.accountNumber);
+                      await navigator.clipboard.writeText(item.accountNumber!);
                       setCopied(true);
                     } catch {
                       setCopied(false);
@@ -366,12 +329,18 @@ export function RefundDetailScreen() {
             </div>
           </div>
         )}
+        {!item.refundedAt && !item.accountNumber && (
+          <p className="typo-body2-medium text-gray-600">
+            고객 연락처 {item.customerPhone}로 환불 계좌를 확인해 주세요.
+          </p>
+        )}
         {!item.refundedAt && (
           <Button
             className="mt-auto mb-8 cursor-pointer"
+            disabled={item.reservationId < 0}
             onClick={() => {
               setConfirm(true);
-              setNotice(false);
+              mutation.reset();
             }}
           >
             환불 완료 처리
@@ -383,11 +352,14 @@ export function RefundDetailScreen() {
           title="환불 완료 처리"
           label="완료 처리"
           onClose={() => setConfirm(false)}
-          onConfirm={() => setNotice(true)}
-          notice={notice ? "환불 API 연동 준비 중이에요." : undefined}
+          onConfirm={() =>
+            mutation.mutate(item.reservationId, { onSuccess: () => setConfirm(false) })
+          }
+          loading={mutation.isPending}
+          notice={mutation.error?.message}
         >
           <p className="typo-body2-medium text-center text-gray-600">
-            고객에게 환불액을 송금하셨나요?
+            실제로 환불 송금을 완료하셨나요? 완료 처리하면 고객에게 환불 완료 알림이 발송됩니다.
           </p>
           <AdminRows
             rows={[
