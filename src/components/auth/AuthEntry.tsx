@@ -6,6 +6,7 @@ import { type ReactNode, useEffect, useRef } from "react";
 
 import { useAuthSession } from "@/hooks/useAuthSession";
 import { takeMyLoginReturn } from "@/utils/myLoginReturn";
+import { takeQuoteEntry } from "@/utils/quoteReturn";
 
 export default function AuthEntry({
   children,
@@ -31,8 +32,11 @@ export default function AuthEntry({
   const returnPath = useRef<string | undefined>(undefined);
   useEffect(() => {
     if (!destination) return;
-    if (callback && returnPath.current === undefined)
-      returnPath.current = takeMyLoginReturn() ?? "";
+    if (callback && returnPath.current === undefined) {
+      const quotePath = takeQuoteEntry();
+      const myPath = takeMyLoginReturn();
+      returnPath.current = quotePath ?? myPath ?? "";
+    }
     router.replace(
       destination === "/home" && callback && returnPath.current ? returnPath.current : destination,
     );
@@ -48,7 +52,7 @@ export default function AuthEntry({
   if (failed || !user) {
     return (
       <div className="p-medium flex flex-col gap-3">
-        <p role="alert">카카오 로그인 연결을 확인하지 못했어요.</p>
+        <p role="alert">로그인 연결을 확인하지 못했어요.</p>
         <Link href="/login" className="underline">
           로그인 화면으로 이동
         </Link>

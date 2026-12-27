@@ -147,6 +147,7 @@ export default function ShopMapScreen() {
             rating={selected.averageRating}
             reviewCount={selected.reviewCount.toLocaleString()}
             liked={selected.isLiked}
+            likeDisabled={selected.shopId < 0}
             onLikeClick={(e) => {
               e.stopPropagation();
               changeLike(selected.shopId, !selected.isLiked);

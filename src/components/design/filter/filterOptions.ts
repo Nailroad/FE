@@ -13,6 +13,7 @@ import RoundIcon from "@/components/icons/shape/RoundIcon";
 import SquareIcon from "@/components/icons/shape/SquareIcon";
 import SquareOvalIcon from "@/components/icons/shape/SquareOvalIcon";
 import StilettoIcon from "@/components/icons/shape/StilettoIcon";
+import type { DesignFilterItem, DesignFilterListResponse } from "@/types/design";
 
 /** 필터 바텀시트 탭별 선택지 */
 export const FILTER_OPTIONS: Record<DesignFilterKey, readonly string[]> = {
@@ -92,6 +93,7 @@ export const FILTER_OPTIONS: Record<DesignFilterKey, readonly string[]> = {
 /** 색상 동그라미 색 (피그마 값) */
 export const COLOR_SWATCHES: Record<string, string> = {
   레드: "#e44e5d",
+  버건디: "#800020",
   오렌지: "#f28a52",
   옐로우: "#f4d35e",
   그린: "#48b981",
@@ -132,6 +134,7 @@ export const SHAPE_ICONS: Record<string, ComponentType<SVGProps<SVGSVGElement>>>
   오벌: OvalIcon,
   스퀘어: SquareIcon,
   "스퀘어 오벌": SquareOvalIcon,
+  스퀘어오벌: SquareOvalIcon,
   발레리나: BallerinaIcon,
   스틸레토: StilettoIcon,
   아몬드: AlmondIcon,
@@ -162,6 +165,7 @@ export const FILTER_CODES: Record<
   },
   color: {
     레드: "RED",
+    버건디: "BURGUNDY",
     오렌지: "ORANGE",
     옐로우: "YELLOW",
     그린: "GREEN",
@@ -178,6 +182,7 @@ export const FILTER_CODES: Record<
     투명: "TRANSPARENT",
     누드: "NUDE",
     카키: "KHAKI",
+    혼합: "MIXED",
   },
   shape: {
     라운드: "ROUND",
@@ -230,3 +235,26 @@ export const FILTER_CODES: Record<
     "#체크네일": "CHECK_NAIL",
   },
 };
+
+/** 서버 필터 목록을 화면 탭에 맞게 정리 */
+export function getFilterOptions(
+  data?: DesignFilterListResponse,
+): Record<DesignFilterKey, DesignFilterItem[]> {
+  return {
+    category: data?.styles ?? [],
+    shape: data?.shapes ?? [],
+    color: data?.colors ?? [],
+    hashtag: data?.hashtagGroups?.flatMap((group) => group.items) ?? [],
+  };
+}
+
+export function toFilterItem(option: string | DesignFilterItem): DesignFilterItem {
+  return typeof option === "string" ? { code: option, label: option } : option;
+}
+
+export function getColorSwatch(item: DesignFilterItem) {
+  const visualLabel =
+    Object.keys(FILTER_CODES.color).find((label) => FILTER_CODES.color[label] === item.code) ??
+    item.label;
+  return COLOR_SWATCHES[visualLabel] ?? "#d7d9de";
+}

@@ -1,6 +1,9 @@
+import { toFilterItem } from "@/components/design/filter/filterOptions";
+import type { DesignFilterItem } from "@/types/design";
+
 type ChipOptionsProps = {
   /** 보여줄 선택지 목록 */
-  options: readonly string[];
+  options: readonly (string | DesignFilterItem)[];
   /** 선택된 값들 */
   selected: readonly string[];
   /** 칩을 눌렀을 때 (선택 ↔ 해제) */
@@ -21,18 +24,19 @@ export default function ChipOptions({
       className={`px-medium flex flex-wrap content-center items-center gap-2 ${centered ? "justify-center" : ""}`}
     >
       {options.map((option) => {
-        const active = selected.includes(option);
+        const { code, label } = toFilterItem(option);
+        const active = selected.includes(code);
         return (
           <button
-            key={option}
+            key={code}
             type="button"
             aria-pressed={active}
-            onClick={() => onToggle(option)}
+            onClick={() => onToggle(code)}
             className={`typo-body2-medium rounded-medium flex cursor-pointer items-center justify-center border px-3 py-2 text-gray-900 transition-colors ${
               active ? "border-[#ed5564] bg-[#fff3f5]" : "bg-gray-0 border-gray-300"
             }`}
           >
-            {option}
+            {label}
           </button>
         );
       })}

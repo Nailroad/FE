@@ -12,8 +12,6 @@ import TopBar from "@/components/common/TopBar";
 import NavArrowBackIcon from "@/components/icons/NavArrowBackIcon";
 import { useShopDetail } from "@/hooks/useShopDetail";
 import { useShopLike } from "@/hooks/useShopLike";
-import { MOCK_SHOP_EXTRAS } from "@/mocks/shop";
-import type { ShopDetail } from "@/types/shop";
 
 import BasicInfoTab from "./BasicInfoTab";
 import DesignerTab from "./DesignerTab";
@@ -41,13 +39,18 @@ export default function ShopDetailScreen() {
 
   const [tab, setTab] = useState<ShopDetailTab>("basic");
 
-  if (!Number.isInteger(id) || id <= 0) notFound();
+  if (!Number.isInteger(id) || id === 0) notFound();
   if (error instanceof ApiError && error.status === 404) notFound();
 
   const topBar = (
     <TopBar
       left={
-        <button type="button" aria-label="뒤로 가기" onClick={() => router.back()} className="cursor-pointer">
+        <button
+          type="button"
+          aria-label="뒤로 가기"
+          onClick={() => router.back()}
+          className="cursor-pointer"
+        >
           <NavArrowBackIcon />
         </button>
       }
@@ -65,8 +68,9 @@ export default function ShopDetailScreen() {
     );
   }
 
-  // TODO: 가까운 역 / 샵 디자인은 API에 없어서 목업
-  const shop: ShopDetail = { ...data, ...MOCK_SHOP_EXTRAS };
+  // TODO(mock): 서버에 데이터가 생기면 삭제
+  const isMock = data.shopId < 0;
+  const shop = data;
   const Panel = TAB_PANELS[tab];
 
   return (
@@ -80,13 +84,21 @@ export default function ShopDetailScreen() {
           <div aria-hidden="true" className="h-2 bg-gray-100" />
           <ShopDetailTabs value={tab} onChange={setTab} />
           <div role="tabpanel" className="pb-6">
-            <Panel shop={shop} />
+            {isMock && tab === "review" ? (
+              <p className="typo-body2-medium px-medium py-10 text-center text-gray-600">
+                아직 리뷰가 없어요.
+              </p>
+            ) : (
+              <Panel shop={shop} />
+            )}
           </div>
         </div>
       </div>
 
       <ShopDetailBottomBar
+        shopId={shop.shopId}
         liked={shop.isLiked}
+        likeCount={shop.likeCount}
         onLikeChange={(liked) => changeLike(shop.shopId, liked)}
       />
     </main>

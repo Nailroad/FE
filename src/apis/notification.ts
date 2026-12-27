@@ -4,7 +4,9 @@
  * - 푸시 설정: 푸시 받기 켜기 / 끄기
  */
 
-import { apiRequest } from "./client";
+import type { NotificationPage, UnreadNotificationResponse } from "@/types/notification";
+
+import { apiGet, apiRequest } from "./client";
 
 export type PushSetting = { pushEnabled: boolean };
 
@@ -37,5 +39,24 @@ export function updatePushSetting(accessToken: string, pushEnabled: boolean) {
     method: "PATCH",
     accessToken,
     body: { pushEnabled },
+  });
+}
+
+/** 알림 목록 조회 (최신순) */
+export function getNotifications(accessToken: string, cursor?: number, size = 20) {
+  return apiGet<NotificationPage>("/api/v1/notifications", { cursor, size }, accessToken);
+}
+
+/** 읽지 않은 알림 존재 여부 */
+export function getUnreadNotifications(accessToken: string) {
+  return apiGet<UnreadNotificationResponse>("/api/v1/notifications/unread", undefined, accessToken);
+}
+
+/** 알림 읽음 처리 */
+export function readNotifications(accessToken: string, notificationIds: number[]) {
+  return apiRequest<void>("/api/v1/notifications/read", {
+    method: "PATCH",
+    accessToken,
+    body: { notificationIds },
   });
 }

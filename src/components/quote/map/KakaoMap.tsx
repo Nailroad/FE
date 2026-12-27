@@ -3,7 +3,7 @@
 import type { ReactNode } from "react";
 import { Map, useKakaoLoader } from "react-kakao-maps-sdk";
 
-import { MOCK_DEFAULT_CENTER } from "@/mocks/quote";
+import { DEFAULT_MAP_CENTER } from "./defaultCenter";
 
 /** 위도(lat) / 경도(lng) 좌표 */
 export type LatLng = { lat: number; lng: number };
@@ -36,7 +36,7 @@ type KakaoMapProps = {
  * 3. 다 불러오면 <Map>으로 지도를 그림
  */
 export default function KakaoMap({
-  center = MOCK_DEFAULT_CENTER,
+  center = DEFAULT_MAP_CENTER,
   level = 4,
   className = "h-[320px] w-full",
   children,

@@ -85,10 +85,10 @@ export default function BasicInfoTab({ shop }: { shop: ShopDetail }) {
         <LocationInfo
           location={{
             address: [shop.shopAddress, shop.detailAddress].filter(Boolean).join(" "),
+            geocodeAddress: shop.shopAddress,
             lat: shop.latitude,
             lng: shop.longitude,
           }}
-          stations={shop.stations}
         />
       </Section>
     </div>

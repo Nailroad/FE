@@ -15,7 +15,7 @@ export type ShopFacilityCode =
 export type DayOfWeek =
   "MONDAY" | "TUESDAY" | "WEDNESDAY" | "THURSDAY" | "FRIDAY" | "SATURDAY" | "SUNDAY";
 
-/** 요일별 영업시간 (시간은 "HH:mm:ss") */
+/** 요일별 영업시간 (시간은 "HH:mm") */
 export type DayHours = { closed: boolean; opensAt?: string; closesAt?: string };
 
 export type ShopEventDto = {
@@ -55,6 +55,31 @@ export type OwnerShopResponse = {
   accountHolder: string;
   completedSteps: number;
   designers: DesignerResponse[];
+  images: { imageKey: string; imageUrl: string }[];
+};
+
+/** 샵 디자인 관리 */
+export type ShopDesignResponse = {
+  designId: number;
+  name: string | null;
+  designImageUrl: string;
+  imageWidth: number;
+  imageHeight: number;
+};
+
+export type ShopDesignRegistrationRequest = {
+  name?: string;
+  imageKey: string;
+  imageWidth: number;
+  imageHeight: number;
+};
+
+export type ShopDesignRegistrationResponse = ShopDesignResponse & {
+  shopId: number;
+  styles: { code: string; label: string }[];
+  shapes: { code: string; label: string }[];
+  colors: { code: string; label: string }[];
+  hashtags: { code: string; label: string }[];
 };
 
 /** PATCH /shops/{shopId} - 보낸 칸만 바뀜 (events / prices는 통째로 교체) */
@@ -95,6 +120,7 @@ export type ShopDetailResponse = {
   designers: DesignerResponse[];
   averageRating: number;
   reviewCount: number;
+  likeCount: number;
   isLiked: boolean;
 };
 
@@ -104,6 +130,7 @@ export type ShopSort = "DISTANCE" | "LATEST" | "RATING" | "REVIEW_COUNT";
 /** GET /shops 요청 값 (지도 범위가 있어야 정렬이 적용됨) */
 export type ShopListParams = {
   keyword?: string;
+  status?: ShopStatus;
   cursor?: number;
   size?: number;
   south?: number;
@@ -162,14 +189,8 @@ export type ShopReviewSummary = {
   ratingCounts: { rating: number; count: number }[];
 };
 
-/**
- * 샵 상세 화면 데이터 = 샵 상세 조회 응답 + 아직 API에 없는 값 (목업)
- * TODO: 가까운 역 / 샵 디자인 API 나오면 교체
- */
-export type ShopDetail = ShopDetailResponse & {
-  stations: { line: string; name: string; distance: number }[];
-  designs: { id: number; imageUrl: string; width: number; height: number; bookmarked: boolean }[];
-};
+/** 샵 상세 화면 데이터 */
+export type ShopDetail = ShopDetailResponse;
 
 /** 디자이너 추가 / 수정 요청 (수정은 보낸 칸만 바뀜) */
 export type DesignerRequest = {
@@ -185,4 +206,11 @@ export type DesignerResponse = {
   profileImageUrl: string | null;
   description: string | null;
   specialties: string[];
+};
+
+export type NearbyStation = {
+  id: string;
+  name: string;
+  line?: string;
+  distance: number;
 };

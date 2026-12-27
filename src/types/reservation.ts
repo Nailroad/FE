@@ -36,6 +36,7 @@ export type CurrentReservation = ReservationSummary & {
 export type PastReservation = ReservationSummary & {
   shopAddress: string | null;
   price: number;
+  isReviewed: boolean;
 };
 
 export type ReservationDetail = CurrentReservation & {
@@ -61,4 +62,10 @@ export type RefundAccountRequest = {
   bankName: string;
   accountNumber: string;
   accountHolder: string;
+};
+
+export type CreateReviewRequest = {
+  rating: number;
+  content: string;
+  imageKeys: string[];
 };

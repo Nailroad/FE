@@ -1,17 +1,20 @@
 import { notFound } from "next/navigation";
+import { Suspense } from "react";
 
+import { matchingId } from "@/components/matching/estimatePresentation";
 import ReviewScreen from "@/components/my/ReviewScreen";
-import { mockTreatments } from "@/mocks/my/treatments";
 
-export function generateStaticParams() {
-  return mockTreatments.map(({ id }) => ({ treatmentId: id }));
+async function Content({ params }: Pick<PageProps<"/my/history/[treatmentId]/review">, "params">) {
+  const { treatmentId } = await params;
+  const reservationId = matchingId(treatmentId);
+  if (!reservationId) notFound();
+  return <ReviewScreen reservationId={reservationId} />;
 }
 
-export default async function ReviewPage({ params }: { params: Promise<{ treatmentId: string }> }) {
-  const { treatmentId } = await params;
-  const treatment = mockTreatments.find(({ id }) => id === treatmentId);
-
-  if (!treatment) notFound();
-
-  return <ReviewScreen treatment={treatment} />;
+export default function ReviewPage({ params }: PageProps<"/my/history/[treatmentId]/review">) {
+  return (
+    <Suspense>
+      <Content params={params} />
+    </Suspense>
+  );
 }

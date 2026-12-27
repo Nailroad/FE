@@ -33,7 +33,7 @@ export const viewport: Viewport = {
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html lang="ko" className={`${suit.variable} antialiased`}>
-      <body className="bg-gray-200">
+      <body className="bg-gray-200! text-foreground!">
         {/* 모바일 웹앱 컨테이너: 480px까지는 화면 폭에 맞춰 늘어나고, 그보다 넓으면 가운데 고정 (바깥은 회색 배경) */}
         <div className="bg-background relative mx-auto flex min-h-dvh w-full max-w-[480px] flex-col">
           <Providers>{children}</Providers>

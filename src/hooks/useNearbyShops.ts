@@ -1,7 +1,13 @@
-import { useMemo } from "react";
+"use client";
 
+import { useQuery } from "@tanstack/react-query";
+
+import { getEstimateCandidateShops } from "@/apis/estimate";
 import type { LatLng } from "@/components/quote/map/KakaoMap";
-import { MOCK_QUOTE_SHOPS } from "@/mocks/quote";
+import { MOCK_QUOTE_CANDIDATES } from "@/mocks/quote";
+import type { EstimateRadiusKm } from "@/types/estimate";
+
+import { useAuthSession } from "./useAuthSession";
 
 function distanceKm(a: LatLng, b: LatLng) {
   const toRad = (deg: number) => (deg * Math.PI) / 180;
@@ -13,10 +19,28 @@ function distanceKm(a: LatLng, b: LatLng) {
   return 2 * 6371 * Math.asin(Math.sqrt(h));
 }
 
-/** 반경 안 견적 가능 샵. TODO: 백엔드 API 나오면 useQuery로 교체 */
-export function useNearbyShops(center: LatLng, radiusKm: number) {
-  return useMemo(
-    () => MOCK_QUOTE_SHOPS.filter((shop) => distanceKm(center, shop) <= radiusKm),
-    [center, radiusKm],
-  );
+export function useNearbyShops(center: LatLng, radiusKm: EstimateRadiusKm) {
+  const session = useAuthSession();
+  const auth = session.data;
+  return useQuery({
+    queryKey: ["estimate-candidate-shops", auth?.user.userId, center.lat, center.lng, radiusKm],
+    enabled: Boolean(auth),
+    queryFn: async () => {
+      const data = await getEstimateCandidateShops(auth!.accessToken, {
+        latitude: center.lat,
+        longitude: center.lng,
+        radiusKm,
+      });
+      // TODO(mock): 서버에 데이터가 생기면 삭제
+      if (process.env.NEXT_PUBLIC_USE_MOCK_FALLBACK === "true" && data.shops.length === 0) {
+        return {
+          shops: MOCK_QUOTE_CANDIDATES.map((shop) => ({
+            ...shop,
+            distanceKm: distanceKm(center, { lat: shop.latitude, lng: shop.longitude }),
+          })).filter((shop) => shop.distanceKm <= radiusKm),
+        };
+      }
+      return data;
+    },
+  });
 }

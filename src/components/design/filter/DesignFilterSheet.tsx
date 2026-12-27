@@ -3,24 +3,23 @@
 import { Fragment } from "react";
 
 import Button from "@/components/common/Button";
+import ContentNotice from "@/components/common/ContentNotice";
 import { DESIGN_FILTERS, type DesignFilterKey } from "@/components/design/DesignFilterBar";
 import BottomSheet from "@/components/design/filter/BottomSheet";
 import ChipOptions from "@/components/design/filter/ChipOptions";
 import ColorOptions from "@/components/design/filter/ColorOptions";
-import { FILTER_OPTIONS } from "@/components/design/filter/filterOptions";
+import { getFilterOptions } from "@/components/design/filter/filterOptions";
 import FilterTagChip from "@/components/design/filter/FilterTagChip";
 import ShapeOptions from "@/components/design/filter/ShapeOptions";
+import type { useDesignFilters } from "@/hooks/useDesignFilters";
 
 type DesignFilterSheetProps = {
   open: boolean;
-  /** 지금 보고 있는 탭 */
+  filterQuery: ReturnType<typeof useDesignFilters>;
   tab: DesignFilterKey;
   onTabChange: (tab: DesignFilterKey) => void;
-  /** 탭별 선택값 (적용하기 전 임시 선택) */
   selected: Record<DesignFilterKey, string[]>;
-  /** 선택지를 눌렀을 때 (선택 ↔ 해제) */
   onToggle: (tab: DesignFilterKey, value: string) => void;
-  /** 버튼 위에 보여줄 고른 항목들 (보여줄 순서대로) */
   tags?: { key: DesignFilterKey; value: string }[];
   onClose: () => void;
   onReset?: () => void;
@@ -29,6 +28,7 @@ type DesignFilterSheetProps = {
 
 export default function DesignFilterSheet({
   open,
+  filterQuery,
   tab,
   onTabChange,
   selected,
@@ -39,6 +39,7 @@ export default function DesignFilterSheet({
   onApply,
 }: DesignFilterSheetProps) {
   const tabLabel = DESIGN_FILTERS.find((filter) => filter.key === tab)?.label;
+  const options = getFilterOptions(filterQuery.data);
 
   return (
     <BottomSheet open={open} onClose={onClose} label="디자인 필터">
@@ -54,12 +55,9 @@ export default function DesignFilterSheet({
                   role="tab"
                   aria-selected={active}
                   onClick={() => onTabChange(key)}
-                  className={`pb-medium relative cursor-pointer transition-colors ${
-                    active ? "typo-body1-semibold text-gray-900" : "typo-body1-medium text-gray-500"
-                  }`}
+                  className={`pb-medium relative cursor-pointer transition-colors ${active ? "typo-body1-semibold text-gray-900" : "typo-body1-medium text-gray-500"}`}
                 >
                   {label}
-                  {/* 지금 보는 탭 */}
                   {active && (
                     <span
                       aria-hidden="true"
@@ -73,56 +71,78 @@ export default function DesignFilterSheet({
           <hr className="border-gray-300" />
         </div>
 
-        {/* 탭 제목 + 선택지 . 넘치면 이 영역만 스크롤 (탭 줄 / 버튼은 고정) */}
         <div className="gap-large flex min-h-0 flex-1 flex-col self-stretch overflow-y-auto pb-4">
           <h2 className="typo-body1-semibold text-center text-gray-900">{tabLabel}</h2>
-          {tab === "category" && (
-            <ChipOptions
-              options={FILTER_OPTIONS.category}
-              selected={selected.category}
-              onToggle={(value) => onToggle("category", value)}
+          {filterQuery.isPending ? (
+            <ContentNotice message="필터를 불러오고 있어요." />
+          ) : filterQuery.isError ? (
+            <ContentNotice
+              error
+              message="필터를 불러오지 못했어요."
+              onRetry={() => void filterQuery.refetch()}
             />
-          )}
-          {tab === "color" && (
-            <ColorOptions
-              selected={selected.color}
-              onToggle={(value) => onToggle("color", value)}
-            />
-          )}
-          {tab === "hashtag" && (
-            <ChipOptions
-              options={FILTER_OPTIONS.hashtag}
-              selected={selected.hashtag}
-              onToggle={(value) => onToggle("hashtag", value)}
-              centered
-            />
-          )}
-          {tab === "shape" && (
-            <ShapeOptions
-              selected={selected.shape}
-              onToggle={(value) => onToggle("shape", value)}
-            />
+          ) : options[tab].length === 0 ? (
+            <ContentNotice message="선택할 수 있는 필터가 없어요." />
+          ) : (
+            <>
+              {tab === "category" && (
+                <ChipOptions
+                  options={options.category}
+                  selected={selected.category}
+                  onToggle={(value) => onToggle("category", value)}
+                />
+              )}
+              {tab === "color" && (
+                <ColorOptions
+                  options={options.color}
+                  selected={selected.color}
+                  onToggle={(value) => onToggle("color", value)}
+                />
+              )}
+              {tab === "shape" && (
+                <ShapeOptions
+                  options={options.shape}
+                  selected={selected.shape}
+                  onToggle={(value) => onToggle("shape", value)}
+                />
+              )}
+              {tab === "hashtag" &&
+                filterQuery.data?.hashtagGroups.map((group) => (
+                  <section key={group.group} className="gap-medium flex flex-col">
+                    <h3 className="px-medium typo-caption1-medium text-gray-600">{group.label}</h3>
+                    <ChipOptions
+                      options={group.items}
+                      selected={selected.hashtag}
+                      onToggle={(value) => onToggle("hashtag", value)}
+                    />
+                  </section>
+                ))}
+            </>
           )}
         </div>
       </div>
 
       <div className="gap-medium2 flex flex-col self-stretch">
-        {/* 고른 항목 칩 줄: 없으면 숨김, 많으면 가로 스크롤. ✕(칩)를 누르면 해제 */}
         {tags.length > 0 && (
           <div className="px-medium gap-medium2 flex [scrollbar-width:none] overflow-x-auto [&::-webkit-scrollbar]:hidden">
-            {tags.map(({ key, value }, i) => (
-              <Fragment key={`${key}-${value}`}>
-                {/* 탭(묶음)이 바뀌는 자리에 세로 구분선 */}
-                {i > 0 && tags[i - 1].key !== key && (
-                  <span aria-hidden="true" className="h-4 w-px shrink-0 self-center bg-gray-300" />
-                )}
-                <FilterTagChip label={value} onClick={() => onToggle(key, value)} />
-              </Fragment>
-            ))}
+            {tags.map(({ key, value }, i) => {
+              const label = options[key].find((item) => item.code === value)?.label;
+              if (!label) return null;
+              return (
+                <Fragment key={`${key}-${value}`}>
+                  {i > 0 && tags[i - 1].key !== key && (
+                    <span
+                      aria-hidden="true"
+                      className="h-4 w-px shrink-0 self-center bg-gray-300"
+                    />
+                  )}
+                  <FilterTagChip label={label} onClick={() => onToggle(key, value)} />
+                </Fragment>
+              );
+            })}
           </div>
         )}
 
-        {/* 하단 버튼 */}
         <div className="px-medium gap-medium flex">
           <button
             type="button"
@@ -131,7 +151,11 @@ export default function DesignFilterSheet({
           >
             초기화
           </button>
-          <Button onClick={onApply} className="flex-1 cursor-pointer">
+          <Button
+            disabled={!filterQuery.isSuccess}
+            onClick={onApply}
+            className="flex-1 cursor-pointer"
+          >
             적용하기
           </Button>
         </div>

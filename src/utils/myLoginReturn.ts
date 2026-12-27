@@ -2,6 +2,7 @@ const KEY = "nailroad:my-login-return";
 
 export function rememberMyLogin() {
   try {
+    sessionStorage.removeItem("nailroad:quote-return");
     sessionStorage.setItem(KEY, "/my");
   } catch {
     // 저장소 사용 불가
