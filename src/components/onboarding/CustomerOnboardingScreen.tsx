@@ -182,25 +182,19 @@ export default function CustomerOnboardingScreen() {
                       className="rounded-medium2 relative w-full cursor-pointer overflow-hidden bg-gray-200 disabled:cursor-not-allowed disabled:opacity-60"
                       style={{ aspectRatio: `166 / ${height}` }}
                     >
-                      {image ? (
-                        <Image
-                          src={image}
-                          alt=""
-                          fill
-                          sizes="(max-width: 480px) calc((100vw - 44px) / 2), 218px"
-                          className="object-cover"
-                        />
-                      ) : (
-                        <span className="typo-body1-semibold absolute inset-0 flex items-center justify-center text-gray-600">
-                          {label}
-                        </span>
-                      )}
+                      <Image
+                        src={image}
+                        alt=""
+                        fill
+                        sizes="(max-width: 480px) calc((100vw - 44px) / 2), 218px"
+                        className="object-cover"
+                      />
                       {selected && (
                         <span className="absolute inset-0 bg-black/24" aria-hidden="true" />
                       )}
                       <SelectionCircleIcon
                         active={selected}
-                        className={`absolute top-3 right-[9px] ${image ? "text-white" : selected ? "text-primary-500" : "text-gray-500"}`}
+                        className="absolute top-3 right-[9px] text-white"
                       />
                       {!available && !filters.isPending && !filters.isError && (
                         <span className="typo-caption1-medium absolute inset-x-0 bottom-2 text-gray-600">
