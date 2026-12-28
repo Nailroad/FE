@@ -76,7 +76,7 @@ export default function QuoteGuard({ children }: { children: ReactNode }) {
 
   if (session.isPending)
     return (
-      <p role="status" className="p-medium">
+      <p role="status" className="sr-only">
         로그인 상태를 확인하고 있어요.
       </p>
     );

@@ -39,7 +39,11 @@ export default function DesignDetailContainer({ designId }: DesignDetailContaine
   }
 
   if (isPending) {
-    return <StatusMessage>디자인 정보를 불러오는 중이에요.</StatusMessage>;
+    return (
+      <StatusMessage>
+        <span role="status" className="sr-only">디자인 정보를 불러오는 중이에요.</span>
+      </StatusMessage>
+    );
   }
 
   if (isError || !data) {
@@ -85,7 +89,7 @@ export default function DesignDetailContainer({ designId }: DesignDetailContaine
 
 function StatusMessage({ children }: { children: ReactNode }) {
   return (
-    <main className="bg-gray-0 px-medium typo-body2-medium flex min-h-dvh flex-col items-center justify-center gap-3 text-gray-600">
+    <main className="bg-gray-0 px-medium typo-body2-medium flex min-h-[var(--app-height)] flex-col items-center justify-center gap-3 text-gray-600">
       {children}
     </main>
   );

@@ -35,9 +35,9 @@ export default function SocialAuthOptions({
                 width={24}
                 height={24}
                 unoptimized
-                className="shrink-0"
+                className="block size-6 shrink-0 object-contain"
               />
-              {label}로 로그인
+              <span className="leading-6 whitespace-nowrap">{label}로 로그인</span>
             </button>
           );
         })}

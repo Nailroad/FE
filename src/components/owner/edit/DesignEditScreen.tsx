@@ -27,7 +27,7 @@ export default function DesignEditScreen() {
           드래그하여 고객 화면에 노출되는 순서를 변경할 수 있어요
         </p>
         {designs.query.isPending ? (
-          <ContentNotice message="디자인을 불러오고 있어요." />
+          <ContentNotice loading message="디자인을 불러오고 있어요." />
         ) : designs.query.isError && !designs.query.data ? (
           <ContentNotice
             error
@@ -46,6 +46,11 @@ export default function DesignEditScreen() {
         {designs.error && (
           <div role="alert" className="typo-body2-medium text-red-500">
             <p>{designs.error.message}</p>
+            {designs.photos.some((photo) => photo.file) && (
+              <p className="mt-1 text-gray-600">
+                선택한 사진은 유지됩니다. 잠시 후 저장 버튼으로 다시 시도해 주세요.
+              </p>
+            )}
             <button
               type="button"
               className="mt-2 cursor-pointer underline"

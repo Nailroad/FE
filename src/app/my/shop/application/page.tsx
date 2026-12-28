@@ -24,7 +24,7 @@ export default function ShopApplicationPage() {
     : [];
 
   return (
-    <main className="bg-gray-0 flex flex-1 flex-col pt-[env(safe-area-inset-top)]">
+    <main className="bg-gray-0 flex flex-1 flex-col">
       <MyBackBar title="신청 정보" href="/my" />
       {session.isError ? (
         <ContentNotice
@@ -33,7 +33,7 @@ export default function ShopApplicationPage() {
           onRetry={() => void session.refetch()}
         />
       ) : session.isPending ? (
-        <ContentNotice message="로그인 상태를 확인하고 있어요." />
+        <ContentNotice loading message="로그인 상태를 확인하고 있어요." />
       ) : !user ? (
         <Link href="/login" className="p-medium underline">
           로그인하기
@@ -47,7 +47,7 @@ export default function ShopApplicationPage() {
           onRetry={() => void query.refetch()}
         />
       ) : query.isPending ? (
-        <ContentNotice message="신청 정보를 불러오고 있어요." />
+        <ContentNotice loading message="신청 정보를 불러오고 있어요." />
       ) : !shop ? (
         <ContentNotice message="등록한 샵 신청 정보가 없어요." />
       ) : (

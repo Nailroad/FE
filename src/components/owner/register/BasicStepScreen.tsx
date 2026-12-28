@@ -10,7 +10,7 @@ import Button from "@/components/common/Button";
 import BasicInfoSection from "@/components/owner/basic/BasicInfoSection";
 import ShopRegisterHeader from "@/components/owner/register/ShopRegisterHeader";
 import { useShopRegister } from "@/components/owner/register/ShopRegisterProvider";
-import { isBasicInfoValid } from "@/components/owner/shopInfo";
+import { getBasicInfoError } from "@/components/owner/shopInfo";
 import BottomActionBar from "@/components/quote/BottomActionBar";
 import { useShopManagementActions } from "@/hooks/useOwnerShopManagement";
 
@@ -24,7 +24,8 @@ export default function BasicStepScreen() {
   const { shopId, basic, setBasic, savedBasic, photosReadOnly } = useShopRegister();
   const actions = useShopManagementActions(shopId);
 
-  const canNext = isBasicInfoValid(basic);
+  const validationError = getBasicInfoError(basic);
+  const canNext = validationError === null;
   async function next() {
     try {
       await actions.save({ type: "basic", value: basic, original: savedBasic });
@@ -45,6 +46,11 @@ export default function BasicStepScreen() {
       </div>
 
       <BottomActionBar>
+        {validationError && (
+          <p role="status" className="typo-body2-medium text-gray-600">
+            {validationError}
+          </p>
+        )}
         {actions.error && (
           <p role="alert" className="typo-body2-medium text-red-500">
             {actions.error.message}

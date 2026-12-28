@@ -36,7 +36,7 @@ export default function ShopSearchScreen() {
   };
 
   return (
-    <main className="flex min-h-dvh flex-col bg-white pt-4">
+    <main className="flex min-h-[var(--app-height)] flex-col bg-white pt-4">
       <div className="px-medium">
         <SearchField
           variant="plain"
@@ -46,6 +46,7 @@ export default function ShopSearchScreen() {
             if (!value) search("");
           }}
           onSearch={search}
+          onBack={() => router.replace("/shop")}
           placeholder="샵 이름 / 지역 검색"
         />
       </div>

@@ -118,7 +118,7 @@ export type ShopDetailResponse = {
   prices: ShopPriceDto[];
   /** 등록순 */
   designers: DesignerResponse[];
-  averageRating: number;
+  averageRating: number | null;
   reviewCount: number;
   likeCount: number;
   isLiked: boolean;
@@ -149,7 +149,7 @@ export type ShopListItem = {
   longitude: number;
   status: ShopStatus;
   imageUrls: string[];
-  averageRating: number;
+  averageRating: number | null;
   reviewCount: number;
   isLiked: boolean;
 };

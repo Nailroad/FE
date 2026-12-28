@@ -4,6 +4,7 @@
  */
 
 import type { DayOfWeek } from "@/types/shop";
+import { isValidShopPhone } from "@/utils/formatPhone";
 
 /** 매장 / 포트폴리오 사진. 새로 올린 사진은 file + 미리보기(blob:) URL */
 export type ShopPhoto = { id: string; src: string; file?: File; imageKey?: string };
@@ -67,19 +68,15 @@ export type ShopDesigner = {
 };
 
 /** 기본 정보 필수값: 사진 1장 이상 + 영업정보 + 매장 연락처 + 매장 소개 (이벤트 · 편의시설은 선택) */
-export const isBasicInfoValid = (basic: ShopBasicInfo) =>
-  basic.photos.length > 0 &&
-  basic.isOpen !== undefined &&
-  /^(?:(?:02|0[3-6][0-9]|050[0-9])[0-9]{3,4}|070[0-9]{4}|14|1[568][0-9]{2})[0-9]{4}$/.test(
-    basic.storePhone.replaceAll("-", ""),
-  ) &&
-  !!basic.intro.trim() &&
-  basic.intro.trim().length <= 200 &&
-  Object.values(basic.hours).length > 0 &&
-  Object.values(basic.hours).every(
+export function getBasicInfoError(basic: ShopBasicInfo) {
+  if (!basic.photos.length) return "매장 사진을 1장 이상 추가해주세요.";
+  if (basic.isOpen === undefined) return "영업 상태를 선택해주세요.";
+  if (!isValidShopPhone(basic.storePhone)) return "매장 연락처 형식을 확인해주세요.";
+  if (!basic.intro.trim() || basic.intro.trim().length > 200) return "매장 소개를 1~200자로 입력해주세요.";
+  if (!Object.values(basic.hours).length || !Object.values(basic.hours).every(
     (day) => day.closed || (!!day.open && !!day.close && day.open !== day.close),
-  ) &&
-  basic.events.every(
+  )) return "영업시간의 오픈·마감 시간 또는 휴무일을 설정해주세요.";
+  if (!basic.events.every(
     (event) =>
       event.name.trim() &&
       event.name.length <= 255 &&
@@ -88,7 +85,11 @@ export const isBasicInfoValid = (basic: ShopBasicInfo) =>
       event.discount <= 2147483647 &&
       (event.discountType !== "percent" || event.discount <= 100) &&
       event.description.length <= 50,
-  );
+  )) return "이벤트 이름, 할인 금액 또는 설명을 확인해주세요.";
+  return null;
+}
+
+export const isBasicInfoValid = (basic: ShopBasicInfo) => getBasicInfoError(basic) === null;
 
 /** 가격 정보 필수값: 메뉴명 + 가격을 다 쓴 줄이 1개 이상 */
 export const hasValidMenu = (menus: ShopMenu[]) =>

@@ -136,7 +136,7 @@ export default function BasicInfoSection({
           value={formatPhone(value.storePhone)}
           // 저장은 숫자만, 보여줄 때만 하이픈
           onChange={(e) =>
-            onChange({ ...value, storePhone: e.target.value.replace(/\D/g, "").slice(0, 12) })
+            onChange({ ...value, storePhone: e.target.value.replace(/\D/g, "") })
           }
           placeholder="매장 연락처를 입력해주세요"
           className={`${FIELD} bg-white text-gray-900 placeholder:text-gray-500`}

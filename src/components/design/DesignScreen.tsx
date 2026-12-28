@@ -99,7 +99,7 @@ export default function DesignScreen({ header }: DesignScreenProps) {
       />
       <DesignTotalNumber total={data?.pages[0]?.totalCount} />
       {isPending ? (
-        <p role="status" className="typo-body2-medium py-large text-center text-gray-500">
+        <p role="status" className="sr-only">
           불러오는 중...
         </p>
       ) : isError && designs.length === 0 ? (
@@ -127,7 +127,7 @@ export default function DesignScreen({ header }: DesignScreenProps) {
       )}
       <div ref={sentinelRef} aria-hidden="true" />
       {isFetchingNextPage && (
-        <p role="status" className="typo-caption1-medium text-center text-gray-500">
+        <p role="status" className="sr-only">
           더 불러오는 중...
         </p>
       )}

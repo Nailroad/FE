@@ -46,15 +46,15 @@ const HEADINGS: Record<OwnerReservationStatus, { title: string; description: str
 export default function OwnerReservationDetailScreen({ reservationId }: { reservationId: number }) {
   const { session, query } = useOwnerReservation(reservationId);
 
-  const notice = (message: string, onRetry?: () => void) => (
-    <main className="bg-gray-0 flex min-h-dvh flex-col justify-center">
-      <ContentNotice message={message} onRetry={onRetry} error={!!onRetry} />
+  const notice = (message: string, onRetry?: () => void, loading = false) => (
+    <main className="bg-gray-0 flex min-h-[var(--app-height)] flex-col justify-center">
+      <ContentNotice message={message} onRetry={onRetry} error={!!onRetry} loading={loading} />
     </main>
   );
 
-  if (session.isPending) return notice("불러오는 중이에요.");
+  if (session.isPending) return notice("불러오는 중이에요.", undefined, true);
   if (!session.data) return notice("로그인이 필요해요.");
-  if (query.isPending) return notice("불러오는 중이에요.");
+  if (query.isPending) return notice("불러오는 중이에요.", undefined, true);
   if (!query.data) return notice("예약을 불러오지 못했어요.", () => void query.refetch());
 
   return <ReservationDetail reservation={toReservation(query.data)} />;
@@ -78,7 +78,7 @@ function ReservationDetail({ reservation }: { reservation: OwnerReservation }) {
   }
 
   return (
-    <main className="bg-gray-0 flex min-h-dvh flex-col gap-6 pt-[env(safe-area-inset-top)] [&_button:enabled]:cursor-pointer">
+    <main className="bg-gray-0 flex min-h-[var(--app-height)] flex-col gap-6 [&_button:enabled]:cursor-pointer">
       <DetailHeader backHref={LIST_HREF} title={title} description={description}>
         {status === "deposit" && reservation.depositDeadline !== null && (
           <DepositCountdown

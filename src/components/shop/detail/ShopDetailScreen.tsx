@@ -59,9 +59,12 @@ export default function ShopDetailScreen() {
 
   if (!data) {
     return (
-      <main className="flex min-h-dvh flex-col bg-white">
+      <main className="flex min-h-[var(--app-height)] flex-col bg-white">
         {topBar}
-        <p className="typo-body2-medium py-10 text-center text-gray-600">
+        <p
+          role={isPending ? "status" : "alert"}
+          className={isPending ? "sr-only" : "typo-body2-medium py-10 text-center text-gray-600"}
+        >
           {isPending ? "불러오는 중..." : "샵 정보를 불러오지 못했어요."}
         </p>
       </main>
@@ -74,7 +77,7 @@ export default function ShopDetailScreen() {
   const Panel = TAB_PANELS[tab];
 
   return (
-    <main className="flex min-h-dvh flex-col bg-white">
+    <main className="flex min-h-[var(--app-height)] flex-col bg-white">
       {topBar}
 
       <div className="flex flex-col gap-8">

@@ -58,7 +58,7 @@ export default function SettingsPage() {
   }
 
   return (
-    <main className="bg-gray-0 flex flex-1 flex-col pt-[env(safe-area-inset-top)]">
+    <main className="bg-gray-0 flex flex-1 flex-col">
       <TopBar
         title="설정"
         left={
@@ -83,7 +83,7 @@ export default function SettingsPage() {
             onRetry={() => void session.refetch()}
           />
         ) : session.isPending ? (
-          <ContentNotice message="로그인 상태를 확인하고 있어요." />
+          <ContentNotice loading message="로그인 상태를 확인하고 있어요." />
         ) : session.data ? (
           <>
             <button

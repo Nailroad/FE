@@ -38,7 +38,7 @@ const REGISTER_STEPS = ["basic", "price", "design", "designer"];
 
 export function ShopManagementProvider(props: { children: ReactNode; registration?: boolean }) {
   return (
-    <Suspense fallback={<ContentNotice message="샵 정보를 불러오고 있어요." />}>
+    <Suspense fallback={<ContentNotice loading message="샵 정보를 불러오고 있어요." />}>
       <ShopManagementGate {...props} />
     </Suspense>
   );
@@ -71,7 +71,7 @@ function ShopManagementGate({
     if (redirectPath) router.replace(redirectPath);
   }, [redirectPath, router]);
 
-  if (session.isPending) return <ContentNotice message="로그인 상태를 확인하고 있어요." />;
+  if (session.isPending) return <ContentNotice loading message="로그인 상태를 확인하고 있어요." />;
   if (session.isError)
     return (
       <ContentNotice
@@ -88,7 +88,7 @@ function ShopManagementGate({
     );
   if (user.accountType !== "SHOP_OWNER" || !user.onboardingComplete)
     return <ContentNotice error message="사장님 계정으로 이용해 주세요." />;
-  if (ownerShop.isPending) return <ContentNotice message="샵 정보를 불러오고 있어요." />;
+  if (ownerShop.isPending) return <ContentNotice loading message="샵 정보를 불러오고 있어요." />;
   if (ownerShop.isError && ownerShop.data === undefined)
     return (
       <ContentNotice
@@ -106,7 +106,7 @@ function ShopManagementGate({
         </Link>
       </div>
     );
-  if (detail.isPending) return <ContentNotice message="샵 상세 정보를 불러오고 있어요." />;
+  if (detail.isPending) return <ContentNotice loading message="샵 상세 정보를 불러오고 있어요." />;
   if (detail.isError && !detail.data)
     return (
       <ContentNotice
@@ -118,6 +118,7 @@ function ShopManagementGate({
   if (shop.completedSteps > 0 && !detail.data)
     return (
       <ContentNotice
+        loading={detail.isFetching}
         error={!detail.isFetching}
         message={
           detail.isFetching
@@ -127,7 +128,7 @@ function ShopManagementGate({
         onRetry={() => void detail.refetch()}
       />
     );
-  if (redirectPath) return <ContentNotice message="샵 정보 등록 화면으로 이동하고 있어요." />;
+  if (redirectPath) return <ContentNotice loading message="샵 정보 등록 화면으로 이동하고 있어요." />;
 
   return (
     <ManagementContent

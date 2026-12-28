@@ -109,7 +109,7 @@ export function PaymentsScreen() {
           />
         </div>
         {query.isPending ? (
-          <ContentNotice message="불러오는 중이에요." />
+          <ContentNotice loading message="불러오는 중이에요." />
         ) : query.isError ? (
           <ContentNotice error message={query.error.message} onRetry={() => void query.refetch()} />
         ) : tab === "refund" ? (
@@ -228,7 +228,7 @@ export function RefundDetailScreen() {
   const [confirm, setConfirm] = useState(false);
   const mutation = useAdminAction(completeRefund);
   const [copied, setCopied] = useState(false);
-  if (query.isPending) return <ContentNotice message="불러오는 중이에요." />;
+  if (query.isPending) return <ContentNotice loading message="불러오는 중이에요." />;
   if (query.isError)
     return (
       <ContentNotice error message={query.error.message} onRetry={() => void query.refetch()} />

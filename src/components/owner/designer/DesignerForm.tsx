@@ -21,7 +21,7 @@ import BottomActionBar from "@/components/quote/BottomActionBar";
 const INTRO_MAX = 50;
 
 const FIELD =
-  "rounded-medium typo-body2-medium p-small2 w-full border border-gray-300 bg-white text-gray-900 placeholder:text-gray-500 focus:outline-none";
+  "rounded-medium typo-body2-medium p-small2 w-full min-w-0 border border-gray-300 bg-white text-gray-900 placeholder:text-gray-500 focus:outline-none";
 
 type DesignerFormProps = {
   title: string;
@@ -82,7 +82,7 @@ export default function DesignerForm({
   };
 
   return (
-    <main className="bg-gray-0 flex flex-1 flex-col">
+    <main className="bg-gray-0 flex w-full min-w-0 flex-1 flex-col">
       <TopBar
         title={title}
         left={
@@ -110,7 +110,7 @@ export default function DesignerForm({
         }
       />
 
-      <fieldset disabled={saving} className="p-medium gap-large flex flex-col">
+      <fieldset disabled={saving} className="p-medium gap-large flex w-full min-w-0 flex-col">
         {/* 프로필 사진 */}
         <div className="py-medium flex justify-center">
           <button
@@ -191,7 +191,7 @@ export default function DesignerForm({
               }}
               maxLength={255}
               placeholder="특기를 입력해주세요"
-              className="min-w-0 flex-1 bg-transparent placeholder:text-gray-500 focus:outline-none"
+              className="w-0 min-w-0 flex-1 bg-transparent placeholder:text-gray-500 focus:outline-none"
             />
             <button
               type="button"
@@ -206,14 +206,14 @@ export default function DesignerForm({
               {specialties.map((item) => (
                 <li
                   key={item}
-                  className="rounded-small gap-small typo-body2-semibold flex items-center bg-gray-100 px-2 py-1 text-gray-900"
+                  className="rounded-small gap-small typo-body2-semibold flex max-w-full min-w-0 items-center bg-gray-100 px-2 py-1 text-gray-900"
                 >
-                  {item}
+                  <span className="min-w-0 break-all">{item}</span>
                   <button
                     type="button"
                     aria-label={`${item} 삭제`}
                     onClick={() => setSpecialties(specialties.filter((s) => s !== item))}
-                    className="flex size-5 cursor-pointer items-center justify-center text-gray-600"
+                    className="flex size-5 shrink-0 cursor-pointer items-center justify-center text-gray-600"
                   >
                     <CloseIcon size={10} />
                   </button>

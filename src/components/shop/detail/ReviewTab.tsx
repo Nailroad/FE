@@ -13,14 +13,14 @@ import type { ShopDetail } from "@/types/shop";
 
 const EMPTY_COUNTS = [5, 4, 3, 2, 1].map((rating) => ({ rating, count: 0 }));
 
-function Stars({ rating, size, className = "" }: { rating: number; size: number; className?: string }) {
+function Stars({ rating, size, className = "" }: { rating: number | null; size: number; className?: string }) {
   return (
-    <span aria-label={`별점 ${rating}점`} className={`flex items-center ${className}`}>
+    <span aria-label={rating === null ? "등록된 리뷰 없음" : `별점 ${rating}점`} className={`flex items-center ${className}`}>
       {[1, 2, 3, 4, 5].map((star) => (
         <StarFillIcon
           key={star}
           size={size}
-          className={star <= Math.round(rating) ? "text-[#ed5564]" : "text-gray-300"}
+          className={rating !== null && star <= Math.round(rating) ? "text-[#ed5564]" : "text-gray-300"}
         />
       ))}
     </span>
@@ -125,7 +125,7 @@ export default function ReviewTab({ shop }: { shop: ShopDetail }) {
         ))}
       </ul>
       {reviewsQuery.isPending ? (
-        <p className="typo-body2-medium px-medium py-10 text-center text-gray-600">불러오는 중...</p>
+        <p role="status" className="sr-only">불러오는 중...</p>
       ) : reviewsQuery.isError ? (
         <p className="typo-body2-medium px-medium py-10 text-center text-gray-600">
           리뷰를 불러오지 못했어요.

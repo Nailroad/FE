@@ -63,10 +63,10 @@ export default function MatchingScreen({
     );
   }
 
-  if (session.isPending || redirectToOwner) return <ContentNotice message="불러오는 중이에요." />;
+  if (session.isPending || redirectToOwner) return <ContentNotice loading message="불러오는 중이에요." />;
 
   return (
-    <main className="bg-gray-0 flex flex-1 flex-col pt-[env(safe-area-inset-top)] [&_a[href]]:cursor-pointer [&_button:enabled]:cursor-pointer">
+    <main className="bg-gray-0 flex flex-1 flex-col [&_a[href]]:cursor-pointer [&_button:enabled]:cursor-pointer">
       <header className="px-medium flex h-14 items-center justify-between">
         <h1 className="typo-heading1-bold">매칭</h1>
         {ownerId !== undefined && <MatchingModeSwitch mode="customer" userId={ownerId} tab={tab} />}
@@ -97,7 +97,7 @@ function EstimateList({ filter }: { filter: QuoteFilter }) {
             replace
             scroll={false}
             aria-current={filter.value === value ? "true" : undefined}
-            className={`typo-caption1-medium sm:typo-body2-medium flex min-h-8 min-w-0 flex-1 items-center justify-center rounded-full px-1 text-center whitespace-nowrap ${filter.value === value ? "text-gray-0 bg-gray-900" : "text-gray-600"}`}
+            className={`typo-body2-medium flex min-h-8 min-w-0 flex-1 items-center justify-center rounded-full px-1 text-center whitespace-nowrap ${filter.value === value ? "text-gray-0 bg-gray-900" : "text-gray-600"}`}
           >
             {label}
           </Link>

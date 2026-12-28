@@ -32,12 +32,12 @@ export default function PriceStepScreen() {
   }
 
   return (
-    <main className="bg-gray-0 flex flex-1 flex-col">
+    <main className="bg-gray-0 flex w-full min-w-0 flex-1 flex-col">
       <ShopRegisterHeader step={2} total={4} />
 
       <div className="p-medium gap-large flex flex-col">
         <h1 className="typo-heading1-semibold text-gray-900">가격 정보</h1>
-        <fieldset disabled={actions.isPending}>
+        <fieldset disabled={actions.isPending} className="w-full min-w-0">
           <PriceInfoSection value={menus} onChange={setMenus} />
         </fieldset>
       </div>

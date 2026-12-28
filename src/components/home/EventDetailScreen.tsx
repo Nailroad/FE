@@ -13,10 +13,10 @@ export default function EventDetailScreen({ eventId }: { eventId: number }) {
   const unavailable = query.error instanceof ApiError && query.error.status === 404;
 
   return (
-    <main className="bg-gray-0 flex flex-1 flex-col pt-[env(safe-area-inset-top)]">
+    <main className="bg-gray-0 flex flex-1 flex-col">
       <MyBackBar title="이벤트" href="/home" />
       {query.isPending ? (
-        <ContentNotice message="이벤트를 불러오고 있어요." />
+        <ContentNotice loading message="이벤트를 불러오고 있어요." />
       ) : unavailable ? (
         <ContentNotice error message="이벤트를 찾을 수 없어요." />
       ) : event ? (

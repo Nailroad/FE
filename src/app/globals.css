@@ -26,3 +26,44 @@ body {
     opacity: 0;
   }
 }
+
+:root {
+  --app-height: calc(100dvh - env(safe-area-inset-top, 0px));
+}
+
+html,
+body {
+  background: var(--background);
+  overscroll-behavior: none;
+  overflow-x: clip;
+}
+
+.app-shell {
+  min-height: 100dvh;
+  padding-top: env(safe-area-inset-top, 0px);
+}
+
+.app-shell::before {
+  content: "";
+  position: fixed;
+  inset: 0 0 auto;
+  height: env(safe-area-inset-top, 0px);
+  background: var(--background);
+  pointer-events: none;
+  z-index: 100;
+}
+
+@media (min-width: 481px) {
+  html,
+  body {
+    background: var(--color-gray-200);
+  }
+}
+
+@media (max-width: 480px), (pointer: coarse) {
+  input:not([type="checkbox"], [type="radio"], [type="range"], [type="file"], [type="hidden"]),
+  textarea,
+  select {
+    font-size: max(16px, 1em);
+  }
+}

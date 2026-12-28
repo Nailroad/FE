@@ -229,7 +229,7 @@ export default function SignupDetailsScreen({
     const isOwner = memberType === "owner";
 
     return (
-      <main className="bg-gray-0 flex min-h-dvh flex-col pt-[env(safe-area-inset-top)]">
+      <main className="bg-gray-0 flex min-h-[var(--app-height)] flex-col">
         <SignupBackBar href="/home" />
         <div className="px-medium flex flex-1 flex-col items-center gap-8 pt-[clamp(64px,19dvh,157px)] pb-[max(34px,env(safe-area-inset-bottom))]">
           <div className="gap-xlarge flex flex-col items-center text-center">
@@ -260,7 +260,7 @@ export default function SignupDetailsScreen({
 
   if (auth.isPending)
     return (
-      <p role="status" className="p-medium">
+      <p role="status" className="sr-only">
         로그인 상태를 확인하고 있어요.
       </p>
     );
@@ -273,7 +273,7 @@ export default function SignupDetailsScreen({
   }
 
   return (
-    <main className="bg-gray-0 flex min-h-dvh flex-col pt-[env(safe-area-inset-top)]">
+    <main className="bg-gray-0 flex min-h-[var(--app-height)] flex-col">
       <SignupBackBar href={previousHref} />
       <div className="px-medium gap-medium2 flex flex-col text-center">
         <h1 className="typo-title1-semibold">추가정보</h1>
@@ -436,7 +436,7 @@ export default function SignupDetailsScreen({
           )}
         </div>
         <div className="mt-[64px] mb-8">
-          {termsQuery.isPending ? <p role="status">약관을 불러오고 있어요.</p> : null}
+          {termsQuery.isPending ? <p role="status" className="sr-only">약관을 불러오고 있어요.</p> : null}
           {termsQuery.isError || (termsQuery.isSuccess && terms.length === 0) ? (
             <div role="status">
               약관을 불러오지 못했어요.{" "}

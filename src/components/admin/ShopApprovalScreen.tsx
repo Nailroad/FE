@@ -74,7 +74,7 @@ export default function ShopApprovalScreen() {
           <p className="typo-body2-medium text-gray-600">총 {shops.length}건</p>
         </div>
         {list.isPending ? (
-          <ContentNotice message="불러오는 중이에요." />
+          <ContentNotice loading message="불러오는 중이에요." />
         ) : list.isError ? (
           <ContentNotice error message={list.error.message} onRetry={() => void list.refetch()} />
         ) : shops.length === 0 ? (
@@ -122,6 +122,7 @@ export default function ShopApprovalScreen() {
       {detailId !== null && !detail && (
         <MyDialog label="입점 신청 상세" onDismiss={() => setDetailId(null)}>
           <ContentNotice
+            loading={detailQuery.isPending}
             error={detailQuery.isError}
             message={detailQuery.error?.message ?? "불러오는 중이에요."}
             onRetry={detailQuery.isError ? () => void detailQuery.refetch() : undefined}

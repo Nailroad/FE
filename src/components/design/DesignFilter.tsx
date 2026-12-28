@@ -101,7 +101,7 @@ export default function DesignFilter({ header, applied, onApply, filterQuery }: 
         - pb + 같은 크기의 -mb: 고정됐을 때만 칩 아래 12px 흰 여백이 생기고, 평소 간격은 그대로
         - 바텀시트는 고정 영역 밖에 둬야 네브바보다 위에 뜸
       */}
-      <div className="bg-background gap-medium2 sticky top-0 z-20 -mb-3 flex flex-col pb-3">
+      <div className="bg-background gap-medium2 sticky top-[env(safe-area-inset-top)] z-20 -mb-3 flex flex-col pb-3">
         {header}
         <DesignFilterBar counts={counts} onFilterClick={handleFilterClick} />
       </div>

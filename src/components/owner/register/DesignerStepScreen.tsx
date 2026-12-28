@@ -22,7 +22,7 @@ export default function DesignerStepScreen() {
   const { designers, completedSteps } = useShopRegister();
 
   return (
-    <main className="bg-gray-0 flex flex-1 flex-col">
+    <main className="bg-gray-0 flex w-full min-w-0 flex-1 flex-col">
       <ShopRegisterHeader step={4} total={4} />
 
       <div className="p-medium gap-large flex flex-col">
@@ -35,6 +35,15 @@ export default function DesignerStepScreen() {
       </div>
 
       <BottomActionBar>
+        {designers.length === 0 ? (
+          <p role="status" className="typo-body2-medium text-gray-600">
+            디자이너를 1명 이상 등록해주세요.
+          </p>
+        ) : completedSteps < 4 ? (
+          <p role="status" className="typo-body2-medium text-gray-600">
+            샵 등록 완료 상태를 확인하지 못했어요. 다시 접속한 후 확인해 주세요.
+          </p>
+        ) : null}
         <Button
           disabled={designers.length === 0 || completedSteps < 4}
           onClick={() => router.replace("/my")}

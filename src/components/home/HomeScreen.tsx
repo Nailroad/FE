@@ -82,7 +82,7 @@ export default function HomeScreen({ notificationHref = "/notifications" }: Home
             onRetry={() => void session.refetch()}
           />
         ) : session.isPending || (isLoggedIn && recommendations.isPending) ? (
-          <ContentNotice message="맞춤형 네일을 불러오고 있어요." />
+          <ContentNotice loading message="맞춤형 네일을 불러오고 있어요." />
         ) : isLoggedIn && recommendations.isError && !recommendations.data ? (
           <ContentNotice
             error
@@ -121,7 +121,7 @@ export default function HomeScreen({ notificationHref = "/notifications" }: Home
       <section className="mt-[40px]">
         <SectionHeader title="매거진" href="/magazine" />
         {magazineQuery.isPending ? (
-          <ContentNotice message="매거진을 불러오고 있어요." />
+          <ContentNotice loading message="매거진을 불러오고 있어요." />
         ) : magazineQuery.isError && !magazineQuery.data ? (
           <ContentNotice
             error
