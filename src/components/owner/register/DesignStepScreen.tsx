@@ -40,7 +40,7 @@ export default function DesignStepScreen() {
           </p>
         </div>
         {designs.query.isPending ? (
-          <ContentNotice message="디자인을 불러오고 있어요." />
+          <ContentNotice loading message="디자인을 불러오고 있어요." />
         ) : designs.query.isError && !designs.query.data ? (
           <ContentNotice
             error

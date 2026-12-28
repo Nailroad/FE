@@ -15,7 +15,7 @@ export default function CustomNailGrid() {
   const { changeLike, pending, error } = useDesignLike();
   const designs = query.data?.pages.flatMap((page) => page.items) ?? [];
 
-  if (session.isPending) return <ContentNotice message="로그인 상태를 확인하고 있어요." />;
+  if (session.isPending) return <ContentNotice loading message="로그인 상태를 확인하고 있어요." />;
   if (session.isError)
     return (
       <ContentNotice
@@ -26,7 +26,7 @@ export default function CustomNailGrid() {
     );
   if (!session.data?.user.onboardingComplete)
     return <CustomNailEmptyState className="min-h-[min(508px,65svh)]" />;
-  if (query.isPending) return <ContentNotice message="맞춤형 네일을 불러오고 있어요." />;
+  if (query.isPending) return <ContentNotice loading message="맞춤형 네일을 불러오고 있어요." />;
   if (query.isError && !query.data)
     return (
       <ContentNotice

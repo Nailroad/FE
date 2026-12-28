@@ -260,7 +260,7 @@ export default function SignupDetailsScreen({
 
   if (auth.isPending)
     return (
-      <p role="status" className="p-medium">
+      <p role="status" className="sr-only">
         로그인 상태를 확인하고 있어요.
       </p>
     );
@@ -436,7 +436,7 @@ export default function SignupDetailsScreen({
           )}
         </div>
         <div className="mt-[64px] mb-8">
-          {termsQuery.isPending ? <p role="status">약관을 불러오고 있어요.</p> : null}
+          {termsQuery.isPending ? <p role="status" className="sr-only">약관을 불러오고 있어요.</p> : null}
           {termsQuery.isError || (termsQuery.isSuccess && terms.length === 0) ? (
             <div role="status">
               약관을 불러오지 못했어요.{" "}

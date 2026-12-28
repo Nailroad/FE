@@ -39,7 +39,11 @@ export default function DesignDetailContainer({ designId }: DesignDetailContaine
   }
 
   if (isPending) {
-    return <StatusMessage>디자인 정보를 불러오는 중이에요.</StatusMessage>;
+    return (
+      <StatusMessage>
+        <span role="status" className="sr-only">디자인 정보를 불러오는 중이에요.</span>
+      </StatusMessage>
+    );
   }
 
   if (isError || !data) {

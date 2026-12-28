@@ -14,7 +14,7 @@ export default function DesignTab({ shop }: { shop: ShopDetailResponse }) {
   const query = usePublicShopDesigns(shop.shopId);
   const { changeLike, pending, error } = useDesignLike();
 
-  if (query.isPending) return <ContentNotice message="불러오는 중..." />;
+  if (query.isPending) return <ContentNotice loading message="불러오는 중..." />;
   if (query.isError)
     return (
       <ContentNotice

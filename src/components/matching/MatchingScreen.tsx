@@ -63,7 +63,7 @@ export default function MatchingScreen({
     );
   }
 
-  if (session.isPending || redirectToOwner) return <ContentNotice message="불러오는 중이에요." />;
+  if (session.isPending || redirectToOwner) return <ContentNotice loading message="불러오는 중이에요." />;
 
   return (
     <main className="bg-gray-0 flex flex-1 flex-col [&_a[href]]:cursor-pointer [&_button:enabled]:cursor-pointer">

@@ -46,15 +46,15 @@ const HEADINGS: Record<OwnerReservationStatus, { title: string; description: str
 export default function OwnerReservationDetailScreen({ reservationId }: { reservationId: number }) {
   const { session, query } = useOwnerReservation(reservationId);
 
-  const notice = (message: string, onRetry?: () => void) => (
+  const notice = (message: string, onRetry?: () => void, loading = false) => (
     <main className="bg-gray-0 flex min-h-[var(--app-height)] flex-col justify-center">
-      <ContentNotice message={message} onRetry={onRetry} error={!!onRetry} />
+      <ContentNotice message={message} onRetry={onRetry} error={!!onRetry} loading={loading} />
     </main>
   );
 
-  if (session.isPending) return notice("불러오는 중이에요.");
+  if (session.isPending) return notice("불러오는 중이에요.", undefined, true);
   if (!session.data) return notice("로그인이 필요해요.");
-  if (query.isPending) return notice("불러오는 중이에요.");
+  if (query.isPending) return notice("불러오는 중이에요.", undefined, true);
   if (!query.data) return notice("예약을 불러오지 못했어요.", () => void query.refetch());
 
   return <ReservationDetail reservation={toReservation(query.data)} />;

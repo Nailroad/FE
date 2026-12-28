@@ -125,7 +125,7 @@ export default function ReviewTab({ shop }: { shop: ShopDetail }) {
         ))}
       </ul>
       {reviewsQuery.isPending ? (
-        <p className="typo-body2-medium px-medium py-10 text-center text-gray-600">불러오는 중...</p>
+        <p role="status" className="sr-only">불러오는 중...</p>
       ) : reviewsQuery.isError ? (
         <p className="typo-body2-medium px-medium py-10 text-center text-gray-600">
           리뷰를 불러오지 못했어요.

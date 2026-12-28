@@ -48,7 +48,7 @@ export default function NotificationsScreen() {
       />
 
       {session.isPending ? (
-        <ContentNotice message="로그인 상태를 확인하고 있어요." />
+        <ContentNotice loading message="로그인 상태를 확인하고 있어요." />
       ) : session.isError ? (
         <ContentNotice
           message="로그인 상태를 확인하지 못했어요."
@@ -63,7 +63,7 @@ export default function NotificationsScreen() {
           </Link>
         </div>
       ) : query.isPending ? (
-        <ContentNotice message="알림을 불러오고 있어요." />
+        <ContentNotice loading message="알림을 불러오고 있어요." />
       ) : query.isError &&
         (!query.data || notifications.some((item) => item.notificationId < 0)) ? (
         <ContentNotice

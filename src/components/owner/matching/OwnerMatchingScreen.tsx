@@ -97,11 +97,11 @@ function listNotice({
   label: string;
   onRetry: () => void;
 }) {
-  if (sessionPending) return <ContentNotice message="불러오는 중이에요." />;
+  if (sessionPending) return <ContentNotice loading message="불러오는 중이에요." />;
   if (!signedIn) return <ContentNotice message="로그인이 필요해요." />;
   if (failed)
     return <ContentNotice error message={`${label}을 불러오지 못했어요.`} onRetry={onRetry} />;
-  if (pending) return <ContentNotice message="불러오는 중이에요." />;
+  if (pending) return <ContentNotice loading message="불러오는 중이에요." />;
   return null;
 }
 

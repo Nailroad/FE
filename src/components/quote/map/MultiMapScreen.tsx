@@ -188,9 +188,9 @@ export default function MultiMapScreen() {
       <div className="px-medium gap-medium2 absolute inset-x-0 bottom-[max(34px,env(safe-area-inset-bottom))] z-10 flex flex-col">
         <div className="flex items-end justify-between">
           {query.isPending ? (
-            <p role="status" className="bg-white px-3 py-2">
-              샵을 불러오는 중이에요.
-            </p>
+            <div>
+              <p role="status" className="sr-only">샵을 불러오는 중이에요.</p>
+            </div>
           ) : query.isError ? (
             <button type="button" onClick={() => query.refetch()} className="bg-white px-3 py-2">
               샵 조회 실패 · 다시 시도

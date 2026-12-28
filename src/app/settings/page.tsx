@@ -83,7 +83,7 @@ export default function SettingsPage() {
             onRetry={() => void session.refetch()}
           />
         ) : session.isPending ? (
-          <ContentNotice message="로그인 상태를 확인하고 있어요." />
+          <ContentNotice loading message="로그인 상태를 확인하고 있어요." />
         ) : session.data ? (
           <>
             <button

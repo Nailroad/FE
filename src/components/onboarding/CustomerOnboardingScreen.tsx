@@ -96,7 +96,7 @@ export default function CustomerOnboardingScreen() {
     }
   }
 
-  if (session.isPending) return <ContentNotice message="로그인 상태를 확인하고 있어요." />;
+  if (session.isPending) return <ContentNotice loading message="로그인 상태를 확인하고 있어요." />;
   if (session.isError)
     return (
       <ContentNotice
@@ -151,7 +151,7 @@ export default function CustomerOnboardingScreen() {
               </span>
             </div>
           </div>
-          {filters.isPending && <ContentNotice message="취향 항목을 불러오는 중이에요." />}
+          {filters.isPending && <ContentNotice loading message="취향 항목을 불러오는 중이에요." />}
           {filters.isError && (
             <ContentNotice
               error

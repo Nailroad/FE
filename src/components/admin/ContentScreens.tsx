@@ -141,7 +141,7 @@ export function ContentListScreen() {
             </span>
           </Link>
         ))}
-        {query.isPending && <ContentNotice message="불러오는 중이에요." />}
+        {query.isPending && <ContentNotice loading message="불러오는 중이에요." />}
         {query.isError && (
           <ContentNotice error message={query.error.message} onRetry={() => void query.refetch()} />
         )}
@@ -522,7 +522,7 @@ export function ContentDetailScreen() {
   const query = kind === "banner" ? eventsQuery : magazinesQuery;
   if (kind !== "banner" && kind !== "magazine")
     return <ContentNotice error message="콘텐츠를 찾을 수 없어요." />;
-  if (id !== "new" && query.isPending) return <ContentNotice message="불러오는 중이에요." />;
+  if (id !== "new" && query.isPending) return <ContentNotice loading message="불러오는 중이에요." />;
   if (id !== "new" && query.isError)
     return (
       <ContentNotice error message={query.error.message} onRetry={() => void query.refetch()} />

@@ -52,7 +52,7 @@ export default function MyScreen() {
       />
     );
   if (session.isPending || !user || !user.onboardingComplete)
-    return <ContentNotice message="로그인 상태를 확인하고 있어요." />;
+    return <ContentNotice loading message="로그인 상태를 확인하고 있어요." />;
 
   const isOwner = user.accountType === "SHOP_OWNER";
   const ownerContent = isOwner ? (
@@ -66,6 +66,7 @@ export default function MyScreen() {
       <OwnerMyContent shop={ownerShop.data} />
     ) : (
       <ContentNotice
+        loading
         message={
           ownerShop.isSuccess ? "샵 신청 화면으로 이동하고 있어요." : "샵 정보를 불러오고 있어요."
         }

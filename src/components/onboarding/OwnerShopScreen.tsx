@@ -184,7 +184,7 @@ export default function OwnerShopScreen({ fromMy = false }: { fromMy?: boolean }
         onRetry={() => void session.refetch()}
       />
     );
-  if (session.isPending) return <ContentNotice message="로그인 상태를 확인하고 있어요." />;
+  if (session.isPending) return <ContentNotice loading message="로그인 상태를 확인하고 있어요." />;
   if (!user)
     return (
       <Link href="/login" className="p-medium underline">
@@ -194,7 +194,7 @@ export default function OwnerShopScreen({ fromMy = false }: { fromMy?: boolean }
   if (!user.onboardingComplete || user.accountType !== "SHOP_OWNER")
     return <ContentNotice error message="사장님 계정으로 신청해 주세요." />;
   if (!complete && !mutation.isPending) {
-    if (ownerShop.isPending) return <ContentNotice message="샵 정보를 확인하고 있어요." />;
+    if (ownerShop.isPending) return <ContentNotice loading message="샵 정보를 확인하고 있어요." />;
     if (ownerShop.isError)
       return (
         <ContentNotice

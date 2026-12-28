@@ -239,7 +239,7 @@ export function ManagementScreen() {
             )}
           </>
         )}
-        {query.isPending && <ContentNotice message="불러오는 중이에요." />}
+        {query.isPending && <ContentNotice loading message="불러오는 중이에요." />}
         {query.isError && (
           <ContentNotice error message={query.error.message} onRetry={() => void query.refetch()} />
         )}
@@ -269,7 +269,7 @@ export function EstimateDetailScreen() {
     <main>
       <AdminHeader back="/admin/manage?kind=estimate" />
       {query.isPending ? (
-        <ContentNotice message="불러오는 중이에요." />
+        <ContentNotice loading message="불러오는 중이에요." />
       ) : query.isError ? (
         <ContentNotice error message={query.error.message} onRetry={() => void query.refetch()} />
       ) : !estimate ? (
@@ -378,7 +378,7 @@ export function ReservationDetailScreen() {
     <main>
       <AdminHeader back="/admin/manage?kind=reservation" />
       {query.isPending ? (
-        <ContentNotice message="불러오는 중이에요." />
+        <ContentNotice loading message="불러오는 중이에요." />
       ) : query.isError ? (
         <ContentNotice error message={query.error.message} onRetry={() => void query.refetch()} />
       ) : !reservation ? (

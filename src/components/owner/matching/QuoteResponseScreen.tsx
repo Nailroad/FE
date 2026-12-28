@@ -52,15 +52,15 @@ type Designer = { id: number; name: string };
 export default function QuoteResponseScreen({ quoteId }: { quoteId: number }) {
   const { session, shop, query } = useOwnerEstimate(quoteId);
 
-  const notice = (message: string, onRetry?: () => void) => (
+  const notice = (message: string, onRetry?: () => void, loading = false) => (
     <main className="bg-gray-0 flex min-h-[var(--app-height)] flex-col justify-center">
-      <ContentNotice message={message} onRetry={onRetry} error={!!onRetry} />
+      <ContentNotice message={message} onRetry={onRetry} error={!!onRetry} loading={loading} />
     </main>
   );
 
-  if (session.isPending) return notice("불러오는 중이에요.");
+  if (session.isPending) return notice("불러오는 중이에요.", undefined, true);
   if (!session.data) return notice("로그인이 필요해요.");
-  if (shop.isPending || (query.isPending && !query.isError)) return notice("불러오는 중이에요.");
+  if (shop.isPending || (query.isPending && !query.isError)) return notice("불러오는 중이에요.", undefined, true);
   if (!shop.data) return notice("샵 정보를 불러오지 못했어요.", () => void shop.refetch());
   if (!query.data) return notice("견적을 불러오지 못했어요.", () => void query.refetch());
 

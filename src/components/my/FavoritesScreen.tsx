@@ -52,7 +52,7 @@ export default function FavoritesScreen() {
           onRetry={() => void session.refetch()}
         />
       ) : !user?.onboardingComplete ? (
-        <ContentNotice message="로그인 상태를 확인하고 있어요." />
+        <ContentNotice loading message="로그인 상태를 확인하고 있어요." />
       ) : tab === "design" ? (
         <FavoriteDesigns />
       ) : (
@@ -75,7 +75,7 @@ function FavoriteDesigns() {
       : DEFAULT_IMAGE_SIZE),
   }));
 
-  if (query.isPending) return <ContentNotice message="찜한 디자인을 불러오고 있어요." />;
+  if (query.isPending) return <ContentNotice loading message="찜한 디자인을 불러오고 있어요." />;
   if (query.isError && !query.data)
     return (
       <ContentNotice
@@ -132,7 +132,7 @@ function FavoriteShops() {
   const [error, setError] = useState<string>();
   const shops = query.data?.pages.flatMap((page) => page.items) ?? [];
 
-  if (query.isPending) return <ContentNotice message="찜한 네일샵을 불러오고 있어요." />;
+  if (query.isPending) return <ContentNotice loading message="찜한 네일샵을 불러오고 있어요." />;
   if (query.isError && !query.data)
     return (
       <ContentNotice

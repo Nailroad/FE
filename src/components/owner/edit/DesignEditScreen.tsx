@@ -27,7 +27,7 @@ export default function DesignEditScreen() {
           드래그하여 고객 화면에 노출되는 순서를 변경할 수 있어요
         </p>
         {designs.query.isPending ? (
-          <ContentNotice message="디자인을 불러오고 있어요." />
+          <ContentNotice loading message="디자인을 불러오고 있어요." />
         ) : designs.query.isError && !designs.query.data ? (
           <ContentNotice
             error

@@ -76,7 +76,7 @@ export default function ReviewScreen({ reservationId }: { reservationId: number 
             onRetry={() => void (query.isFetchNextPageError ? fetchNextPage() : query.refetch())}
           />
         ) : hasNextPage || isFetching ? (
-          <ContentNotice message="시술 내역을 확인하고 있어요." />
+          <ContentNotice loading message="시술 내역을 확인하고 있어요." />
         ) : (
           <ContentNotice error message="해당 시술 내역을 찾을 수 없어요." />
         ))}

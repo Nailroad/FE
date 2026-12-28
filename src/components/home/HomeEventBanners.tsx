@@ -28,7 +28,7 @@ export default function HomeEventBanners() {
   return (
     <section className="mt-[12px]" aria-label="프로모션">
       {query.isPending ? (
-        <ContentNotice message="이벤트를 불러오고 있어요." />
+        <ContentNotice loading message="이벤트를 불러오고 있어요." />
       ) : query.isError && !query.data ? (
         <ContentNotice
           error
