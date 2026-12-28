@@ -40,8 +40,8 @@ export function getOwnerShop(accessToken: string) {
 }
 
 /** 샵 목록 조회 (이름 검색 / 지도 범위 / 정렬) */
-export function getShops(params: ShopListParams, accessToken?: string) {
-  return apiGet<ShopListResponse>("/api/v1/shops", params, accessToken);
+export function getShops(params: ShopListParams, accessToken?: string, signal?: AbortSignal) {
+  return apiGet<ShopListResponse>("/api/v1/shops", params, accessToken, signal);
 }
 
 /** 샵 상세 조회 */

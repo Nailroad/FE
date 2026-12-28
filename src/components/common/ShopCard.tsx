@@ -47,7 +47,7 @@ export default function ShopCard({
       <Image
         src={imageSrc}
         alt={imageAlt}
-        unoptimized={imageUnoptimized}
+        unoptimized={imageUnoptimized ?? /^https?:/i.test(imageSrc)}
         width={80}
         height={80}
         className="rounded-medium size-20 shrink-0 object-cover"

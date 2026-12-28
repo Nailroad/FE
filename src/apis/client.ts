@@ -43,6 +43,7 @@ export async function apiGet<T>(
   path: string,
   query?: Record<string, QueryValue>,
   accessToken?: string,
+  signal?: AbortSignal,
 ): Promise<T> {
   const url = new URL(path, getBaseUrl());
 
@@ -55,10 +56,10 @@ export async function apiGet<T>(
     }
   }
 
-  return requestResult<T>(
-    url,
-    accessToken ? { headers: { Authorization: `Bearer ${accessToken}` } } : undefined,
-  );
+  return requestResult<T>(url, {
+    headers: accessToken ? { Authorization: `Bearer ${accessToken}` } : undefined,
+    signal,
+  });
 }
 
 type ApiRequestOptions = {
