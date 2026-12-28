@@ -1,5 +1,5 @@
 /*
- * 샵 검색 결과 (피그마 핸드오프 > 샵: Frame 8300)
+ * 샵 검색 결과
  * 검색창 + 정렬 · 영업중 + 샵 목록 (GET /shops keyword)
  */
 "use client";
@@ -20,8 +20,17 @@ const SEARCH_SORT_OPTIONS = SORT_OPTIONS.filter((option) => option.value !== "DI
 export default function ShopSearchScreen() {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const [input, setInput] = useState(searchParams.get("keyword") ?? "");
+  const urlKeyword = searchParams.get("keyword") ?? "";
+  const [input, setInput] = useState(urlKeyword);
   const [keyword, setKeyword] = useState(input);
+
+  // 화면이 숨겨진 채 유지되다 다른 검색어로 다시 열리면 주소의 검색어로 맞춤
+  const [shownUrlKeyword, setShownUrlKeyword] = useState(urlKeyword);
+  if (urlKeyword !== shownUrlKeyword) {
+    setShownUrlKeyword(urlKeyword);
+    setInput(urlKeyword);
+    setKeyword(urlKeyword);
+  }
 
   // TODO: 지도 범위 없이 보내면 정렬이 적용되지 않음 (백엔드 확인 필요)
   const list = useShopList({ keyword, initialSort: "LATEST" });
