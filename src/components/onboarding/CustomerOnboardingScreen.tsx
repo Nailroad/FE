@@ -1,9 +1,11 @@
 "use client";
 
+import { useQueryClient } from "@tanstack/react-query";
 import Image from "next/image";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 
+import { updatePushSetting } from "@/apis/notification";
 import SignupBackBar from "@/components/auth/SignupBackBar";
 import Button from "@/components/common/Button";
 import ContentNotice from "@/components/common/ContentNotice";
@@ -13,6 +15,7 @@ import SelectionCircleIcon from "@/components/icons/SelectionCircleIcon";
 import { useAuthSession } from "@/hooks/useAuthSession";
 import { useDesignFilters } from "@/hooks/useDesignFilters";
 import { useSavePreferredTags } from "@/hooks/useDesignRecommendations";
+import { syncFcmToken } from "@/utils/pushToken";
 
 import { PREFERENCE_DESIGN_COLUMNS } from "./preferenceDesigns";
 
@@ -24,6 +27,8 @@ type Step = "preferences" | "notifications" | "complete";
 
 export default function CustomerOnboardingScreen() {
   const session = useAuthSession();
+  const queryClient = useQueryClient();
+  const [notificationError, setNotificationError] = useState("");
   const filters = useDesignFilters();
   const save = useSavePreferredTags();
   const supported = new Set(
@@ -65,23 +70,29 @@ export default function CustomerOnboardingScreen() {
     if (requesting) return;
 
     setRequesting(true);
+    setNotificationError("");
     try {
-      if (typeof Notification !== "undefined") {
-        const permission =
-          Notification.permission === "default" &&
-          typeof Notification.requestPermission === "function"
-            ? await Notification.requestPermission()
-            : Notification.permission;
-
-        if (permission === "granted") {
-          localStorage.setItem("nailroad:push-preference", "true");
-        }
+      const accessToken = session.data?.accessToken;
+      if (!accessToken) throw new Error("로그인 상태를 확인해주세요.");
+      if (typeof Notification === "undefined") {
+        throw new Error("이 기기에서 알림을 사용할 수 없어요. 아이폰은 홈 화면에 추가한 앱에서 설정해 주세요.");
       }
-    } catch {
-      // 브라우저 권한 요청이나 저장에 실패해도 온보딩을 계속할 수 있습니다.
+      const permission = Notification.permission === "default"
+        ? await Notification.requestPermission()
+        : Notification.permission;
+      if (permission !== "granted") {
+        throw new Error("브라우저 설정에서 알림을 허용해 주세요.");
+      }
+      if (!(await syncFcmToken(accessToken))) {
+        throw new Error("이 기기에서 알림을 등록하지 못했어요. 다시 시도해 주세요.");
+      }
+      const result = await updatePushSetting(accessToken, true);
+      queryClient.setQueryData(["push-setting", accessToken], result);
+      setStep("complete");
+    } catch (error) {
+      setNotificationError(error instanceof Error ? error.message : "알림 설정을 저장하지 못했어요.");
     } finally {
       setRequesting(false);
-      setStep("complete");
     }
   }
 
@@ -111,7 +122,7 @@ export default function CustomerOnboardingScreen() {
 
   if (step === "preferences") {
     return (
-      <main className="bg-gray-0 relative flex h-dvh flex-col pt-[env(safe-area-inset-top)]">
+      <main className="bg-gray-0 relative flex h-[var(--app-height)] flex-col">
         <div className="relative shrink-0">
           <SignupBackBar href="/signup/customer" />
           <button
@@ -239,7 +250,7 @@ export default function CustomerOnboardingScreen() {
   const complete = step === "complete";
 
   return (
-    <main className="bg-gray-0 flex min-h-dvh flex-col pt-[env(safe-area-inset-top)]">
+    <main className="bg-gray-0 flex min-h-[var(--app-height)] flex-col">
       <SignupBackBar
         onBack={() => {
           if (!requesting) setStep(complete ? "notifications" : "preferences");
@@ -283,6 +294,11 @@ export default function CustomerOnboardingScreen() {
           </Link>
         ) : (
           <>
+            {notificationError && (
+              <p role="alert" className="typo-body2-medium text-primary-500 text-center">
+                {notificationError}
+              </p>
+            )}
             <Button
               className={ACTION_CLASS}
               loading={requesting}
