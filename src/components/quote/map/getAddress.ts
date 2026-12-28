@@ -14,46 +14,17 @@ export function getAddress(lat: number, lng: number): Promise<string | undefined
   });
 }
 
-export type LocationResult = { name: string; address: string; position: kakao.maps.LatLng };
-
-export function searchLocations(address: string): Promise<LocationResult[]> {
+export function getCoordinates(address: string): Promise<kakao.maps.LatLng | undefined> {
   return new Promise((resolve) => {
     const geocoder = new kakao.maps.services.Geocoder();
     geocoder.addressSearch(address, (results, status) => {
-      if (status === kakao.maps.services.Status.OK && results.length) {
-        resolve(
-          results.map((result) => ({
-            name: result.address_name,
-            address: result.road_address?.address_name ?? result.address_name,
-            position: new kakao.maps.LatLng(Number(result.y), Number(result.x)),
-          })),
-        );
+      const result = results[0];
+      if (status !== kakao.maps.services.Status.OK || !result) {
+        resolve(undefined);
         return;
       }
-      new kakao.maps.services.Places().keywordSearch(address, (places, placeStatus) => {
-        resolve(
-          placeStatus === kakao.maps.services.Status.OK
-            ? places.map((place) => ({
-                name: place.place_name,
-                address: place.road_address_name || place.address_name,
-                position: new kakao.maps.LatLng(Number(place.y), Number(place.x)),
-              }))
-            : [],
-        );
-      });
-    });
-  });
-}
 
-export function getCoordinates(address: string): Promise<kakao.maps.LatLng | undefined> {
-  return new Promise((resolve) => {
-    new kakao.maps.services.Geocoder().addressSearch(address, (results, status) => {
-      const result = results[0];
-      resolve(
-        status === kakao.maps.services.Status.OK && result
-          ? new kakao.maps.LatLng(Number(result.y), Number(result.x))
-          : undefined,
-      );
+      resolve(new kakao.maps.LatLng(Number(result.y), Number(result.x)));
     });
   });
 }

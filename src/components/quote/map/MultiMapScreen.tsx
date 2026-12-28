@@ -7,11 +7,7 @@ import defaultPhoto from "@/assets/images/default_photo.png";
 import Button from "@/components/common/Button";
 import ShopCard from "@/components/common/ShopCard";
 import CenterPin from "@/components/quote/map/CenterPin";
-import {
-  getAddress,
-  type LocationResult,
-  searchLocations,
-} from "@/components/quote/map/getAddress";
+import { getAddress, getCoordinates } from "@/components/quote/map/getAddress";
 import KakaoMap, { type LatLng } from "@/components/quote/map/KakaoMap";
 import MapShop from "@/components/quote/map/MapShop";
 import MyLocationButton from "@/components/quote/map/MyLocationButton";
@@ -21,7 +17,6 @@ import SearchField from "@/components/quote/SearchField";
 import { useNearbyShops } from "@/hooks/useNearbyShops";
 
 import { DEFAULT_MAP_CENTER } from "./defaultCenter";
-import LocationResults from "./LocationResults";
 
 /**
  * 3A-2. 여러 샵: 전체 지도 (피그마 11 / 13)
@@ -42,7 +37,6 @@ export default function MultiMapScreen() {
   const [address, setAddress] = useState(draft.region?.address ?? "");
   const [searchQuery, setSearchQuery] = useState<string | null>(null);
   const [searchNotice, setSearchNotice] = useState("");
-  const [results, setResults] = useState<LocationResult[]>([]);
   const [currentLocation, setCurrentLocation] = useState<LatLng>();
   const mapRef = useRef<kakao.maps.Map | null>(null);
   const requestId = useRef(0);
@@ -64,6 +58,7 @@ export default function MultiMapScreen() {
   // 처음 한 번: 반경 원이 화면에 다 들어오게 (SDK가 level을 적용한 다음 틱에)
   const handleCreate = useCallback(
     (map: kakao.maps.Map) => {
+      if (mapRef.current) return;
       mapRef.current = map;
       const dLat = radiusKm / 111;
       const dLng = radiusKm / (111 * Math.cos((initialCenter.lat * Math.PI) / 180));
@@ -71,18 +66,7 @@ export default function MultiMapScreen() {
         new kakao.maps.LatLng(initialCenter.lat - dLat, initialCenter.lng - dLng),
         new kakao.maps.LatLng(initialCenter.lat + dLat, initialCenter.lng + dLng),
       );
-      setTimeout(() => {
-        if (mapRef.current !== map) return;
-        map.setBounds(bounds, 80, 16, 120, 16);
-        map.setCenter(new kakao.maps.LatLng(initialCenter.lat, initialCenter.lng));
-        const projection = map.getProjection();
-        const center = map.getCenter();
-        const from = projection.containerPointFromCoords(center);
-        const to = projection.containerPointFromCoords(
-          new kakao.maps.LatLng(center.getLat(), center.getLng() + dLng),
-        );
-        setRadiusPx(Math.abs(to.x - from.x));
-      });
+      setTimeout(() => map.setBounds(bounds, 80, 16, 120, 16)); // 위 검색창, 아래 버튼 자리
     },
     [initialCenter, radiusKm],
   );
@@ -142,10 +126,14 @@ export default function MultiMapScreen() {
     if (!map || !keyword) return;
 
     const id = ++searchId.current;
-    const matches = await searchLocations(keyword);
+    const position = await getCoordinates(keyword);
     if (id !== searchId.current) return;
-    setResults(matches);
-    setSearchNotice(matches.length ? "" : "검색 결과가 없어요.");
+
+    setSearchNotice(position ? "" : "검색 결과가 없어요. 도로명이나 지번을 확인해 주세요.");
+    if (position) {
+      map.panTo(position);
+      setSearchQuery(null);
+    }
   }
 
   const handleSelect = () => {
@@ -184,23 +172,12 @@ export default function MultiMapScreen() {
           onChange={(value) => {
             searchId.current++;
             setSearchQuery(value);
-            setResults([]);
             setSearchNotice("");
           }}
           onBack={() => router.back()}
           onSearch={(value) => void searchAddress(value)}
-          placeholder="주소 또는 역 이름으로 검색"
+          placeholder="도로명 또는 지번으로 검색"
         />
-        {results.length > 0 && (
-          <LocationResults
-            results={results}
-            onSelect={(result) => {
-              setResults([]);
-              setSearchQuery(null);
-              mapRef.current?.panTo(result.position);
-            }}
-          />
-        )}
         {searchNotice && (
           <p role="status" className="rounded-medium typo-caption1-medium mt-2 bg-white px-3 py-2">
             {searchNotice}
@@ -212,9 +189,7 @@ export default function MultiMapScreen() {
         <div className="flex items-end justify-between">
           {query.isPending ? (
             <div>
-              <p role="status" className="sr-only">
-                샵을 불러오는 중이에요.
-              </p>
+              <p role="status" className="sr-only">샵을 불러오는 중이에요.</p>
             </div>
           ) : query.isError ? (
             <button type="button" onClick={() => query.refetch()} className="bg-white px-3 py-2">
