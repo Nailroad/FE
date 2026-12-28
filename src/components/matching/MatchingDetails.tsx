@@ -40,7 +40,14 @@ export function QuoteDetails({ estimateId }: { estimateId: number }) {
       <MatchingQueryState session={session} queries={[query]} label="견적 상세" />
       {estimate && (
         <div className="px-medium flex flex-col gap-3 pb-10">
-          <DetailHeading title={estimateLabels[estimate.status]} />
+          <DetailHeading
+            title={estimateLabels[estimate.status]}
+            description={
+              estimate.status === "REQUESTED"
+                ? "요청한 샵에서 견적을 받길 기다리는 중이에요"
+                : undefined
+            }
+          />
           {estimate.status !== "ARRIVED" && (
             <DesignDetails imageUrl={estimate.imageUrl} design={estimate} />
           )}

@@ -76,7 +76,10 @@ export default function ShopDetailHeader({ shop }: ShopDetailHeaderProps) {
               </p>
             )}
             <div className="gap-medium flex items-start text-gray-900">
-              <ClockIcon size={16} className="mt-px shrink-0" />
+              {/* 위치 아이콘과 같은 크기 · 두께로 보이게 12px (자리는 16px 그대로) */}
+              <span className="mt-px flex size-4 shrink-0 items-center justify-center">
+                <ClockIcon size={12} />
+              </span>
               <div className="gap-small flex flex-col">
                 <button
                   type="button"

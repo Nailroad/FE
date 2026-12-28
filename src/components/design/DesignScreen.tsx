@@ -114,7 +114,7 @@ export default function DesignScreen({ header }: DesignScreenProps) {
           </button>
         </div>
       ) : designs.length === 0 ? (
-        <p className="typo-body2-medium py-large text-center text-gray-500">
+        <p className="typo-body2-medium pb-large pt-[160px] text-center text-gray-500">
           조건에 맞는 디자인이 없어요
         </p>
       ) : (

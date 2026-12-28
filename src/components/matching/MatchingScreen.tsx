@@ -189,9 +189,10 @@ function ReservationList() {
   const currentTime = current && displayReservationTime(current.startsAt);
 
   return (
+    // 회색 배경을 GNB 아래까지 (탭 레이아웃의 하단 여백만큼 내려서 채우고, 내용은 GNB에 안 가리게)
     <section
       aria-label="예약 목록"
-      className="px-medium flex flex-1 flex-col gap-3 bg-gray-50 py-4"
+      className="px-medium -mb-[calc(76px+max(34px,env(safe-area-inset-bottom)))] flex flex-1 flex-col gap-3 bg-gray-50 pt-4 pb-[calc(76px+max(34px,env(safe-area-inset-bottom))+16px)]"
     >
       {!current && past.length === 0 && (
         <div className="flex h-[min(508px,calc(100dvh-200px))] flex-col items-center justify-center gap-4 text-center">

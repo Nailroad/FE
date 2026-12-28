@@ -36,10 +36,16 @@ self.addEventListener("notificationclick", (event) => {
   const url = new URL(event.notification.data?.link || DEFAULT_LINK, self.location.origin).href;
 
   // 이미 열린 앱 창이 있으면 그 창에서 이동, 없으면 새로 엶
+  // 열린 창 이동이 실패하면(서비스 워커가 관리하지 않는 창 등) 새 창으로
   event.waitUntil(
     self.clients.matchAll({ type: "window", includeUncontrolled: true }).then((windows) => {
       const opened = windows.find((client) => new URL(client.url).origin === self.location.origin);
-      if (opened) return opened.focus().then(() => opened.navigate(url));
+      if (opened) {
+        return opened
+          .focus()
+          .then(() => opened.navigate(url))
+          .catch(() => self.clients.openWindow(url));
+      }
       return self.clients.openWindow(url);
     }),
   );
