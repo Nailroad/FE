@@ -4,7 +4,7 @@ import { useRouter } from "next/navigation";
 
 import Button from "@/components/common/Button";
 import BottomActionBar from "@/components/quote/BottomActionBar";
-import { validateQuoteSchedule } from "@/components/quote/estimateRequest";
+import { TIME_REQUIRED_MESSAGE, validateQuoteSchedule } from "@/components/quote/estimateRequest";
 import { type QuoteSchedule, useQuote } from "@/components/quote/QuoteProvider";
 import QuoteTitle from "@/components/quote/QuoteTitle";
 import QuoteTopBar from "@/components/quote/QuoteTopBar";
@@ -84,7 +84,8 @@ export default function QuoteScheduleScreen() {
         </div>
       </div>
 
-      {error && (
+      {/* 시간 미선택은 버튼 비활성화로 충분해서 문구 안 띄움 (디자인 QA) */}
+      {error && error !== TIME_REQUIRED_MESSAGE && (
         <p role="alert" className="px-medium typo-body2-medium text-[#ed5564]">
           {error}
         </p>
