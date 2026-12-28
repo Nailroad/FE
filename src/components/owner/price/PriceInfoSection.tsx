@@ -9,7 +9,7 @@ import AddButton from "@/components/owner/AddButton";
 import type { ShopMenu } from "@/components/owner/shopInfo";
 
 const FIELD =
-  "rounded-medium typo-body2-medium p-small2 min-w-0 flex-1 border border-gray-300 bg-white text-gray-900 placeholder:text-gray-500 focus-within:outline-none";
+  "rounded-medium typo-body2-medium p-small2 w-full min-w-0 border border-gray-300 bg-white text-gray-900 placeholder:text-gray-500 focus-within:outline-none";
 
 type PriceInfoSectionProps = {
   value: ShopMenu[];
@@ -21,9 +21,9 @@ export default function PriceInfoSection({ value, onChange }: PriceInfoSectionPr
     onChange(value.map((menu) => (menu.id === id ? { ...menu, ...values } : menu)));
 
   return (
-    <div className="gap-large flex flex-col">
+    <div className="gap-large flex w-full min-w-0 flex-col">
       {value.map((menu, i) => (
-        <div key={menu.id} className="gap-medium flex items-center">
+        <div key={menu.id} className="gap-medium grid min-w-0 grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto] items-center">
           <input
             value={menu.name}
             onChange={(e) => updateMenu(menu.id, { name: e.target.value })}
@@ -40,9 +40,9 @@ export default function PriceInfoSection({ value, onChange }: PriceInfoSectionPr
                 updateMenu(menu.id, { price: digits ? Number(digits) : undefined });
               }}
               aria-label={`${i + 1}번째 시술 가격`}
-              className="min-w-0 flex-1 bg-transparent text-right focus:outline-none"
+              className="w-0 min-w-0 flex-1 bg-transparent text-right focus:outline-none"
             />
-            <span>원</span>
+            <span className="shrink-0">원</span>
           </label>
           <button
             type="button"

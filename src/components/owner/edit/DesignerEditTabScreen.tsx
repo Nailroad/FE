@@ -16,7 +16,7 @@ export default function DesignerEditTabScreen() {
   const { designers } = useShopEdit();
 
   return (
-    <main className="bg-gray-0 flex flex-1 flex-col">
+    <main className="bg-gray-0 flex w-full min-w-0 flex-1 flex-col">
       <ShopEditHeader tab="designer" />
 
       <div className="p-medium">

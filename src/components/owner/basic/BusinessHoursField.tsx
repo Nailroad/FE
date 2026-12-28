@@ -20,6 +20,10 @@ function hoursLabel(hours: ShopHours) {
   const days = WEEK_DAYS.map(({ day }) => hours[day]);
   if (days.every((value) => !value)) return null;
 
+  if (days.some((value) => value && !value.closed && (!value.open || !value.close || value.open === value.close))) {
+    return "오픈·마감 시간을 확인해주세요";
+  }
+
   const [first] = days;
   const sameEveryDay =
     first &&
@@ -84,7 +88,7 @@ export default function BusinessHoursField({ hours, onEdit }: BusinessHoursField
                         onClick={() => onEdit(day, kind)}
                         className={`${CELL} ${time && !value?.closed ? "text-gray-900" : "text-gray-500"}`}
                       >
-                        {time ?? "00:00"}
+                        {time ?? "시간 선택"}
                         {kind === "close" && value?.open && value.close && value.close < value.open
                           ? " (+1일)"
                           : ""}

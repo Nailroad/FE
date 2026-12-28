@@ -25,11 +25,11 @@ export default function PriceEditScreen() {
   });
 
   return (
-    <main className="bg-gray-0 flex flex-1 flex-col">
+    <main className="bg-gray-0 flex w-full min-w-0 flex-1 flex-col">
       <ShopEditHeader tab="price" />
 
       <div className="p-medium">
-        <fieldset disabled={actions.isPending}>
+        <fieldset disabled={actions.isPending} className="w-full min-w-0">
           <PriceInfoSection value={draft} onChange={setDraft} />
         </fieldset>
       </div>
