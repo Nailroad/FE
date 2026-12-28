@@ -1,14 +1,19 @@
 "use client";
 
+import { useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { useEffect, useRef, useState } from "react";
 
+import { ApiError } from "@/apis/client";
+import { getReservation } from "@/apis/reservation";
 import ContentNotice from "@/components/common/ContentNotice";
 import TopBar from "@/components/common/TopBar";
 import CheckCircleIcon from "@/components/icons/CheckCircleIcon";
 import NavArrowBackIcon from "@/components/icons/NavArrowBackIcon";
 import { reservationTimestamp } from "@/components/matching/reservationPresentation";
 import { useNotifications, useReadNotification } from "@/hooks/useNotifications";
+import type { NotificationItem } from "@/types/notification";
 
 function receivedAtLabel(value: string, now = Date.now()) {
   const receivedAt = reservationTimestamp(value);
@@ -22,9 +27,88 @@ function receivedAtLabel(value: string, now = Date.now()) {
 
 export default function NotificationsScreen() {
   const router = useRouter();
+  const client = useQueryClient();
+  const [opening, setOpening] = useState(false);
+  const [openError, setOpenError] = useState("");
   const { session, query } = useNotifications();
   const read = useReadNotification();
   const notifications = query.data?.pages.flatMap((page) => page.items) ?? [];
+  const attempted = useRef(new Set<number>());
+  const { mutate, isPending } = read;
+  useEffect(() => {
+    if (!query.data || query.isError || isPending) return;
+    const ids = query.data.pages
+      .flatMap((page) => page.items)
+      .filter(
+        (item) =>
+          !item.isRead && item.notificationId > 0 && !attempted.current.has(item.notificationId),
+      )
+      .map((item) => item.notificationId);
+    if (!ids.length) return;
+    ids.forEach((id) => attempted.current.add(id));
+    mutate(ids);
+  }, [query.data, query.isError, isPending, mutate]);
+
+  async function openNotification(notification: NotificationItem) {
+    const auth = session.data;
+    const { targetId, type, notificationId } = notification;
+    if (!auth || targetId <= 0 || notificationId <= 0 || opening) return;
+    setOpenError("");
+    if (!notification.isRead && !read.isPending) {
+      attempted.current.add(notificationId);
+      read.mutate([notificationId]);
+    }
+
+    switch (type) {
+      case "ESTIMATE_REQUESTED":
+        router.push(`/owner/matching/quote/${targetId}`);
+        return;
+      case "ESTIMATE_PROPOSED":
+      case "ESTIMATE_DECLINED":
+        router.push(`/matching/quote/${targetId}`);
+        return;
+      case "SHOP_APPROVED":
+      case "SHOP_REJECTED":
+        router.push("/my");
+        return;
+      case "RESERVATION_REQUESTED":
+      case "RESERVATION_DEPOSIT_CONFIRMED":
+        router.push(`/owner/matching/reservation/${targetId}`);
+        return;
+      case "RESERVATION_DEPOSIT_PENDING":
+      case "RESERVATION_REJECTED":
+      case "REFUND_COMPLETED":
+        router.push(`/matching/reservation/${targetId}`);
+        return;
+      case "RESERVATION_CONFIRMED":
+      case "RESERVATION_CANCELLED":
+      case "RESERVATION_REMINDER":
+        if (auth.user.accountType !== "SHOP_OWNER") {
+          router.push(`/matching/reservation/${targetId}`);
+          return;
+        }
+
+        // 사장님 계정도 고객으로 예약할 수 있어 예약자 조회로 진입 화면 구분
+        setOpening(true);
+        try {
+          await client.fetchQuery({
+            queryKey: ["reservations", auth.user.userId, "detail", targetId],
+            queryFn: () => getReservation(auth.accessToken, targetId),
+            retry: false,
+          });
+          router.push(`/matching/reservation/${targetId}`);
+        } catch (error) {
+          if (error instanceof ApiError && (error.status === 403 || error.status === 404)) {
+            router.push(`/owner/matching/reservation/${targetId}`);
+          } else {
+            setOpenError(error instanceof Error ? error.message : "예약 정보를 확인하지 못했어요.");
+          }
+        } finally {
+          setOpening(false);
+        }
+        return;
+    }
+  }
 
   function handleBack() {
     if (window.history.length > 1) router.back();
@@ -81,8 +165,8 @@ export default function NotificationsScreen() {
             <li key={notification.notificationId} className="border-b border-gray-200">
               <button
                 type="button"
-                disabled={notification.isRead || notification.notificationId < 0 || read.isPending}
-                onClick={() => read.mutate(notification.notificationId)}
+                disabled={notification.notificationId <= 0 || notification.targetId <= 0 || opening}
+                onClick={() => void openNotification(notification)}
                 className="py-medium grid min-h-[74px] w-full grid-cols-[20px_minmax(0,1fr)_auto] items-start gap-x-3 text-left enabled:cursor-pointer"
               >
                 <CheckCircleIcon size={20} className="text-black" />
@@ -99,6 +183,14 @@ export default function NotificationsScreen() {
             </li>
           ))}
         </ul>
+      )}
+      {openError && (
+        <p
+          role="alert"
+          className="px-medium typo-caption1-medium text-primary-500 py-2 text-center"
+        >
+          {openError}
+        </p>
       )}
       {read.error && (
         <p

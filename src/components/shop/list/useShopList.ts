@@ -8,7 +8,6 @@ import { useMemo, useState } from "react";
 
 import { getShops } from "@/apis/shop";
 import { useAuthSession } from "@/hooks/useAuthSession";
-import { MOCK_PREVIEW_SHOPS } from "@/mocks/shop/preview";
 import type { ShopSort, ShopStatus } from "@/types/shop";
 
 const PAGE_SIZE = 20;
@@ -39,35 +38,9 @@ export function useShopList({
 
   const query = useInfiniteQuery({
     queryKey: ["shops", session.data?.user.userId, filters],
-    queryFn: async ({ pageParam }) => {
-      const page = await getShops({ ...filters, cursor: pageParam, size: PAGE_SIZE }, accessToken);
-      // TODO(mock): 서버에 데이터가 생기면 삭제
-      if (
-        accessToken &&
-        process.env.NEXT_PUBLIC_USE_MOCK_FALLBACK === "true" &&
-        pageParam === undefined &&
-        page.items.length === 0 &&
-        !page.hasNext
-      ) {
-        // TODO(mock): 서버에 데이터가 생기면 삭제
-        const allShops = await getShops({ size: 1 }, accessToken);
-        if (allShops.items.length > 0 || allShops.hasNext) return page;
-        const items = MOCK_PREVIEW_SHOPS.filter(
-          (shop) =>
-            (!status || shop.status === status) &&
-            (!filters.keyword ||
-              shop.shopName.includes(filters.keyword) ||
-              shop.shopAddress.includes(filters.keyword)) &&
-            (!bounds ||
-              (shop.latitude >= bounds.south &&
-                shop.latitude <= bounds.north &&
-                shop.longitude >= bounds.west &&
-                shop.longitude <= bounds.east)),
-        );
-        return { ...page, items, size: items.length };
-      }
-      return page;
-    },
+    queryFn: ({ pageParam, signal }) =>
+      getShops({ ...filters, cursor: pageParam, size: PAGE_SIZE }, accessToken, signal),
+    staleTime: 30_000,
     initialPageParam: undefined as number | undefined,
     getNextPageParam: (lastPage) =>
       lastPage.hasNext ? (lastPage.nextCursor ?? undefined) : undefined,
@@ -76,17 +49,14 @@ export function useShopList({
     placeholderData: (previous, query) =>
       query?.queryKey[1] === session.data?.user.userId &&
       (query?.queryKey[2] as typeof filters | undefined)?.status === status &&
-      !previous?.pages.some((page) => page.items.some((shop) => shop.shopId < 0))
+      (query?.queryKey[2] as typeof filters | undefined)?.keyword === filters.keyword
         ? keepPreviousData(previous)
         : undefined,
   });
 
   const shops = useMemo(() => {
-    const items = (query.data?.pages.flatMap((page) => page.items) ?? []).filter(
-      (shop) => shop.shopId > 0 || (accessToken && !query.isError),
-    );
-    return items;
-  }, [query.data, query.isError, accessToken]);
+    return query.data?.pages.flatMap((page) => page.items) ?? [];
+  }, [query.data]);
 
   return { ...query, shops, sort, setSort, openOnly, setOpenOnly };
 }

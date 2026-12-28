@@ -270,7 +270,7 @@ export function toQuote(detail: ShopEstimateDetail): OwnerQuote {
 
 /** 화면 입력 → 견적 전달 요청 (시간 지정은 고른 칸의 처음 ~ 끝+1시간) */
 export function toProposalRequest(response: OwnerQuoteResponse): EstimateProposalRequest {
-  const time = (hour: number) => `${String(hour).padStart(2, "0")}:00:00`;
+  const time = (hour: number) => `${String(hour).padStart(2, "0")}:00`;
 
   return {
     price: response.price,

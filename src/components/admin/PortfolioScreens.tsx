@@ -11,6 +11,7 @@ import {
   adminShops,
   changeAdminDesign,
   deleteAdminDesign,
+  deleteAdminShop,
   registerAdminDesign,
 } from "@/apis/admin";
 import { uploadImages } from "@/apis/images";
@@ -18,6 +19,7 @@ import { AdminConfirm, AdminHeader, OutlineButton } from "@/components/admin/Adm
 import AdminImagePicker from "@/components/admin/AdminImagePicker";
 import Button from "@/components/common/Button";
 import ContentNotice from "@/components/common/ContentNotice";
+import ShopDeleteDialog from "@/components/common/ShopDeleteDialog";
 import NavArrowBackIcon from "@/components/icons/NavArrowBackIcon";
 import MyDialog from "@/components/my/MyDialog";
 import SearchField from "@/components/quote/SearchField";
@@ -78,6 +80,9 @@ export function PortfolioListScreen() {
 
 export function PortfolioShopScreen() {
   const { shopId } = useParams<{ shopId: string }>();
+  const router = useRouter();
+  const [confirmDelete, setConfirmDelete] = useState(false);
+  const removeShop = useAdminAction((token, id: number) => deleteAdminShop(token, id));
   const shopQuery = useAdminQuery(["shop", Number(shopId)], (token) =>
     adminShop(token, Number(shopId)),
   );
@@ -121,7 +126,20 @@ export function PortfolioShopScreen() {
       ) : (
         <section className="px-medium flex flex-col gap-4 pt-4">
           <div className="border-b border-gray-300 pb-5">
-            <h1 className="typo-heading2-semibold">{shop.shopName}</h1>
+            <div className="flex items-center justify-between gap-2">
+              <h1 className="typo-heading2-semibold">{shop.shopName}</h1>
+              <button
+                type="button"
+                className="rounded-medium typo-body2-medium text-primary-500 shrink-0 cursor-pointer border border-gray-300 px-3 py-2"
+                disabled={shop.shopId <= 0}
+                onClick={() => {
+                  removeShop.reset();
+                  setConfirmDelete(true);
+                }}
+              >
+                샵 삭제
+              </button>
+            </div>
             <p className="typo-body2-medium mt-1 text-gray-600">{shop.shopAddress}</p>
           </div>
           <div className="flex items-center justify-between">
@@ -184,6 +202,18 @@ export function PortfolioShopScreen() {
           </div>
           {!shown.length && <ContentNotice message="등록된 이미지가 없어요." />}
         </section>
+      )}
+      {confirmDelete && (
+        <ShopDeleteDialog
+          loading={removeShop.isPending}
+          error={removeShop.error?.message}
+          onCancel={() => setConfirmDelete(false)}
+          onConfirm={() =>
+            removeShop.mutate(Number(shopId), {
+              onSuccess: () => router.replace("/admin/portfolio"),
+            })
+          }
+        />
       )}
       {upload && (
         <MyDialog

@@ -40,13 +40,18 @@ export function getOwnerShop(accessToken: string) {
 }
 
 /** 샵 목록 조회 (이름 검색 / 지도 범위 / 정렬) */
-export function getShops(params: ShopListParams, accessToken?: string) {
-  return apiGet<ShopListResponse>("/api/v1/shops", params, accessToken);
+export function getShops(params: ShopListParams, accessToken?: string, signal?: AbortSignal) {
+  return apiGet<ShopListResponse>("/api/v1/shops", params, accessToken, signal);
 }
 
 /** 샵 상세 조회 */
 export function getShop(shopId: number, accessToken?: string) {
   return apiGet<ShopDetailResponse>(`/api/v1/shops/${shopId}`, undefined, accessToken);
+}
+
+/** 내 샵 삭제 */
+export function deleteOwnerShop(accessToken: string, shopId: number) {
+  return apiRequest<void>(`/api/v1/shops/${shopId}`, { method: "DELETE", accessToken });
 }
 
 /** 고객용 샵 디자인 목록 조회 */

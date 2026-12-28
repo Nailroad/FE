@@ -56,7 +56,12 @@ export default function QuoteDesignScreen({ designId, shopId }: QuoteDesignScree
   const shopQuery = useShopDetail(shopId ?? 0);
 
   // 사진: 직접 올린 사진이 있으면 그것, 없으면 들어온 디자인 사진
-  const image = draft.image ?? (designId ? { type: "design" as const, designId } : undefined);
+  const image =
+    draft.image?.type === "upload"
+      ? draft.image
+      : designId
+        ? { type: "design" as const, designId }
+        : undefined;
 
   // 디자인 사진 불러오기 (실패하면 안내 + 다시 시도)
   const { data: detail, isError, refetch } = useDesignDetail(designId ?? 0);

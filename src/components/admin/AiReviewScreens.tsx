@@ -45,7 +45,7 @@ function ReviewEditor({
   const [selected, setSelected] = useState<Record<DesignFilterKey, string[]>>({
     category: design.styles.map((item) => item.code),
     shape: design.shapes.map((item) => item.code),
-    color: design.colors.map((item) => item.code),
+    color: design.colors.slice(0, 1).map((item) => item.code),
     hashtag: design.hashtags.map((item) => item.code),
   });
   const [sheet, setSheet] = useState<DesignFilterKey | null>(null);
@@ -65,10 +65,10 @@ function ReviewEditor({
     options[key].find((item) => item.code === code)?.label ?? code;
   const toggle = (value: string) =>
     setDraft((current) =>
-      current.includes(value)
-        ? current.filter((item) => item !== value)
-        : sheet === "color"
-          ? [value]
+      sheet === "color"
+        ? [value]
+        : current.includes(value)
+          ? current.filter((item) => item !== value)
           : [...current, value],
     );
   return (
@@ -113,10 +113,13 @@ function ReviewEditor({
                 <button
                   key={item}
                   type="button"
-                  aria-label={item + " 제거"}
-                  onClick={() =>
-                    setSelected((s) => ({ ...s, [key]: s[key].filter((v) => v !== item) }))
-                  }
+                  aria-label={item + (key === "color" ? " 변경" : " 제거")}
+                  onClick={() => {
+                    if (key === "color") {
+                      setDraft([item]);
+                      setSheet(key);
+                    } else setSelected((s) => ({ ...s, [key]: s[key].filter((v) => v !== item) }));
+                  }}
                   className="rounded-medium typo-body2-medium flex h-[34px] cursor-pointer items-center gap-1.5 border border-gray-300 px-2"
                 >
                   {key === "color" && (
@@ -128,20 +131,22 @@ function ReviewEditor({
                     />
                   )}
                   {labelFor(key, item)}
-                  <CloseIcon size={14} className="text-gray-500" />
+                  {key !== "color" && <CloseIcon size={14} className="text-gray-500" />}
                 </button>
               ))}
-              <button
-                type="button"
-                aria-label={label + " 추가"}
-                onClick={() => {
-                  setDraft(selected[key]);
-                  setSheet(key);
-                }}
-                className="rounded-medium flex size-[34px] cursor-pointer items-center justify-center border border-gray-300"
-              >
-                <PlusIcon size={16} />
-              </button>
+              {(key !== "color" || !selected.color.length) && (
+                <button
+                  type="button"
+                  aria-label={label + (key === "color" ? " 선택" : " 추가")}
+                  onClick={() => {
+                    setDraft(selected[key]);
+                    setSheet(key);
+                  }}
+                  className="rounded-medium flex size-[34px] cursor-pointer items-center justify-center border border-gray-300"
+                >
+                  {key === "color" ? "선택" : <PlusIcon size={16} />}
+                </button>
+              )}
             </div>
           </div>
         ))}
@@ -208,12 +213,14 @@ function ReviewEditor({
           <div className="px-medium flex gap-3">
             <button
               type="button"
+              disabled={sheet === "color"}
               onClick={() => setDraft([])}
               className="typo-body1-medium rounded-medium2 h-[52px] w-[89px] shrink-0 cursor-pointer border border-gray-300"
             >
               초기화
             </button>
             <Button
+              disabled={sheet === "color" && draft.length !== 1}
               onClick={() => {
                 setSelected((current) => ({ ...current, [sheet]: draft }));
                 setSheet(null);
