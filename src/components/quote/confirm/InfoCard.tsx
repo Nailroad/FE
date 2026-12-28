@@ -13,7 +13,10 @@ export default function InfoCard({ title, rows, compact = false }: InfoCardProps
       <dl className={`flex flex-col ${compact ? "gap-2" : "gap-medium2"}`}>
         {rows.map(({ label, value, emphasize }) => (
           <div key={label} className="gap-large flex">
-            <dt className={`typo-body2-medium shrink-0 text-gray-600 ${compact ? "w-[52px]" : ""}`}>
+            {/* 4글자 라벨 너비(52px)에 맞춰 3글자 라벨도 값이 같은 위치에서 시작 */}
+            <dt
+              className={`typo-body2-medium shrink-0 text-gray-600 ${compact ? "w-[52px]" : "min-w-[52px]"}`}
+            >
               {label}
             </dt>
             <dd

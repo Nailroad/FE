@@ -16,13 +16,16 @@ export function validateQuoteImage(file: File) {
   return null;
 }
 
+/** 시간을 아직 안 고른 상태 (화면엔 안 띄우고 다음 버튼만 막음) */
+export const TIME_REQUIRED_MESSAGE = "희망 시간을 선택해 주세요.";
+
 export function validateQuoteSchedule(schedule: QuoteSchedule, today: string) {
   if (schedule.date < addDateDays(today, 1) || schedule.date > addDateDays(today, 14)) {
     return "희망 날짜는 내일부터 14일 후까지 선택해 주세요.";
   }
   if (schedule.time === "any") return null;
   const hours = [...(schedule.hours ?? [])].sort((a, b) => a - b);
-  if (schedule.time !== "custom" || hours.length === 0) return "희망 시간을 선택해 주세요.";
+  if (schedule.time !== "custom" || hours.length === 0) return TIME_REQUIRED_MESSAGE;
   if (
     hours.some(
       (hour, index) =>
@@ -54,7 +57,7 @@ export function toPreferredSlots(
     if (error) throw new Error(error);
     if (schedule.time === "any") return { date: schedule.date, timeType: "ANY" };
     const hours = [...schedule.hours!].sort((a, b) => a - b);
-    const time = (hour: number) => `${String(hour).padStart(2, "0")}:00:00`;
+    const time = (hour: number) => `${String(hour).padStart(2, "0")}:00`;
     return {
       date: schedule.date,
       timeType: "RANGE",

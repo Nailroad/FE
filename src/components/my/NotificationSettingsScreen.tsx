@@ -127,7 +127,8 @@ export default function NotificationSettingsScreen() {
     let message = "저장되었습니다.";
     if (!accessToken) {
       message = "로그인 후 설정할 수 있어요.";
-    } else {
+    } else if (draft !== null) {
+      // 바꾼 게 없으면 저장 안 함: 권한 없는 기기에선 enabled가 false라 그대로 보내면 모든 기기 푸시가 꺼짐
       setSaving(true);
       try {
         // 켤 때는 이 기기 토큰을 먼저 등록해야 푸시가 옴
