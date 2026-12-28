@@ -27,6 +27,7 @@ const RADIUS_OPTIONS = [
  * - 지도 가운데 = 선택 위치. 지도를 움직이고 멈추면 가운데 좌표의 주소를 "선택 위치"에 표시
  * - 내 위치 버튼: 위치 권한 허용 시 내 위치로 이동 (거부하면 지도를 직접 움직여 선택)
  * - 주소 검색 결과로 지도를 이동할 수 있음
+ * - 지도를 누르면 그 위치가 가운데로 이동 (= 선택 위치)
  * - 선택 위치 + 반경을 골라야 다음 버튼 활성 → QuoteProvider에 저장 후 전체 지도로
  */
 export default function RegionSelectScreen() {
@@ -111,6 +112,7 @@ export default function RegionSelectScreen() {
                 requestId.current++;
                 setRegion(undefined);
               }}
+              onClick={(map, { latLng }) => map.panTo(latLng)}
             />
             <div className="px-medium absolute inset-x-0 top-4 z-10">
               <SearchField

@@ -28,8 +28,8 @@ type KakaoMapProps = {
   onIdle?: (map: kakao.maps.Map) => void;
   onCenterChanged?: (map: kakao.maps.Map) => void;
   onZoomChanged?: (map: kakao.maps.Map) => void;
-  /** 지도 빈 곳을 눌렀을 때 */
-  onClick?: (map: kakao.maps.Map) => void;
+  /** 지도 빈 곳을 눌렀을 때 (mouseEvent.latLng = 누른 위치) */
+  onClick?: (map: kakao.maps.Map, mouseEvent: kakao.maps.event.MouseEvent) => void;
 };
 
 /**

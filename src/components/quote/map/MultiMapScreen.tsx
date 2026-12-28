@@ -20,7 +20,7 @@ import { DEFAULT_MAP_CENTER } from "./defaultCenter";
 
 /**
  * 3A-2. 여러 샵: 전체 지도 (피그마 11 / 13)
- * - 지도 가운데 핀 + 반경 원. 지도를 움직이면 따라옴
+ * - 지도 가운데 핀 + 반경 원. 지도를 움직이거나 누른 곳으로 이동하면 따라옴
  * - 반경 안 샵이 0개면 버튼 비활성 + 안내
  * - 요청 가능한 샵만 직접 선택
  */
@@ -46,6 +46,8 @@ export default function MultiMapScreen() {
   const [selectedIds, setSelectedIds] = useState<number[]>(draft.shopIds ?? []);
   const [focusedId, setFocusedId] = useState<number>();
   const lastCenter = useRef(initialCenter);
+  // 샵 말풍선을 누를 때 지도 클릭도 같이 들어오는 경우 무시
+  const markerClickedAt = useRef(0);
   const query = useNearbyShops(idleCenter, radiusKm);
   const shops = query.data?.shops ?? [];
   const focused = shops.find((shop) => shop.shopId === focusedId);
@@ -115,6 +117,15 @@ export default function MultiMapScreen() {
     [updateRadiusPx],
   );
 
+  // 지도를 누르면 그 위치를 가운데로 (멈추면 주소 · 주변 샵 다시 조회)
+  const handleMapClick = useCallback(
+    (map: kakao.maps.Map, { latLng }: kakao.maps.event.MouseEvent) => {
+      if (Date.now() - markerClickedAt.current < 300) return;
+      map.panTo(latLng);
+    },
+    [],
+  );
+
   const moveToMyLocation = ({ latitude, longitude }: GeolocationCoordinates) => {
     setCurrentLocation({ lat: latitude, lng: longitude });
     mapRef.current?.panTo(new kakao.maps.LatLng(latitude, longitude));
@@ -151,6 +162,7 @@ export default function MultiMapScreen() {
         onIdle={handleIdle}
         onCenterChanged={handleCenterChanged}
         onZoomChanged={updateRadiusPx}
+        onClick={handleMapClick}
       >
         {shops.map((shop) => (
           <MapShop
@@ -159,7 +171,10 @@ export default function MultiMapScreen() {
             distanceKm={shop.distanceKm}
             name={shop.shopName}
             selected={selectedIds.includes(shop.shopId)}
-            onClick={() => setFocusedId(shop.shopId)}
+            onClick={() => {
+              markerClickedAt.current = Date.now();
+              setFocusedId(shop.shopId);
+            }}
           />
         ))}
       </KakaoMap>

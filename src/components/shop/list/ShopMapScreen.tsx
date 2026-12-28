@@ -2,6 +2,8 @@
  * 샵 탭 메인
  * - 지도 + 샵 말풍선, 위에 검색창, 아래 목록 시트
  * - 말풍선을 누르면 시트를 내리고 샵 카드 표시 / 지도 빈 곳을 누르면 다시 시트
+ * - 카드가 없을 때 지도를 누르면 그 위치에 핀 + 지도 이동 (이동한 범위로 샵 다시 조회)
+ * - 검색(엔터): 지역 · 역이 있으면 검색창 아래에 띄움(누르면 핀 + 이동), 없으면 바로 샵 검색 화면
  */
 "use client";
 
@@ -10,13 +12,16 @@ import { useCallback, useRef, useState } from "react";
 
 import defaultPhoto from "@/assets/images/default_photo.png";
 import ShopCard from "@/components/common/ShopCard";
+import type { LocationResult } from "@/components/quote/map/getAddress";
 import KakaoMap, { type LatLng } from "@/components/quote/map/KakaoMap";
+import LocationPin from "@/components/quote/map/LocationPin";
 import MapShop from "@/components/quote/map/MapShop";
 import MyLocationButton from "@/components/quote/map/MyLocationButton";
 import SearchField from "@/components/quote/SearchField";
 import { useShopLike } from "@/hooks/useShopLike";
 import { MOCK_DEFAULT_CENTER } from "@/mocks/quote";
 
+import MapLocationResults, { searchAreas } from "./MapLocationResults";
 import ShopFilterBar from "./ShopFilterBar";
 import ShopListResults from "./ShopListResults";
 import ShopListSheet, { type SheetState } from "./ShopListSheet";
@@ -29,6 +34,14 @@ export default function ShopMapScreen() {
   const [selectedId, setSelectedId] = useState<number | null>(null);
   const [keyword, setKeyword] = useState("");
   const [currentLocation, setCurrentLocation] = useState<LatLng>();
+  const [pinned, setPinned] = useState<LatLng>();
+  const [locationResults, setLocationResults] = useState<{
+    keyword: string;
+    locations: LocationResult[];
+  } | null>(null);
+  // 다시 검색하거나 입력을 바꾸면 이전 검색 결과는 버림
+  const searchId = useRef(0);
+  const mainRef = useRef<HTMLElement>(null);
   const mapRef = useRef<kakao.maps.Map | null>(null);
   // 말풍선을 누를 때 지도 클릭도 같이 들어오는 경우 무시
   const markerClickedAt = useRef(0);
@@ -56,10 +69,41 @@ export default function ShopMapScreen() {
     [updateBounds],
   );
 
-  const handleMapClick = useCallback(() => {
-    if (Date.now() - markerClickedAt.current < 300) return;
-    setSelectedId(null);
-  }, []);
+  /**
+   * 위치를 가리지 않는 지도 영역(검색창 아래 ~ 목록 시트 위) 가운데로 이동
+   * - 목록 시트가 펼쳐져 있으면 화면 40% 아래가 가려짐 → 지도 가운데로 옮기면 핀이 시트에 숨음
+   */
+  const panToVisible = useCallback(
+    (map: kakao.maps.Map, position: kakao.maps.LatLng) => {
+      const main = mainRef.current;
+      if (!main) return map.panTo(position);
+      const width = main.clientWidth;
+      const height = main.clientHeight;
+      const top = 80; // 검색창
+      const bottom = sheet === "expanded" ? height * 0.4 : height - 130; // 시트 / 접힌 시트 + 하단 탭
+      const point = map.getProjection().containerPointFromCoords(position);
+      map.panBy(point.x - width / 2, point.y - (top + bottom) / 2);
+    },
+    [sheet],
+  );
+
+  // 카드가 열려 있으면 닫기만 (닫으려고 누른 곳으로 핀이 옮겨지지 않게)
+  const handleMapClick = useCallback(
+    (map: kakao.maps.Map, { latLng }: kakao.maps.event.MouseEvent) => {
+      if (Date.now() - markerClickedAt.current < 300) return;
+      if (locationResults) {
+        setLocationResults(null);
+        return;
+      }
+      if (selectedId !== null) {
+        setSelectedId(null);
+        return;
+      }
+      setPinned({ lat: latLng.getLat(), lng: latLng.getLng() });
+      panToVisible(map, latLng);
+    },
+    [selectedId, locationResults, panToVisible],
+  );
 
   const moveToMyLocation = ({ latitude, longitude }: GeolocationCoordinates) => {
     setCurrentLocation({ lat: latitude, lng: longitude });
@@ -68,8 +112,32 @@ export default function ShopMapScreen() {
 
   const myLocationButton = <MyLocationButton onLocate={moveToMyLocation} />;
 
+  const goToShopSearch = (query: string) =>
+    router.push(query ? `/shop/search?keyword=${encodeURIComponent(query)}` : "/shop/search");
+
+  // 지역 · 역 결과가 있으면 검색창 아래에 띄우고, 없으면 바로 샵 이름 검색
+  async function search(value: string) {
+    const query = value.trim();
+    const id = ++searchId.current;
+    const locations = query && mapRef.current ? await searchAreas(query) : [];
+    if (id !== searchId.current) return;
+    if (!locations.length) return goToShopSearch(query);
+    setLocationResults({ keyword: query, locations });
+  }
+
+  const selectLocation = (location: LocationResult) => {
+    setLocationResults(null);
+    setKeyword(location.name);
+    setSelectedId(null);
+    setPinned({ lat: location.position.getLat(), lng: location.position.getLng() });
+    if (mapRef.current) panToVisible(mapRef.current, location.position);
+  };
+
   return (
-    <main className="fixed inset-x-0 top-[env(safe-area-inset-top)] mx-auto h-[var(--app-height)] w-full max-w-[480px] overflow-hidden">
+    <main
+      ref={mainRef}
+      className="fixed inset-x-0 top-[env(safe-area-inset-top)] mx-auto h-[var(--app-height)] w-full max-w-[480px] overflow-hidden"
+    >
       <KakaoMap
         currentLocation={currentLocation}
         center={MOCK_DEFAULT_CENTER}
@@ -79,7 +147,8 @@ export default function ShopMapScreen() {
         onIdle={updateBounds}
         onClick={handleMapClick}
       >
-        {shops.map((shop) => (
+        {pinned && <LocationPin position={pinned} />}
+        {displayedShops.map((shop) => (
           <MapShop
             key={shop.shopId}
             position={{ lat: shop.latitude, lng: shop.longitude }}
@@ -96,16 +165,21 @@ export default function ShopMapScreen() {
       <div className="px-medium absolute inset-x-0 top-4 z-30">
         <SearchField
           value={keyword}
-          onChange={setKeyword}
+          onChange={(value) => {
+            searchId.current++;
+            setKeyword(value);
+            setLocationResults(null);
+          }}
           onBack={() => router.back()}
-          onSearch={(value) =>
-            router.push(
-              value.trim()
-                ? `/shop/search?keyword=${encodeURIComponent(value.trim())}`
-                : "/shop/search",
-            )
-          }
+          onSearch={(value) => void search(value)}
         />
+        {locationResults && (
+          <MapLocationResults
+            {...locationResults}
+            onSelect={selectLocation}
+            onSearchShops={() => goToShopSearch(locationResults.keyword)}
+          />
+        )}
       </div>
 
       <ShopListSheet
