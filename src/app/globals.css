@@ -54,6 +54,49 @@ body {
   z-index: 100;
 }
 
+.pwa-header-slot {
+  display: contents;
+}
+
+/* 설치형 iOS 웹앱에서 상태바와 헤더를 불투명한 고정 영역으로 유지한다. */
+@media (display-mode: standalone) {
+  @supports (-webkit-touch-callout: none) {
+    html,
+    body {
+      background: #fff;
+    }
+
+    .app-shell {
+      padding-top: env(safe-area-inset-top, 0px);
+    }
+
+    .app-shell::before {
+      position: fixed;
+      inset: 0 0 auto;
+      background: #fff;
+    }
+
+    .pwa-header-slot {
+      display: block;
+      flex: 0 0 56px;
+      height: 56px;
+      width: 100%;
+    }
+
+    .pwa-header-slot > header {
+      position: fixed;
+      inset: env(safe-area-inset-top, 0px) 0 auto;
+      margin-inline: auto;
+      width: 100%;
+      max-width: 480px;
+      z-index: 30;
+      background: #fff;
+      backdrop-filter: none;
+      -webkit-backdrop-filter: none;
+    }
+  }
+}
+
 @media (min-width: 481px) {
   html,
   body {
