@@ -60,3 +60,11 @@ export function readNotifications(accessToken: string, notificationIds: number[]
     body: { notificationIds },
   });
 }
+
+/** 확인한 알림 삭제 */
+export function deleteNotification(accessToken: string, notificationId: number) {
+  return apiRequest<void>(`/api/v1/notifications/${notificationId}`, {
+    method: "DELETE",
+    accessToken,
+  });
+}
