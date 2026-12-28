@@ -4,6 +4,7 @@
  * - 말풍선을 누르면 시트를 내리고 샵 카드 표시 / 지도 빈 곳을 누르면 다시 시트
  * - 카드가 없을 때 지도를 누르면 그 위치에 핀 + 지도 이동 (이동한 범위로 샵 다시 조회)
  * - 검색(엔터): 지역 · 역이 있으면 검색창 아래에 띄움(누르면 핀 + 이동), 없으면 바로 샵 검색 화면
+ * - 목록 시트를 끝까지 올리면 샵 검색 화면 모양(뒤로가기 + 검색창)으로 바뀜, 목록은 보던 지역 그대로
  */
 "use client";
 
@@ -93,7 +94,7 @@ export default function ShopMapScreen() {
 
   /**
    * 위치를 가리지 않는 지도 영역(검색창 아래 ~ 목록 시트 위) 가운데로 이동
-   * - 목록 시트가 펼쳐져 있으면 화면 40% 아래가 가려짐 → 지도 가운데로 옮기면 핀이 시트에 숨음
+   * - 목록 시트가 펼쳐져 있으면 화면 아래 40%가 가려짐 → 지도 가운데로 옮기면 핀이 시트에 숨음
    */
   const panToVisible = useCallback(
     (map: kakao.maps.Map, position: kakao.maps.LatLng) => {
@@ -102,7 +103,7 @@ export default function ShopMapScreen() {
       const width = main.clientWidth;
       const height = main.clientHeight;
       const top = 80; // 검색창
-      const bottom = sheet === "expanded" ? height * 0.4 : height - 130; // 시트 / 접힌 시트 + 하단 탭
+      const bottom = sheet === "expanded" ? height * 0.6 : height - 130; // 시트 / 접힌 시트 + 하단 탭
       const point = map.getProjection().containerPointFromCoords(position);
       map.panBy(point.x - width / 2, point.y - (top + bottom) / 2);
     },
@@ -133,6 +134,12 @@ export default function ShopMapScreen() {
   };
 
   const myLocationButton = <MyLocationButton onLocate={moveToMyLocation} />;
+
+  const changeKeyword = (value: string) => {
+    searchId.current++;
+    setKeyword(value);
+    setLocationResults(null);
+  };
 
   const goToShopSearch = (query: string) =>
     router.push(query ? `/shop/search?keyword=${encodeURIComponent(query)}` : "/shop/search");
@@ -188,11 +195,7 @@ export default function ShopMapScreen() {
       <div className="px-medium absolute inset-x-0 top-4 z-30">
         <SearchField
           value={keyword}
-          onChange={(value) => {
-            searchId.current++;
-            setKeyword(value);
-            setLocationResults(null);
-          }}
+          onChange={changeKeyword}
           onBack={() => router.back()}
           onSearch={(value) => void search(value)}
         />
@@ -209,6 +212,22 @@ export default function ShopMapScreen() {
         state={selected ? "hidden" : sheet}
         onStateChange={setSheet}
         floating={myLocationButton}
+        fullHeader={
+          <div className="px-medium">
+            <SearchField
+              variant="plain"
+              value={keyword}
+              onChange={changeKeyword}
+              onBack={() => setSheet("expanded")}
+              onSearch={(value) => {
+                // 위치 결과는 지도 위에 뜨니까 지도가 보이게 내린 뒤 검색
+                setSheet("expanded");
+                void search(value);
+              }}
+              placeholder="샵 이름 / 지역 검색"
+            />
+          </div>
+        }
         header={
           <ShopFilterBar
             sort={sort}
