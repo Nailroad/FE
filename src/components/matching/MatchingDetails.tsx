@@ -16,7 +16,7 @@ import { useReservationActions } from "@/hooks/useReservations";
 import type { CreateReservationRequest } from "@/types/reservation";
 
 import {
-  answerLabels,
+  answerLabel,
   estimateLabels,
   quoteBackHref,
   reservationStart,
@@ -80,7 +80,7 @@ export function QuoteDetails({ estimateId }: { estimateId: number }) {
                     <MatchingCardContent
                       image={answer.shopImageUrl}
                       title={answer.shopName}
-                      location={answerLabels[answer.status]}
+                      location={answerLabel(answer)}
                       price={answer.proposal?.price}
                     />
                   </Link>
@@ -143,7 +143,7 @@ export function OfferDetails({
               <MatchingCardContent
                 image={offer.shopImageUrl}
                 title={offer.shopName}
-                location={answerLabels[offer.status]}
+                location={answerLabel(offer)}
                 price={proposal?.price}
               />
             </Link>

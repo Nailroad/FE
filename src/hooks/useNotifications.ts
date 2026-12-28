@@ -9,7 +9,12 @@ import {
 } from "@tanstack/react-query";
 
 import { ApiError } from "@/apis/client";
-import { getNotifications, getUnreadNotifications, readNotifications } from "@/apis/notification";
+import {
+  deleteNotification,
+  getNotifications,
+  getUnreadNotifications,
+  readNotifications,
+} from "@/apis/notification";
 import { authSessionQuery, useAuthSession } from "@/hooks/useAuthSession";
 import { MOCK_NOTIFICATIONS } from "@/mocks/notifications";
 import type { NotificationPage } from "@/types/notification";
@@ -89,6 +94,41 @@ export function useReadNotification() {
         queryClient.invalidateQueries({ queryKey: listKey }),
         queryClient.invalidateQueries({ queryKey: ["notifications-unread", userId] }),
       ]);
+    },
+  });
+}
+
+export function useDeleteNotification() {
+  const queryClient = useQueryClient();
+  const session = useAuthSession();
+
+  return useMutation({
+    retry: false,
+    mutationFn: async (notificationId: number) => {
+      const auth = await queryClient.fetchQuery(authSessionQuery);
+      if (!auth || auth.user.userId !== session.data?.user.userId)
+        throw new ApiError("AUTH_REQUIRED", "로그인 후 이용해 주세요.", 401);
+      if (notificationId <= 0)
+        throw new ApiError("NOTIFICATION_NOT_FOUND", "알림을 찾을 수 없어요.", 404);
+
+      await deleteNotification(auth.accessToken, notificationId);
+      return { userId: auth.user.userId, notificationId };
+    },
+    onSuccess: async ({ userId, notificationId }) => {
+      const listKey = ["notifications", userId];
+      await queryClient.cancelQueries({ queryKey: listKey });
+      queryClient.setQueryData<InfiniteData<NotificationPage>>(listKey, (data) => {
+        if (!data) return data;
+        return {
+          ...data,
+          pages: data.pages.map((page) => {
+            const items = page.items.filter((item) => item.notificationId !== notificationId);
+            return { ...page, items, size: items.length };
+          }),
+        };
+      });
+      void queryClient.invalidateQueries({ queryKey: listKey });
+      void queryClient.invalidateQueries({ queryKey: ["notifications-unread", userId] });
     },
   });
 }

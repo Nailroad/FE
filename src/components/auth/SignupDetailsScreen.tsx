@@ -29,7 +29,7 @@ type PhoneVerification = "idle" | "code-sent" | "verified" | "existing-account";
 const FIELD_CLASS =
   "rounded-medium typo-body2-medium flex min-h-[46px] w-full items-center gap-3 border px-3 focus-within:border-gray-900";
 
-const ACTION_CLASS = "h-[50px]! bg-[#ed5564]! hover:bg-primary-600!";
+const ACTION_CLASS = "h-[50px]! enabled:bg-[#ed5564]! enabled:hover:bg-primary-600!";
 
 function formatPhoneNumber(phone: string) {
   return [phone.slice(0, 3), phone.slice(3, 7), phone.slice(7)].filter(Boolean).join("-");
@@ -470,6 +470,7 @@ export default function SignupDetailsScreen({
             !!existingProvider ||
             terms.length === 0 ||
             termsQuery.isError ||
+            !hasRequiredAgreements ||
             pending === "send" ||
             pending === "verify"
           }

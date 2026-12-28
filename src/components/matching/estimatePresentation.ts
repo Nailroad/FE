@@ -22,13 +22,18 @@ export const estimateLabels: Record<EstimateStatus, string> = {
   EXPIRED: "견적 만료",
 };
 
-export const answerLabels: Record<EstimateAnswer["status"], string> = {
+const answerLabels: Record<EstimateAnswer["status"], string> = {
   PENDING: "답변 대기",
   PROPOSED: "견적 도착",
   DECLINED: "시술 불가",
   EXPIRED: "견적 만료",
   AUTO_CLOSED: "응답 종료",
 };
+
+export function answerLabel(answer: EstimateAnswer) {
+  if (answer.status === "DECLINED" && answer.declineReason == null) return "예약 거절";
+  return answerLabels[answer.status];
+}
 
 export function quoteBackHref(status: EstimateStatus) {
   const filter = QUOTE_FILTERS.find(({ apiStatus }) => apiStatus === status)?.value ?? "closed";

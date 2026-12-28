@@ -12,7 +12,11 @@ import TopBar from "@/components/common/TopBar";
 import CheckCircleIcon from "@/components/icons/CheckCircleIcon";
 import NavArrowBackIcon from "@/components/icons/NavArrowBackIcon";
 import { reservationTimestamp } from "@/components/matching/reservationPresentation";
-import { useNotifications, useReadNotification } from "@/hooks/useNotifications";
+import {
+  useDeleteNotification,
+  useNotifications,
+  useReadNotification,
+} from "@/hooks/useNotifications";
 import type { NotificationItem } from "@/types/notification";
 
 function receivedAtLabel(value: string, now = Date.now()) {
@@ -32,11 +36,15 @@ export default function NotificationsScreen() {
   const [openError, setOpenError] = useState("");
   const { session, query } = useNotifications();
   const read = useReadNotification();
+  const remove = useDeleteNotification();
   const notifications = query.data?.pages.flatMap((page) => page.items) ?? [];
   const attempted = useRef(new Set<number>());
+  const openingRef = useRef(false);
+  const readingRef = useRef(false);
   const { mutate, isPending } = read;
   useEffect(() => {
-    if (!query.data || query.isError || isPending) return;
+    if (!query.data || query.isError || isPending || openingRef.current || readingRef.current)
+      return;
     const ids = query.data.pages
       .flatMap((page) => page.items)
       .filter(
@@ -46,67 +54,84 @@ export default function NotificationsScreen() {
       .map((item) => item.notificationId);
     if (!ids.length) return;
     ids.forEach((id) => attempted.current.add(id));
-    mutate(ids);
-  }, [query.data, query.isError, isPending, mutate]);
+    readingRef.current = true;
+    mutate(ids, {
+      onSettled: () => {
+        readingRef.current = false;
+      },
+    });
+  }, [query.data, query.isError, isPending, mutate, opening]);
 
   async function openNotification(notification: NotificationItem) {
     const auth = session.data;
     const { targetId, type, notificationId } = notification;
-    if (!auth || targetId <= 0 || notificationId <= 0 || opening) return;
+    if (!auth || targetId <= 0 || notificationId <= 0 || openingRef.current || readingRef.current)
+      return;
     setOpenError("");
-    if (!notification.isRead && !read.isPending) {
-      attempted.current.add(notificationId);
-      read.mutate([notificationId]);
-    }
+    openingRef.current = true;
+    setOpening(true);
 
-    switch (type) {
-      case "ESTIMATE_REQUESTED":
-        router.push(`/owner/matching/quote/${targetId}`);
-        return;
-      case "ESTIMATE_PROPOSED":
-      case "ESTIMATE_DECLINED":
-        router.push(`/matching/quote/${targetId}`);
-        return;
-      case "SHOP_APPROVED":
-      case "SHOP_REJECTED":
-        router.push("/my");
-        return;
-      case "RESERVATION_REQUESTED":
-      case "RESERVATION_DEPOSIT_CONFIRMED":
-        router.push(`/owner/matching/reservation/${targetId}`);
-        return;
-      case "RESERVATION_DEPOSIT_PENDING":
-      case "RESERVATION_REJECTED":
-      case "REFUND_COMPLETED":
-        router.push(`/matching/reservation/${targetId}`);
-        return;
-      case "RESERVATION_CONFIRMED":
-      case "RESERVATION_CANCELLED":
-      case "RESERVATION_REMINDER":
-        if (auth.user.accountType !== "SHOP_OWNER") {
-          router.push(`/matching/reservation/${targetId}`);
-          return;
-        }
+    try {
+      let href: string;
+      switch (type) {
+        case "ESTIMATE_REQUESTED":
+          href = `/owner/matching/quote/${targetId}`;
+          break;
+        case "ESTIMATE_PROPOSED":
+        case "ESTIMATE_DECLINED":
+          href = `/matching/quote/${targetId}`;
+          break;
+        case "SHOP_APPROVED":
+        case "SHOP_REJECTED":
+          href = "/my";
+          break;
+        case "RESERVATION_REQUESTED":
+        case "RESERVATION_DEPOSIT_CONFIRMED":
+          href = `/owner/matching/reservation/${targetId}`;
+          break;
+        case "RESERVATION_DEPOSIT_PENDING":
+        case "RESERVATION_REJECTED":
+        case "REFUND_COMPLETED":
+          href = `/matching/reservation/${targetId}`;
+          break;
+        case "RESERVATION_CONFIRMED":
+        case "RESERVATION_CANCELLED":
+        case "RESERVATION_REMINDER":
+          href = `/matching/reservation/${targetId}`;
+          if (auth.user.accountType !== "SHOP_OWNER") break;
 
-        // 사장님 계정도 고객으로 예약할 수 있어 예약자 조회로 진입 화면 구분
-        setOpening(true);
-        try {
-          await client.fetchQuery({
-            queryKey: ["reservations", auth.user.userId, "detail", targetId],
-            queryFn: () => getReservation(auth.accessToken, targetId),
-            retry: false,
-          });
-          router.push(`/matching/reservation/${targetId}`);
-        } catch (error) {
-          if (error instanceof ApiError && (error.status === 403 || error.status === 404)) {
-            router.push(`/owner/matching/reservation/${targetId}`);
-          } else {
-            setOpenError(error instanceof Error ? error.message : "예약 정보를 확인하지 못했어요.");
+          // 사장님 계정도 고객으로 예약할 수 있어 예약자 조회로 진입 화면 구분
+          try {
+            await client.fetchQuery({
+              queryKey: ["reservations", auth.user.userId, "detail", targetId],
+              queryFn: () => getReservation(auth.accessToken, targetId),
+              retry: false,
+            });
+          } catch (error) {
+            if (!(error instanceof ApiError) || (error.status !== 403 && error.status !== 404))
+              throw error;
+            href = `/owner/matching/reservation/${targetId}`;
           }
-        } finally {
-          setOpening(false);
-        }
-        return;
+          break;
+        default:
+          return;
+      }
+
+      // 이동할 알림은 별도 읽음 요청 없이 삭제한다. 실패하면 목록에 그대로 남긴다.
+      await remove.mutateAsync(notificationId);
+      if (
+        type === "ESTIMATE_PROPOSED" ||
+        type === "ESTIMATE_DECLINED" ||
+        type === "RESERVATION_REJECTED"
+      ) {
+        void client.invalidateQueries({ queryKey: ["customer-estimates", auth.user.userId] });
+      }
+      router.push(href);
+    } catch (error) {
+      setOpenError(error instanceof Error ? error.message : "알림을 확인하지 못했어요.");
+    } finally {
+      openingRef.current = false;
+      setOpening(false);
     }
   }
 
@@ -165,7 +190,12 @@ export default function NotificationsScreen() {
             <li key={notification.notificationId} className="border-b border-gray-200">
               <button
                 type="button"
-                disabled={notification.notificationId <= 0 || notification.targetId <= 0 || opening}
+                disabled={
+                  notification.notificationId <= 0 ||
+                  notification.targetId <= 0 ||
+                  opening ||
+                  read.isPending
+                }
                 onClick={() => void openNotification(notification)}
                 className="py-medium grid min-h-[74px] w-full grid-cols-[20px_minmax(0,1fr)_auto] items-start gap-x-3 text-left enabled:cursor-pointer"
               >

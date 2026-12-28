@@ -14,6 +14,7 @@ export function useCustomerEstimates(status: EstimateFilter) {
   const query = useInfiniteQuery({
     queryKey: ["customer-estimates", auth?.user.userId, "list", status],
     enabled: Boolean(auth),
+    staleTime: 0,
     initialPageParam: undefined as number | undefined,
     queryFn: ({ pageParam }) => getEstimates(auth!.accessToken, status, pageParam),
     getNextPageParam: ({ nextCursor }) => nextCursor ?? undefined,
@@ -27,6 +28,7 @@ export function useCustomerEstimate(estimateId: number) {
   const query = useQuery({
     queryKey: ["customer-estimates", auth?.user.userId, "detail", estimateId],
     enabled: Boolean(auth),
+    staleTime: 0,
     queryFn: () => getEstimate(auth!.accessToken, estimateId),
     retry: (count, error) => !(error instanceof ApiError && error.status === 404) && count < 2,
   });
