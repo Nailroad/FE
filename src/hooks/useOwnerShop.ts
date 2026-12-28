@@ -3,7 +3,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
 import { ApiError } from "@/apis/client";
-import { createShop, getOwnerShop } from "@/apis/shop";
+import { createShop, deleteOwnerShop, getOwnerShop } from "@/apis/shop";
 import type { ShopRegistrationRequest } from "@/types/shop";
 
 import { authSessionQuery, useAuthSession } from "./useAuthSession";
@@ -20,6 +20,36 @@ export function useOwnerShop() {
   });
 
   return { session, query };
+}
+
+export function useDeleteOwnerShop() {
+  const client = useQueryClient();
+  return useMutation({
+    retry: false,
+    mutationFn: async (shopId: number) => {
+      const auth = await client.fetchQuery(authSessionQuery);
+      if (!auth || auth.user.accountType !== "SHOP_OWNER" || shopId <= 0)
+        throw new ApiError("AUTH_REQUIRED", "사장님 계정으로 로그인해 주세요.", 401);
+      const shop = await getOwnerShop(auth.accessToken);
+      if (shop?.shopId !== shopId) throw new Error("내 샵만 삭제할 수 있어요.");
+      await deleteOwnerShop(auth.accessToken, shopId);
+      return { userId: auth.user.userId, shopId };
+    },
+    onSuccess: async ({ userId, shopId }) => {
+      await client.cancelQueries({ queryKey: ["owner-shop", userId] });
+      client.setQueryData(["owner-shop", userId], null);
+      client.removeQueries({ queryKey: ["owner-shop-detail", userId, shopId] });
+      client.removeQueries({ queryKey: ["owner-shop-designs", userId, shopId] });
+      await Promise.all([
+        client.invalidateQueries({ queryKey: ["owner-shop", userId] }),
+        client.invalidateQueries({ queryKey: ["shops"] }),
+        client.invalidateQueries({ queryKey: ["shop", shopId] }),
+        client.invalidateQueries({ queryKey: ["public-shop-designs"] }),
+        client.invalidateQueries({ queryKey: ["owner-estimates", shopId] }),
+        client.invalidateQueries({ queryKey: ["designs"] }),
+      ]);
+    },
+  });
 }
 
 export function useCreateOwnerShop() {
