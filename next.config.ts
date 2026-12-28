@@ -36,7 +36,6 @@ const nextConfig: NextConfig = {
     // 디자인 사진 (S3 서명 URL)
     remotePatterns: [
       { protocol: "https", hostname: "nailroad-images.s3.ap-northeast-2.amazonaws.com" },
-      { protocol: "https", hostname: "d1bqcb53lj1tkd.cloudfront.net" },
     ],
   },
   turbopack: {

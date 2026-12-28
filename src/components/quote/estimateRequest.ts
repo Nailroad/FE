@@ -54,7 +54,7 @@ export function toPreferredSlots(
     if (error) throw new Error(error);
     if (schedule.time === "any") return { date: schedule.date, timeType: "ANY" };
     const hours = [...schedule.hours!].sort((a, b) => a - b);
-    const time = (hour: number) => `${String(hour).padStart(2, "0")}:00:00`;
+    const time = (hour: number) => `${String(hour).padStart(2, "0")}:00`;
     return {
       date: schedule.date,
       timeType: "RANGE",

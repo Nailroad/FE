@@ -67,7 +67,7 @@ export default function MapShop({
           {rating !== undefined ? (
             <>
               <StarFillIcon className="text-[#ed5564]" />
-              {rating == null ? "-" : rating.toFixed(1)}
+              {rating == null ? null : rating.toFixed(1)}
             </>
           ) : distanceKm !== undefined ? (
             `${distanceKm.toFixed(2)}km`

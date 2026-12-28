@@ -5,11 +5,7 @@ import { useCallback, useRef, useState } from "react";
 
 import Button from "@/components/common/Button";
 import BottomActionBar from "@/components/quote/BottomActionBar";
-import {
-  getAddress,
-  type LocationResult,
-  searchLocations,
-} from "@/components/quote/map/getAddress";
+import { getAddress, getCoordinates } from "@/components/quote/map/getAddress";
 import KakaoMap, { type LatLng } from "@/components/quote/map/KakaoMap";
 import MyLocationButton from "@/components/quote/map/MyLocationButton";
 import OptionButtons from "@/components/quote/OptionButtons";
@@ -19,7 +15,6 @@ import QuoteTopBar from "@/components/quote/QuoteTopBar";
 import SearchField from "@/components/quote/SearchField";
 
 import { DEFAULT_MAP_CENTER } from "./defaultCenter";
-import LocationResults from "./LocationResults";
 
 const RADIUS_OPTIONS = [
   { value: "0.5", label: "0.5km" },
@@ -46,7 +41,6 @@ export default function RegionSelectScreen() {
   const [region, setRegion] = useState(draft.region);
   const [keyword, setKeyword] = useState("");
   const [searchNotice, setSearchNotice] = useState("");
-  const [results, setResults] = useState<LocationResult[]>([]);
   const [currentLocation, setCurrentLocation] = useState<LatLng>();
   const mapRef = useRef<kakao.maps.Map | null>(null);
   const requestId = useRef(0);
@@ -66,7 +60,7 @@ export default function RegionSelectScreen() {
   // 처음 뜰 때도 주소 표시
   const handleCreate = useCallback(
     (map: kakao.maps.Map) => {
-      if (mapRef.current === map) return;
+      if (mapRef.current) return;
       handleIdle(map);
     },
     [handleIdle],
@@ -83,10 +77,11 @@ export default function RegionSelectScreen() {
     if (!map || !address) return;
 
     const id = ++searchId.current;
-    const matches = await searchLocations(address);
+    const position = await getCoordinates(address);
     if (id !== searchId.current) return;
-    setResults(matches);
-    setSearchNotice(matches.length ? "" : "검색 결과가 없어요.");
+
+    setSearchNotice(position ? "" : "검색 결과가 없어요. 도로명이나 지번을 확인해 주세요.");
+    if (position) map.panTo(position);
   }
 
   const radiusKm = draft.radiusKm;
@@ -125,23 +120,12 @@ export default function RegionSelectScreen() {
                 onChange={(value) => {
                   searchId.current++;
                   setKeyword(value);
-                  setResults([]);
                   setSearchNotice("");
                 }}
                 onBack={() => router.back()}
                 onSearch={(value) => void searchAddress(value)}
-                placeholder="주소 또는 역 이름으로 검색"
+                placeholder="도로명 또는 지번으로 검색"
               />
-              {results.length > 0 && (
-                <LocationResults
-                  results={results}
-                  onSelect={(result) => {
-                    setResults([]);
-                    setKeyword(result.name);
-                    mapRef.current?.panTo(result.position);
-                  }}
-                />
-              )}
               {searchNotice && (
                 <p
                   role="status"
