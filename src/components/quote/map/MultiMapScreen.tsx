@@ -37,6 +37,7 @@ export default function MultiMapScreen() {
   const [address, setAddress] = useState(draft.region?.address ?? "");
   const [searchQuery, setSearchQuery] = useState<string | null>(null);
   const [searchNotice, setSearchNotice] = useState("");
+  const [currentLocation, setCurrentLocation] = useState<LatLng>();
   const mapRef = useRef<kakao.maps.Map | null>(null);
   const requestId = useRef(0);
   const searchId = useRef(0);
@@ -115,6 +116,7 @@ export default function MultiMapScreen() {
   );
 
   const moveToMyLocation = ({ latitude, longitude }: GeolocationCoordinates) => {
+    setCurrentLocation({ lat: latitude, lng: longitude });
     mapRef.current?.panTo(new kakao.maps.LatLng(latitude, longitude));
   };
 
@@ -140,8 +142,9 @@ export default function MultiMapScreen() {
   };
 
   return (
-    <main className="relative flex h-dvh flex-col overflow-hidden">
+    <main className="relative flex h-[var(--app-height)] flex-col overflow-hidden">
       <KakaoMap
+        currentLocation={currentLocation}
         center={initialCenter}
         className="h-full w-full"
         onCreate={handleCreate}

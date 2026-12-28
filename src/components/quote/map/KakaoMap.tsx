@@ -1,7 +1,9 @@
 "use client";
 
 import type { ReactNode } from "react";
-import { Map, useKakaoLoader } from "react-kakao-maps-sdk";
+import { CustomOverlayMap, Map, useKakaoLoader } from "react-kakao-maps-sdk";
+
+import MapPinIcon from "@/components/icons/MapPinIcon";
 
 import { DEFAULT_MAP_CENTER } from "./defaultCenter";
 
@@ -11,6 +13,7 @@ export type LatLng = { lat: number; lng: number };
 type KakaoMapProps = {
   /** 지도 가운데 좌표 */
   center?: LatLng;
+  currentLocation?: LatLng;
   /** 확대 정도. 숫자가 작을수록 가까이 (1 = 가장 확대, 14 = 가장 넓게) */
   level?: number;
   /** 지도 영역 크기 / 모양 (높이는 꼭 지정해야 지도가 보임) */
@@ -37,6 +40,7 @@ type KakaoMapProps = {
  */
 export default function KakaoMap({
   center = DEFAULT_MAP_CENTER,
+  currentLocation,
   level = 4,
   className = "h-[320px] w-full",
   children,
@@ -81,6 +85,13 @@ export default function KakaoMap({
       onZoomChanged={onZoomChanged}
       onClick={onClick}
     >
+      {currentLocation && (
+        <CustomOverlayMap position={currentLocation} yAnchor={0.94} zIndex={5}>
+          <span aria-label="내 위치" className="pointer-events-none block text-primary-500">
+            <MapPinIcon />
+          </span>
+        </CustomOverlayMap>
+      )}
       {children}
     </Map>
   );

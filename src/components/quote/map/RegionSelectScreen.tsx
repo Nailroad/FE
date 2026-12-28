@@ -6,7 +6,7 @@ import { useCallback, useRef, useState } from "react";
 import Button from "@/components/common/Button";
 import BottomActionBar from "@/components/quote/BottomActionBar";
 import { getAddress, getCoordinates } from "@/components/quote/map/getAddress";
-import KakaoMap from "@/components/quote/map/KakaoMap";
+import KakaoMap, { type LatLng } from "@/components/quote/map/KakaoMap";
 import MyLocationButton from "@/components/quote/map/MyLocationButton";
 import OptionButtons from "@/components/quote/OptionButtons";
 import { type QuoteRadiusKm, useQuote } from "@/components/quote/QuoteProvider";
@@ -40,6 +40,7 @@ export default function RegionSelectScreen() {
   const [region, setRegion] = useState(draft.region);
   const [keyword, setKeyword] = useState("");
   const [searchNotice, setSearchNotice] = useState("");
+  const [currentLocation, setCurrentLocation] = useState<LatLng>();
   const mapRef = useRef<kakao.maps.Map | null>(null);
   const requestId = useRef(0);
   const searchId = useRef(0);
@@ -65,6 +66,7 @@ export default function RegionSelectScreen() {
   );
 
   const moveToMyLocation = ({ latitude, longitude }: GeolocationCoordinates) => {
+    setCurrentLocation({ lat: latitude, lng: longitude });
     mapRef.current?.panTo(new kakao.maps.LatLng(latitude, longitude));
   };
 
@@ -100,6 +102,7 @@ export default function RegionSelectScreen() {
           {/* 지도 + 검색창 + 내 위치 버튼 */}
           <div className="relative h-[280px] w-full">
             <KakaoMap
+              currentLocation={currentLocation}
               center={initialCenter}
               className="h-full w-full"
               onCreate={handleCreate}
