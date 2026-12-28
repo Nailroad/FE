@@ -11,6 +11,7 @@ import NavArrowBackIcon from "@/components/icons/NavArrowBackIcon";
 import MyBackBar from "@/components/my/MyBackBar";
 import MyDialog from "@/components/my/MyDialog";
 import { useCreateOwnerShop, useOwnerShop } from "@/hooks/useOwnerShop";
+import { formatPhone, isValidShopPhone } from "@/utils/formatPhone";
 
 import ShopAddressDialog from "./ShopAddressDialog";
 
@@ -90,12 +91,11 @@ function validateShop(shop: Shop): Shop {
       "개인 연락처를 입력해 주세요.",
       phoneError,
     ),
-    shopPhone: validateNumber(
-      shop.shopPhone,
-      /^(?:(?:02|0[3-6][0-9]|050[0-9])[0-9]{3,4}|070[0-9]{4}|14|1[568][0-9]{2})[0-9]{4}$/,
-      "샵 연락처를 입력해 주세요.",
-      phoneError,
-    ),
+    shopPhone: !shop.shopPhone.trim()
+      ? "샵 연락처를 입력해 주세요."
+      : isValidShopPhone(shop.shopPhone)
+        ? ""
+        : phoneError,
     accountNumber: validateNumber(
       shop.accountNumber,
       /^\d{1,20}$/,
@@ -133,7 +133,12 @@ export default function OwnerShopScreen({ fromMy = false }: { fromMy?: boolean }
   const errors = attempted ? validateShop(shop) : EMPTY_FIELDS;
 
   function updateField(field: Field, value: string) {
-    const nextValue = field === "personalPhone" ? formatPersonalPhone(value) : value;
+    const nextValue =
+      field === "personalPhone"
+        ? formatPersonalPhone(value)
+        : field === "shopPhone"
+          ? formatPhone(value)
+          : value;
     setShop((previous) => ({ ...previous, [field]: nextValue }));
   }
 

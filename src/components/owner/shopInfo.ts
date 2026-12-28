@@ -4,6 +4,7 @@
  */
 
 import type { DayOfWeek } from "@/types/shop";
+import { isValidShopPhone } from "@/utils/formatPhone";
 
 /** 매장 / 포트폴리오 사진. 새로 올린 사진은 file + 미리보기(blob:) URL */
 export type ShopPhoto = { id: string; src: string; file?: File; imageKey?: string };
@@ -70,9 +71,7 @@ export type ShopDesigner = {
 export function getBasicInfoError(basic: ShopBasicInfo) {
   if (!basic.photos.length) return "매장 사진을 1장 이상 추가해주세요.";
   if (basic.isOpen === undefined) return "영업 상태를 선택해주세요.";
-  if (!/^(?:(?:02|0[3-6][0-9]|050[0-9])[0-9]{3,4}|070[0-9]{4}|14|1[568][0-9]{2})[0-9]{4}$/.test(
-    basic.storePhone.replaceAll("-", ""),
-  )) return "매장 연락처 형식을 확인해주세요.";
+  if (!isValidShopPhone(basic.storePhone)) return "매장 연락처 형식을 확인해주세요.";
   if (!basic.intro.trim() || basic.intro.trim().length > 200) return "매장 소개를 1~200자로 입력해주세요.";
   if (!Object.values(basic.hours).length || !Object.values(basic.hours).every(
     (day) => day.closed || (!!day.open && !!day.close && day.open !== day.close),
