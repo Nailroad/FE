@@ -41,23 +41,27 @@ export function QuoteDetails({ estimateId }: { estimateId: number }) {
       {estimate && (
         <div className="px-medium flex flex-col gap-3 pb-10">
           <DetailHeading title={estimateLabels[estimate.status]} />
-          <DesignDetails imageUrl={estimate.imageUrl} design={estimate} />
-          <InfoCard
-            title="견적 요청 정보"
-            rows={[
-              {
-                label: "요청 방식",
-                value: estimate.requestType === "SINGLE" ? "지정샵 요청" : "여러 샵에 요청",
-              },
-              { label: "요청 지역", value: estimate.shopName ?? (area || "정보 없음") },
-              {
-                label: "희망 날짜",
-                value:
-                  estimate.preferredSlots.map(({ date }) => displayDay(date)).join(", ") ||
-                  "일정 미정",
-              },
-            ]}
-          />
+          {estimate.status !== "ARRIVED" && (
+            <DesignDetails imageUrl={estimate.imageUrl} design={estimate} />
+          )}
+          {estimate.status !== "ARRIVED" && (
+            <InfoCard
+              title="견적 요청 정보"
+              rows={[
+                {
+                  label: "요청 방식",
+                  value: estimate.requestType === "SINGLE" ? "지정샵 요청" : "여러 샵에 요청",
+                },
+                { label: "요청 지역", value: estimate.shopName ?? (area || "정보 없음") },
+                {
+                  label: "희망 날짜",
+                  value:
+                    estimate.preferredSlots.map(({ date }) => displayDay(date)).join(", ") ||
+                    "일정 미정",
+                },
+              ]}
+            />
+          )}
           {estimate.answers.length > 0 && (
             <ul className="flex flex-col gap-3">
               {estimate.answers.map((answer) => (
@@ -148,6 +152,11 @@ export function OfferDetails({
                   <div>
                     <p className="typo-body2-medium">예상 가격</p>
                     <p className="typo-heading1-semibold mt-2">{formatWon(proposal.price)}</p>
+                    {proposal.firstVisitPrice != null && (
+                      <p className="typo-caption1-medium text-primary-500">
+                        첫 방문 예상가 {formatWon(proposal.firstVisitPrice)}
+                      </p>
+                    )}
                   </div>
                   <div className="border-l border-gray-300">
                     <p className="typo-body2-medium">예상 소요시간</p>
