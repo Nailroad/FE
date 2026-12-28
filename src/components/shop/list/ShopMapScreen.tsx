@@ -6,7 +6,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useCallback, useDeferredValue, useEffect, useRef, useState } from "react";
+import { useCallback, useRef, useState } from "react";
 
 import defaultPhoto from "@/assets/images/default_photo.png";
 import ShopCard from "@/components/common/ShopCard";
@@ -30,43 +30,21 @@ export default function ShopMapScreen() {
   const [keyword, setKeyword] = useState("");
   const [currentLocation, setCurrentLocation] = useState<LatLng>();
   const mapRef = useRef<kakao.maps.Map | null>(null);
-  const boundsTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
-  useEffect(() => () => clearTimeout(boundsTimer.current), []);
   // 말풍선을 누를 때 지도 클릭도 같이 들어오는 경우 무시
   const markerClickedAt = useRef(0);
 
   // 지도가 처음 멈춰서 범위를 알게 된 뒤부터 요청
   const list = useShopList({ bounds, enabled: !!bounds });
   const { shops, sort, setSort, openOnly, setOpenOnly } = list;
-  const deferredShops = useDeferredValue(shops);
-  const [dragSnapshot, setDragSnapshot] = useState<typeof shops | null>(null);
-  const displayedShops = dragSnapshot ?? deferredShops;
-  const handleDragStart = useCallback(() => {
-    clearTimeout(boundsTimer.current);
-    setDragSnapshot(deferredShops);
-  }, [deferredShops]);
   const changeLike = useShopLike();
   const selected = shops.find((shop) => shop.shopId === selectedId);
 
   // 지도에 보이는 범위로 다시 조회
   const updateBounds = useCallback((map: kakao.maps.Map) => {
-    setDragSnapshot(null);
     const range = map.getBounds();
     const sw = range.getSouthWest();
     const ne = range.getNorthEast();
-    const next = { south: sw.getLat(), north: ne.getLat(), west: sw.getLng(), east: ne.getLng() };
-    clearTimeout(boundsTimer.current);
-    boundsTimer.current = setTimeout(() => {
-      setBounds((previous) =>
-        previous &&
-        Math.abs(previous.south - next.south) < 0.00001 &&
-        Math.abs(previous.north - next.north) < 0.00001 &&
-        Math.abs(previous.west - next.west) < 0.00001 &&
-        Math.abs(previous.east - next.east) < 0.00001
-          ? previous
-          : next,
-      );
-    }, 250);
+    setBounds({ south: sw.getLat(), north: ne.getLat(), west: sw.getLng(), east: ne.getLng() });
   }, []);
 
   // idle은 처음 뜰 때는 안 불려서 만들어질 때도 범위를 읽음
@@ -99,14 +77,13 @@ export default function ShopMapScreen() {
         className="size-full"
         onCreate={handleCreate}
         onIdle={updateBounds}
-        onDragStart={handleDragStart}
         onClick={handleMapClick}
       >
-        {displayedShops.map((shop) => (
+        {shops.map((shop) => (
           <MapShop
             key={shop.shopId}
             position={{ lat: shop.latitude, lng: shop.longitude }}
-            rating={shop.reviewCount > 0 ? shop.averageRating : null}
+            rating={shop.averageRating}
             name={shop.shopName}
             onClick={() => {
               markerClickedAt.current = Date.now();
@@ -145,7 +122,7 @@ export default function ShopMapScreen() {
         }
       >
         <ShopListResults
-          shops={displayedShops}
+          shops={shops}
           isPending={list.isPending}
           isError={list.isError}
           hasNextPage={list.hasNextPage}
