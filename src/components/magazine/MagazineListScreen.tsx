@@ -14,12 +14,12 @@ export default function MagazineListScreen() {
   const items = query.data?.pages.flatMap((page) => page.items) ?? [];
 
   return (
-    <main className="bg-gray-0 flex flex-1 flex-col pt-[env(safe-area-inset-top)]">
+    <main className="bg-gray-0 flex flex-1 flex-col">
       <TopBar left={<MagazineBackButton fallbackHref="/home" />} />
       <section className="flex flex-col gap-3 px-4 pb-8">
         <h1 className="typo-heading1-semibold text-gray-900">매거진</h1>
         {query.isPending ? (
-          <ContentNotice message="매거진을 불러오고 있어요." />
+          <ContentNotice loading message="매거진을 불러오고 있어요." />
         ) : query.isError && !query.data ? (
           <ContentNotice
             error

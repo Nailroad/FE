@@ -10,7 +10,7 @@ import { useCallback, useRef, useState } from "react";
 
 import defaultPhoto from "@/assets/images/default_photo.png";
 import ShopCard from "@/components/common/ShopCard";
-import KakaoMap from "@/components/quote/map/KakaoMap";
+import KakaoMap, { type LatLng } from "@/components/quote/map/KakaoMap";
 import MapShop from "@/components/quote/map/MapShop";
 import MyLocationButton from "@/components/quote/map/MyLocationButton";
 import SearchField from "@/components/quote/SearchField";
@@ -28,6 +28,7 @@ export default function ShopMapScreen() {
   const [sheet, setSheet] = useState<Exclude<SheetState, "hidden">>("expanded");
   const [selectedId, setSelectedId] = useState<number | null>(null);
   const [keyword, setKeyword] = useState("");
+  const [currentLocation, setCurrentLocation] = useState<LatLng>();
   const mapRef = useRef<kakao.maps.Map | null>(null);
   // 말풍선을 누를 때 지도 클릭도 같이 들어오는 경우 무시
   const markerClickedAt = useRef(0);
@@ -61,14 +62,16 @@ export default function ShopMapScreen() {
   }, []);
 
   const moveToMyLocation = ({ latitude, longitude }: GeolocationCoordinates) => {
+    setCurrentLocation({ lat: latitude, lng: longitude });
     mapRef.current?.panTo(new kakao.maps.LatLng(latitude, longitude));
   };
 
   const myLocationButton = <MyLocationButton onLocate={moveToMyLocation} />;
 
   return (
-    <main className="fixed inset-x-0 top-0 mx-auto h-dvh w-full max-w-[480px] overflow-hidden">
+    <main className="fixed inset-x-0 top-[env(safe-area-inset-top)] mx-auto h-[var(--app-height)] w-full max-w-[480px] overflow-hidden">
       <KakaoMap
+        currentLocation={currentLocation}
         center={MOCK_DEFAULT_CENTER}
         level={5}
         className="size-full"

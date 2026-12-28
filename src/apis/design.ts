@@ -3,6 +3,7 @@ import type {
   DesignDetailResponse,
   DesignFilterListResponse,
   DesignListResponse,
+  DesignRecommendationResponse,
 } from "@/types/design";
 
 /** 같은 필터 안에서는 OR, 서로 다른 필터끼리는 AND */
@@ -18,6 +19,14 @@ export type DesignListParams = {
 
 export function getDesigns(params: DesignListParams, accessToken?: string) {
   return apiGet<DesignListResponse>("/api/v1/designs", params, accessToken);
+}
+
+export function getDesignRecommendations(accessToken: string, cursor?: string, size = 20) {
+  return apiGet<DesignRecommendationResponse>(
+    "/api/v1/designs/recommendations",
+    { cursor, size },
+    accessToken,
+  );
 }
 
 export function getDesignDetail(designId: number, accessToken?: string) {

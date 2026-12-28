@@ -64,7 +64,7 @@ export default function ReviewScreen({ reservationId }: { reservationId: number 
   }
 
   return (
-    <main className="bg-gray-0 flex min-h-dvh flex-col pt-[env(safe-area-inset-top)]">
+    <main className="bg-gray-0 flex min-h-[var(--app-height)] flex-col">
       <MyBackBar title="리뷰 쓰기" href="/my/history" />
       <MatchingQueryState session={session} queries={[query]} label="시술 내역" />
       {user &&
@@ -76,7 +76,7 @@ export default function ReviewScreen({ reservationId }: { reservationId: number 
             onRetry={() => void (query.isFetchNextPageError ? fetchNextPage() : query.refetch())}
           />
         ) : hasNextPage || isFetching ? (
-          <ContentNotice message="시술 내역을 확인하고 있어요." />
+          <ContentNotice loading message="시술 내역을 확인하고 있어요." />
         ) : (
           <ContentNotice error message="해당 시술 내역을 찾을 수 없어요." />
         ))}
@@ -86,7 +86,7 @@ export default function ReviewScreen({ reservationId }: { reservationId: number 
 
 function ReviewNotice({ message }: { message: string }) {
   return (
-    <main className="bg-gray-0 flex min-h-dvh flex-col pt-[env(safe-area-inset-top)]">
+    <main className="bg-gray-0 flex min-h-[var(--app-height)] flex-col">
       <MyBackBar title="리뷰 쓰기" href="/my/history" />
       <ContentNotice message={message} />
     </main>
@@ -191,7 +191,7 @@ function ReviewForm({ treatment, userId }: { treatment: PastReservation; userId:
   const pending = reviewMutation.isPending;
 
   return (
-    <main className="bg-gray-0 flex min-h-dvh flex-col pt-[env(safe-area-inset-top)]">
+    <main className="bg-gray-0 flex min-h-[var(--app-height)] flex-col">
       <MyBackBar title="리뷰 쓰기" href="/my/history" />
       <form className="flex flex-1 flex-col" onSubmit={(event) => void handleSubmit(event)}>
         <div className="px-medium gap-large mt-2 flex flex-col">

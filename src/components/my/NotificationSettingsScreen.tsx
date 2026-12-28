@@ -151,7 +151,7 @@ export default function NotificationSettingsScreen() {
   }
 
   return (
-    <main className="bg-gray-0 flex min-h-dvh flex-col pt-[env(safe-area-inset-top)]">
+    <main className="bg-gray-0 flex min-h-[var(--app-height)] flex-col">
       <TopBar
         title="알림 설정"
         className="shrink-0"
@@ -173,7 +173,7 @@ export default function NotificationSettingsScreen() {
             role="switch"
             aria-label="푸시 알림"
             aria-checked={enabled}
-            disabled={requestingPermission}
+            disabled={requestingPermission || saving}
             onClick={togglePush}
             className={`relative h-6 w-10 cursor-pointer rounded-full transition-colors disabled:cursor-wait ${enabled ? "bg-[#ed5564]" : "bg-gray-500"}`}
           >

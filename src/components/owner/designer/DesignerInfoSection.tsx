@@ -21,11 +21,11 @@ type DesignerInfoSectionProps = {
 
 export default function DesignerInfoSection({ value, onAdd, onEdit }: DesignerInfoSectionProps) {
   return (
-    <div className="gap-medium flex flex-col">
+    <div className="gap-medium flex w-full min-w-0 flex-col">
       {value.map((designer) => (
         <div
           key={designer.id}
-          className="rounded-medium2 p-medium gap-medium2 relative flex items-center border border-gray-300 bg-white"
+          className="rounded-medium2 p-medium gap-medium2 relative flex w-full min-w-0 items-center border border-gray-300 bg-white"
         >
           <span className="rounded-medium relative size-24 shrink-0 overflow-hidden">
             <Image
@@ -51,7 +51,7 @@ export default function DesignerInfoSection({ value, onAdd, onEdit }: DesignerIn
                 {designer.specialties.map((item) => (
                   <li
                     key={item}
-                    className="rounded-small typo-body2-medium bg-gray-100 px-2 py-1 text-gray-900"
+                    className="rounded-small typo-body2-medium max-w-full break-all bg-gray-100 px-2 py-1 text-gray-900"
                   >
                     {item}
                   </li>

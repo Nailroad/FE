@@ -49,7 +49,7 @@ export default function MatchingQueryState({
 
 function Loading() {
   return (
-    <p role="status" className="p-medium text-gray-600">
+    <p role="status" className="sr-only">
       불러오고 있어요.
     </p>
   );

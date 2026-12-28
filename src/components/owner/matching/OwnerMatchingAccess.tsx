@@ -29,6 +29,6 @@ export default function OwnerMatchingAccess({ children }: { children: ReactNode 
     );
   }
 
-  if (ownerId === undefined) return <ContentNotice message="불러오는 중이에요." />;
+  if (ownerId === undefined) return <ContentNotice loading message="불러오는 중이에요." />;
   return children;
 }

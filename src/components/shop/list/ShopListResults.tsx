@@ -56,7 +56,12 @@ export default function ShopListResults({
 
   if (message) {
     return (
-      <p className="typo-body2-medium px-medium py-10 text-center text-gray-600">{message}</p>
+      <p
+        role={isError ? "alert" : "status"}
+        className={isPending ? "sr-only" : "typo-body2-medium px-medium py-10 text-center text-gray-600"}
+      >
+        {message}
+      </p>
     );
   }
 

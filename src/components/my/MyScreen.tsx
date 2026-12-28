@@ -52,7 +52,7 @@ export default function MyScreen() {
       />
     );
   if (session.isPending || !user || !user.onboardingComplete)
-    return <ContentNotice message="로그인 상태를 확인하고 있어요." />;
+    return <ContentNotice loading message="로그인 상태를 확인하고 있어요." />;
 
   const isOwner = user.accountType === "SHOP_OWNER";
   const ownerContent = isOwner ? (
@@ -66,6 +66,7 @@ export default function MyScreen() {
       <OwnerMyContent shop={ownerShop.data} />
     ) : (
       <ContentNotice
+        loading
         message={
           ownerShop.isSuccess ? "샵 신청 화면으로 이동하고 있어요." : "샵 정보를 불러오고 있어요."
         }
@@ -73,7 +74,7 @@ export default function MyScreen() {
     )
   ) : undefined;
   return (
-    <main className="bg-gray-0 flex flex-1 flex-col pt-[env(safe-area-inset-top)]">
+    <main className="bg-gray-0 flex flex-1 flex-col">
       <header className="px-medium flex h-14 shrink-0 items-center justify-between">
         <h1 className="typo-heading1-bold pl-[5px]">마이</h1>
         <div className={`flex items-center text-gray-900 ${ownerContent ? "gap-2" : "gap-medium"}`}>

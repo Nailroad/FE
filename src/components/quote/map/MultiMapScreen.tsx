@@ -37,6 +37,7 @@ export default function MultiMapScreen() {
   const [address, setAddress] = useState(draft.region?.address ?? "");
   const [searchQuery, setSearchQuery] = useState<string | null>(null);
   const [searchNotice, setSearchNotice] = useState("");
+  const [currentLocation, setCurrentLocation] = useState<LatLng>();
   const mapRef = useRef<kakao.maps.Map | null>(null);
   const requestId = useRef(0);
   const searchId = useRef(0);
@@ -115,6 +116,7 @@ export default function MultiMapScreen() {
   );
 
   const moveToMyLocation = ({ latitude, longitude }: GeolocationCoordinates) => {
+    setCurrentLocation({ lat: latitude, lng: longitude });
     mapRef.current?.panTo(new kakao.maps.LatLng(latitude, longitude));
   };
 
@@ -140,8 +142,9 @@ export default function MultiMapScreen() {
   };
 
   return (
-    <main className="relative flex h-dvh flex-col overflow-hidden">
+    <main className="relative flex h-[var(--app-height)] flex-col overflow-hidden">
       <KakaoMap
+        currentLocation={currentLocation}
         center={initialCenter}
         className="h-full w-full"
         onCreate={handleCreate}
@@ -185,9 +188,9 @@ export default function MultiMapScreen() {
       <div className="px-medium gap-medium2 absolute inset-x-0 bottom-[max(34px,env(safe-area-inset-bottom))] z-10 flex flex-col">
         <div className="flex items-end justify-between">
           {query.isPending ? (
-            <p role="status" className="bg-white px-3 py-2">
-              샵을 불러오는 중이에요.
-            </p>
+            <div>
+              <p role="status" className="sr-only">샵을 불러오는 중이에요.</p>
+            </div>
           ) : query.isError ? (
             <button type="button" onClick={() => query.refetch()} className="bg-white px-3 py-2">
               샵 조회 실패 · 다시 시도

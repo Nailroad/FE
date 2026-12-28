@@ -62,7 +62,7 @@ export default function OwnerMatchingScreen({
   const { data: session } = useAuthSession();
 
   return (
-    <main className="bg-gray-0 flex flex-1 flex-col pt-[env(safe-area-inset-top)] [&_a[href]]:cursor-pointer [&_button:enabled]:cursor-pointer">
+    <main className="bg-gray-0 flex flex-1 flex-col [&_a[href]]:cursor-pointer [&_button:enabled]:cursor-pointer">
       <header className="px-medium flex h-14 items-center justify-between">
         <h1 className="typo-heading1-bold text-gray-900">매칭</h1>
         {session?.user.accountType === "SHOP_OWNER" && (
@@ -97,11 +97,11 @@ function listNotice({
   label: string;
   onRetry: () => void;
 }) {
-  if (sessionPending) return <ContentNotice message="불러오는 중이에요." />;
+  if (sessionPending) return <ContentNotice loading message="불러오는 중이에요." />;
   if (!signedIn) return <ContentNotice message="로그인이 필요해요." />;
   if (failed)
     return <ContentNotice error message={`${label}을 불러오지 못했어요.`} onRetry={onRetry} />;
-  if (pending) return <ContentNotice message="불러오는 중이에요." />;
+  if (pending) return <ContentNotice loading message="불러오는 중이에요." />;
   return null;
 }
 
@@ -141,7 +141,7 @@ function QuoteList({ filter }: { filter: OwnerQuoteFilter }) {
             replace
             scroll={false}
             aria-current={filter === value ? "true" : undefined}
-            className={`typo-body2-medium flex min-w-0 flex-1 items-center justify-center rounded-full px-2 py-1.5 whitespace-nowrap ${
+            className={`typo-body2-medium flex min-h-8 min-w-0 flex-1 items-center justify-center rounded-full px-1 text-center whitespace-nowrap ${
               filter === value ? "text-gray-0 bg-gray-900" : "text-gray-600"
             }`}
           >

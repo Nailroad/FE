@@ -11,7 +11,7 @@ const BUBBLE_PATH =
 
 type MapShopProps = {
   position: LatLng;
-  rating?: number;
+  rating?: number | null;
   distanceKm?: number;
   name: string;
   /** 넘기면 눌러서 선택 가능 (샵 지도) */
@@ -67,7 +67,7 @@ export default function MapShop({
           {rating !== undefined ? (
             <>
               <StarFillIcon className="text-[#ed5564]" />
-              {rating.toFixed(1)}
+              {rating == null ? null : rating.toFixed(1)}
             </>
           ) : distanceKm !== undefined ? (
             `${distanceKm.toFixed(2)}km`

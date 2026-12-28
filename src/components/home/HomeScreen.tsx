@@ -1,6 +1,6 @@
 "use client";
 
-import Image, { type StaticImageData } from "next/image";
+import Image from "next/image";
 import Link from "next/link";
 
 import nailroadLogo from "@/assets/icons/nailroad-logo.svg";
@@ -10,19 +10,10 @@ import NotificationLink from "@/components/common/NotificationLink";
 import CustomNailEmptyState from "@/components/custom-nail/CustomNailEmptyState";
 import HomeEventBanners from "@/components/home/HomeEventBanners";
 import SettingIcon from "@/components/icons/SettingIcon";
-import { useAuthSession } from "@/hooks/useAuthSession";
-import { useDesignLikes } from "@/hooks/useLikes";
+import { useDesignRecommendations } from "@/hooks/useDesignRecommendations";
 import { useMagazines } from "@/hooks/useMagazines";
 
-export type HomeNailItem = {
-  id: string;
-  title: string;
-  imageSrc: StaticImageData;
-  href: string;
-};
-
 type HomeScreenProps = {
-  nailItems: HomeNailItem[];
   notificationHref?: string;
 };
 
@@ -37,17 +28,13 @@ function SectionHeader({ title, href }: { title: string; href: string }) {
   );
 }
 
-export default function HomeScreen({
-  nailItems,
-  notificationHref = "/notifications",
-}: HomeScreenProps) {
+export default function HomeScreen({ notificationHref = "/notifications" }: HomeScreenProps) {
   const magazineQuery = useMagazines(10);
   const magazineItems = magazineQuery.data?.pages[0]?.items ?? [];
-  const { data: session } = useAuthSession();
-  const isLoggedIn = session?.user.onboardingComplete === true;
-  const likesQuery = useDesignLikes(isLoggedIn);
-  const showPersonalizedNails =
-    isLoggedIn && (likesQuery.data?.pages[0]?.totalCount ?? 0) > 0 && nailItems.length > 0;
+  const { session, query: recommendations } = useDesignRecommendations();
+  const isLoggedIn = session.data?.user.onboardingComplete === true;
+  const nailItems = recommendations.data?.pages.flatMap((page) => page.items).slice(0, 4) ?? [];
+  const showPersonalizedNails = isLoggedIn && nailItems.length > 0;
 
   return (
     <main className="bg-gray-0 mx-auto flex w-full flex-col">
@@ -88,17 +75,40 @@ export default function HomeScreen({
           title="맞춤형 네일"
           href={showPersonalizedNails ? "/custom-nail/recommendations" : "/custom-nail"}
         />
-        {showPersonalizedNails ? (
+        {session.isError ? (
+          <ContentNotice
+            error
+            message="로그인 상태를 확인하지 못했어요."
+            onRetry={() => void session.refetch()}
+          />
+        ) : session.isPending || (isLoggedIn && recommendations.isPending) ? (
+          <ContentNotice loading message="맞춤형 네일을 불러오고 있어요." />
+        ) : isLoggedIn && recommendations.isError && !recommendations.data ? (
+          <ContentNotice
+            error
+            message="맞춤형 네일을 불러오지 못했어요."
+            onRetry={() => void recommendations.refetch()}
+          />
+        ) : showPersonalizedNails ? (
           <div className="gap-medium mt-[12px] flex [scrollbar-width:none] overflow-x-auto px-4">
             {nailItems.map((item) => (
               <Link
-                key={item.id}
-                href={item.href}
-                aria-label={item.title}
+                key={item.designId}
+                href={`/design/${item.designId}`}
+                aria-label={item.name?.trim() || "네일 디자인"}
                 className="w-[120px] shrink-0"
               >
                 <div className="rounded-medium relative aspect-square overflow-hidden bg-gray-100">
-                  <Image src={item.imageSrc} alt="" fill sizes="120px" className="object-cover" />
+                  {item.designImageUrl && (
+                    <Image
+                      src={item.designImageUrl}
+                      alt=""
+                      fill
+                      sizes="120px"
+                      className="object-cover"
+                      unoptimized
+                    />
+                  )}
                 </div>
               </Link>
             ))}
@@ -111,7 +121,7 @@ export default function HomeScreen({
       <section className="mt-[40px]">
         <SectionHeader title="매거진" href="/magazine" />
         {magazineQuery.isPending ? (
-          <ContentNotice message="매거진을 불러오고 있어요." />
+          <ContentNotice loading message="매거진을 불러오고 있어요." />
         ) : magazineQuery.isError && !magazineQuery.data ? (
           <ContentNotice
             error

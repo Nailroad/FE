@@ -45,7 +45,7 @@ export function PortfolioListScreen() {
           {keyword ? "검색결과 " + shops.length + "개" : "입점 샵"}
         </h2>
         {query.isPending ? (
-          <ContentNotice message="불러오는 중이에요." />
+          <ContentNotice loading message="불러오는 중이에요." />
         ) : query.isError ? (
           <ContentNotice error message={query.error.message} onRetry={() => void query.refetch()} />
         ) : shops.length === 0 ? (
@@ -106,7 +106,7 @@ export function PortfolioShopScreen() {
     <main>
       <AdminHeader back="/admin/portfolio" />
       {shopQuery.isPending || imageQuery.isPending ? (
-        <ContentNotice message="불러오는 중이에요." />
+        <ContentNotice loading message="불러오는 중이에요." />
       ) : shopQuery.isError || imageQuery.isError ? (
         <ContentNotice
           error
@@ -251,7 +251,7 @@ export function PortfolioImageScreen() {
     <main>
       <AdminHeader back={back} />
       {shopQuery.isPending || imageQuery.isPending ? (
-        <ContentNotice message="불러오는 중이에요." />
+        <ContentNotice loading message="불러오는 중이에요." />
       ) : shopQuery.isError || imageQuery.isError ? (
         <ContentNotice
           error

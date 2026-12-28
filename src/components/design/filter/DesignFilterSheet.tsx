@@ -74,7 +74,7 @@ export default function DesignFilterSheet({
         <div className="gap-large flex min-h-0 flex-1 flex-col self-stretch overflow-y-auto pb-4">
           <h2 className="typo-body1-semibold text-center text-gray-900">{tabLabel}</h2>
           {filterQuery.isPending ? (
-            <ContentNotice message="필터를 불러오고 있어요." />
+            <ContentNotice loading message="필터를 불러오고 있어요." />
           ) : filterQuery.isError ? (
             <ContentNotice
               error

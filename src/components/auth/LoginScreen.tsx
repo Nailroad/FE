@@ -7,7 +7,7 @@ import SocialAuthOptions from "./SocialAuthOptions";
 
 export default function LoginScreen({ failed = false }: { failed?: boolean }) {
   return (
-    <main className="bg-gray-0 px-medium flex min-h-dvh flex-col items-center justify-center gap-[clamp(40px,14dvh,112px)] pt-[env(safe-area-inset-top)] pb-[max(30px,env(safe-area-inset-bottom))]">
+    <main className="bg-gray-0 px-medium flex min-h-[var(--app-height)] flex-col items-center justify-center gap-[clamp(40px,14dvh,112px)] pb-[max(30px,env(safe-area-inset-bottom))]">
       <div className="flex flex-col items-center text-center">
         <h1>
           <Image

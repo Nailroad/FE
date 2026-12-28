@@ -255,7 +255,7 @@ export function AiReviewListScreen() {
         }}
       />
       {query.isPending ? (
-        <ContentNotice message="불러오는 중이에요." />
+        <ContentNotice loading message="불러오는 중이에요." />
       ) : query.isError ? (
         <ContentNotice error message={query.error.message} onRetry={() => void query.refetch()} />
       ) : tab === "pending" ? (
@@ -337,7 +337,7 @@ export function AiReviewDetailScreen() {
     <main className="flex flex-1 flex-col">
       <AdminHeader back="/admin/ai-review?tab=done" />
       {query.isPending ? (
-        <ContentNotice message="불러오는 중이에요." />
+        <ContentNotice loading message="불러오는 중이에요." />
       ) : query.isError ? (
         <ContentNotice error message={query.error.message} onRetry={() => void query.refetch()} />
       ) : design ? (
