@@ -3,7 +3,10 @@
  * 1. 백엔드에 업로드 주소 요청 (POST /api/v1/images/presigned-url)
  * 2. 받은 주소(S3)로 사진 파일을 직접 PUT
  * 3. imageKey를 돌려줌 → 샵 / 디자이너 저장 API에 이 값을 넣음
+ * - 올리기 전에 긴 변 1280px로 줄임 (resizeImage)
  */
+
+import { resizeImage } from "@/utils/resizeImage";
 
 import { apiRequest } from "./client";
 
@@ -25,8 +28,16 @@ type UploadImagesOptions = {
 };
 
 /** 사진 여러 장 업로드 → 순서대로 imageKey 목록 */
-export async function uploadImages({ accessToken, purpose, shopId, files }: UploadImagesOptions) {
-  if (files.length === 0) return [];
+export async function uploadImages({
+  accessToken,
+  purpose,
+  shopId,
+  files: originals,
+}: UploadImagesOptions) {
+  if (originals.length === 0) return [];
+  // 큰 사진을 한꺼번에 펼치면 모바일 메모리가 부족할 수 있어서 한 장씩
+  const files: File[] = [];
+  for (const file of originals) files.push(await resizeImage(file));
   if (files.some((file) => file.size > MAX_IMAGE_BYTES)) {
     throw new Error("사진은 한 장에 5MB까지 올릴 수 있어요.");
   }
