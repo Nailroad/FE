@@ -26,6 +26,7 @@ type KakaoMapProps = {
   onCreate?: (map: kakao.maps.Map) => void;
   /** 드래그 / 확대가 끝나고 지도가 멈췄을 때 */
   onIdle?: (map: kakao.maps.Map) => void;
+  onDragStart?: (map: kakao.maps.Map) => void;
   onCenterChanged?: (map: kakao.maps.Map) => void;
   onZoomChanged?: (map: kakao.maps.Map) => void;
   /** 지도 빈 곳을 눌렀을 때 (mouseEvent.latLng = 누른 위치) */
@@ -47,6 +48,7 @@ export default function KakaoMap({
   interactive = true,
   onCreate,
   onIdle,
+  onDragStart,
   onCenterChanged,
   onZoomChanged,
   onClick,
@@ -81,13 +83,14 @@ export default function KakaoMap({
       zoomable={interactive}
       onCreate={onCreate}
       onIdle={onIdle}
+      onDragStart={onDragStart}
       onCenterChanged={onCenterChanged}
       onZoomChanged={onZoomChanged}
       onClick={onClick}
     >
       {currentLocation && (
         <CustomOverlayMap position={currentLocation} yAnchor={0.94} zIndex={5}>
-          <span aria-label="내 위치" className="pointer-events-none block text-primary-500">
+          <span aria-label="내 위치" className="text-primary-500 pointer-events-none block">
             <MapPinIcon />
           </span>
         </CustomOverlayMap>
