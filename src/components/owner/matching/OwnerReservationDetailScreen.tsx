@@ -47,7 +47,7 @@ export default function OwnerReservationDetailScreen({ reservationId }: { reserv
   const { session, query } = useOwnerReservation(reservationId);
 
   const notice = (message: string, onRetry?: () => void) => (
-    <main className="bg-gray-0 flex min-h-dvh flex-col justify-center">
+    <main className="bg-gray-0 flex min-h-[var(--app-height)] flex-col justify-center">
       <ContentNotice message={message} onRetry={onRetry} error={!!onRetry} />
     </main>
   );
@@ -78,7 +78,7 @@ function ReservationDetail({ reservation }: { reservation: OwnerReservation }) {
   }
 
   return (
-    <main className="bg-gray-0 flex min-h-dvh flex-col gap-6 pt-[env(safe-area-inset-top)] [&_button:enabled]:cursor-pointer">
+    <main className="bg-gray-0 flex min-h-[var(--app-height)] flex-col gap-6 [&_button:enabled]:cursor-pointer">
       <DetailHeader backHref={LIST_HREF} title={title} description={description}>
         {status === "deposit" && reservation.depositDeadline !== null && (
           <DepositCountdown

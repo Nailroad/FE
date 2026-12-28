@@ -18,7 +18,7 @@ export function DetailLayout({
   children: ReactNode;
 }) {
   return (
-    <main className="bg-gray-0 flex flex-1 flex-col pt-[env(safe-area-inset-top)] [&_a[href]]:cursor-pointer">
+    <main className="bg-gray-0 flex flex-1 flex-col [&_a[href]]:cursor-pointer">
       <MyBackBar title={title} href={back} />
       {children}
     </main>

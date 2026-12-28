@@ -22,7 +22,7 @@ export default function TreatmentHistoryScreen() {
   ];
 
   return (
-    <main className="bg-gray-0 flex flex-1 flex-col pt-[env(safe-area-inset-top)]">
+    <main className="bg-gray-0 flex flex-1 flex-col">
       <MyBackBar title="시술 내역" href="/my" />
       <MatchingQueryState session={session} queries={[query]} label="시술 내역" />
       {session.isSuccess &&

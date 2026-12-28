@@ -24,7 +24,7 @@ export default function ShopApplicationPage() {
     : [];
 
   return (
-    <main className="bg-gray-0 flex flex-1 flex-col pt-[env(safe-area-inset-top)]">
+    <main className="bg-gray-0 flex flex-1 flex-col">
       <MyBackBar title="신청 정보" href="/my" />
       {session.isError ? (
         <ContentNotice

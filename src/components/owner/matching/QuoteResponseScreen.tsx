@@ -53,7 +53,7 @@ export default function QuoteResponseScreen({ quoteId }: { quoteId: number }) {
   const { session, shop, query } = useOwnerEstimate(quoteId);
 
   const notice = (message: string, onRetry?: () => void) => (
-    <main className="bg-gray-0 flex min-h-dvh flex-col justify-center">
+    <main className="bg-gray-0 flex min-h-[var(--app-height)] flex-col justify-center">
       <ContentNotice message={message} onRetry={onRetry} error={!!onRetry} />
     </main>
   );
@@ -168,7 +168,7 @@ function QuoteResponseForm({
   const canSubmit = priceNumber > 0 && duration > 0 && filledSchedules.length > 0 && !pending;
 
   return (
-    <main className="bg-gray-0 flex min-h-dvh flex-col pt-[env(safe-area-inset-top)] [&_button:enabled]:cursor-pointer">
+    <main className="bg-gray-0 flex min-h-[var(--app-height)] flex-col [&_button:enabled]:cursor-pointer">
       <header className="px-medium flex h-14 items-center">
         <Link
           href={LIST_HREF}
@@ -310,7 +310,7 @@ function QuoteSummary({
   description: string;
 }) {
   return (
-    <main className="bg-gray-0 flex min-h-dvh flex-col gap-6 pt-[env(safe-area-inset-top)] pb-[max(34px,env(safe-area-inset-bottom))]">
+    <main className="bg-gray-0 flex min-h-[var(--app-height)] flex-col gap-6 pb-[max(34px,env(safe-area-inset-bottom))]">
       <DetailHeader backHref={LIST_HREF} title={title} description={description} />
       <div className="px-medium flex flex-col gap-5">
         <CustomerRequestCard

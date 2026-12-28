@@ -6,7 +6,7 @@ import NavArrowBackIcon from "@/components/icons/NavArrowBackIcon";
 
 export default function CustomNailLayout({ children }: { children: ReactNode }) {
   return (
-    <main className="bg-gray-0 flex flex-1 flex-col pt-[env(safe-area-inset-top)]">
+    <main className="bg-gray-0 flex flex-1 flex-col">
       <TopBar
         left={
           <Link

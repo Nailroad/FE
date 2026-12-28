@@ -42,7 +42,7 @@ export default function FavoritesScreen() {
   }, [session.isSuccess, user, router]);
 
   return (
-    <main className="bg-gray-0 flex flex-1 flex-col pt-[env(safe-area-inset-top)]">
+    <main className="bg-gray-0 flex flex-1 flex-col">
       <MyBackBar title="나의 찜" href="/my" />
       <Tab items={tabs} value={tab} onChange={setTab} className="px-medium mt-0.5" />
       {session.isError ? (

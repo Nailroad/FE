@@ -55,7 +55,7 @@ export default function DesignDetailScreen({
   const router = useRouter();
 
   return (
-    <main className="bg-gray-0 min-h-dvh pt-[env(safe-area-inset-top)] pb-[calc(84px+max(34px,env(safe-area-inset-bottom)))]">
+    <main className="bg-gray-0 min-h-[var(--app-height)] pb-[calc(84px+max(34px,env(safe-area-inset-bottom)))]">
       <TopBar
         left={
           <button

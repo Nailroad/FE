@@ -14,7 +14,7 @@ export default function MagazineDetailScreen({ magazineId }: { magazineId: numbe
   const unavailable = query.error instanceof ApiError && query.error.status === 404;
 
   return (
-    <main className="bg-gray-0 flex flex-1 flex-col pt-[env(safe-area-inset-top)]">
+    <main className="bg-gray-0 flex flex-1 flex-col">
       <TopBar title="매거진" left={<MagazineBackButton fallbackHref="/magazine" />} />
       {query.isPending ? (
         <ContentNotice message="매거진을 불러오고 있어요." />

@@ -58,7 +58,7 @@ export default function SettingsPage() {
   }
 
   return (
-    <main className="bg-gray-0 flex flex-1 flex-col pt-[env(safe-area-inset-top)]">
+    <main className="bg-gray-0 flex flex-1 flex-col">
       <TopBar
         title="설정"
         left={

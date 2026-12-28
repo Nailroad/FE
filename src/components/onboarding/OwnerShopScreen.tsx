@@ -219,7 +219,7 @@ export default function OwnerShopScreen({ fromMy = false }: { fromMy?: boolean }
   }
 
   return (
-    <main className="bg-gray-0 flex min-h-dvh flex-col pt-[env(safe-area-inset-top)]">
+    <main className="bg-gray-0 flex min-h-[var(--app-height)] flex-col">
       <MyBackBar title="샵 기본정보" href={fromMy ? "/home" : "/signup/owner"} />
       <form className="px-medium flex flex-1 flex-col pt-3" onSubmit={handleSubmit} noValidate>
         <fieldset disabled={mutation.isPending || complete} className="gap-xlarge flex flex-col">

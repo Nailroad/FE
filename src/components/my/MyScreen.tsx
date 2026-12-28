@@ -73,7 +73,7 @@ export default function MyScreen() {
     )
   ) : undefined;
   return (
-    <main className="bg-gray-0 flex flex-1 flex-col pt-[env(safe-area-inset-top)]">
+    <main className="bg-gray-0 flex flex-1 flex-col">
       <header className="px-medium flex h-14 shrink-0 items-center justify-between">
         <h1 className="typo-heading1-bold pl-[5px]">마이</h1>
         <div className={`flex items-center text-gray-900 ${ownerContent ? "gap-2" : "gap-medium"}`}>

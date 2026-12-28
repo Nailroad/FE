@@ -32,7 +32,7 @@ export default function NotificationsScreen() {
   }
 
   return (
-    <main className="bg-gray-0 flex flex-1 flex-col pt-[env(safe-area-inset-top)]">
+    <main className="bg-gray-0 flex flex-1 flex-col">
       <TopBar
         title="알림"
         left={
