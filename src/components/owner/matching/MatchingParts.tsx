@@ -93,6 +93,7 @@ export function QuoteImage({ src }: { src: string | null }) {
       alt=""
       width={96}
       height={96}
+      unoptimized
       className="rounded-medium size-24 shrink-0 object-cover"
     />
   ) : (

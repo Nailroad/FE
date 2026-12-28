@@ -30,6 +30,7 @@ type DesignDetailScreenProps = {
   onBookmarkClick: () => void;
   showBookmarkToast: boolean;
   shop: {
+    id: number;
     name: string;
     address: string;
     profileImage: Parameters<typeof Image>[0]["src"];
@@ -84,7 +85,12 @@ export default function DesignDetailScreen({
             />
           </div>
 
-          <article className="rounded-medium2 p-medium flex items-center justify-between gap-2 bg-gray-100">
+          <button
+            type="button"
+            disabled={shop.id <= 0}
+            onClick={() => router.push(`/shop/${shop.id}`)}
+            className="rounded-medium2 p-medium flex w-full items-center justify-between gap-2 bg-gray-100 text-left enabled:cursor-pointer"
+          >
             <div className="gap-medium flex min-w-0 items-start">
               <Image
                 src={shop.profileImage}
@@ -99,7 +105,7 @@ export default function DesignDetailScreen({
               </div>
             </div>
             <NavArrowBackIcon className="shrink-0 rotate-180" />
-          </article>
+          </button>
         </section>
 
         <section className="gap-large flex flex-col">

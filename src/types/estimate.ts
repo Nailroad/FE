@@ -80,6 +80,7 @@ export type EstimateAnswer = {
   declineReason: string | null;
   proposal: {
     price: number;
+    firstVisitPrice?: number | null;
     durationMinutes: number;
     shopNote: string | null;
     schedules: ProposalSchedule[];
@@ -88,6 +89,7 @@ export type EstimateAnswer = {
 
 export type EstimateDetail = EstimateSummary & {
   extensionRequired: boolean;
+  extensionCount?: number | null;
   removalType: RemovalType;
   customerRequest: string | null;
   preferredSlots: { date: string }[];

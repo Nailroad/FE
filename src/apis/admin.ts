@@ -33,6 +33,8 @@ export const adminShops = (token: string, status?: string) =>
   apiGet<AdminShopPage>(base + "/shops", { approvalStatus: status }, token);
 export const adminShop = (token: string, id: number) =>
   apiGet<AdminShopDetail>(base + "/shops/" + realId(id), undefined, token);
+export const deleteAdminShop = (token: string, id: number) =>
+  apiRequest<void>(base + "/shops/" + realId(id), { method: "DELETE", accessToken: token });
 export const approveShop = (token: string, id: number) =>
   apiRequest<void>(base + "/shops/" + realId(id) + "/approve", {
     method: "PATCH",

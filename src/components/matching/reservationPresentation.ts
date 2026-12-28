@@ -97,15 +97,24 @@ const removalLabels: Record<RemovalType, string> = {
 
 export function reservationDesignRows({
   extensionRequired,
+  extensionCount,
   removalType,
   customerRequest,
 }: {
   extensionRequired: boolean;
+  extensionCount?: number | null;
   removalType: RemovalType;
   customerRequest: string | null;
 }) {
   return [
-    { label: "연장 여부", value: extensionRequired ? "필요" : "아니요" },
+    {
+      label: "연장 여부",
+      value: extensionRequired
+        ? extensionCount
+          ? `필요 (${extensionCount}개)`
+          : "필요"
+        : "아니요",
+    },
     { label: "제거 여부", value: removalLabels[removalType] ?? "정보 없음" },
     { label: "참고 사항", value: customerRequest?.trim() || "없음" },
   ];

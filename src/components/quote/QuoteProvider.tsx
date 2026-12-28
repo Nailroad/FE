@@ -1,6 +1,15 @@
 "use client";
 
-import { createContext, type ReactNode, useCallback, useContext, useMemo, useState } from "react";
+import {
+  createContext,
+  type ReactNode,
+  useCallback,
+  useContext,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 
 import type { EstimateRadiusKm } from "@/types/estimate";
 
@@ -68,14 +77,31 @@ const QuoteContext = createContext<QuoteContextValue | null>(null);
  */
 export function QuoteProvider({ children }: { children: ReactNode }) {
   const [draft, setDraft] = useState<QuoteDraft>({});
+  const currentImage = useRef<QuoteImage | undefined>(undefined);
+  useLayoutEffect(() => {
+    currentImage.current = draft.image;
+  }, [draft.image]);
 
   const update = useCallback(
     (values: Partial<QuoteDraft>) => setDraft((prev) => ({ ...prev, ...values })),
     [],
   );
-  const reset = useCallback(() => setDraft({}), []);
+  const reset = useCallback(() => {
+    if (currentImage.current?.type === "upload")
+      URL.revokeObjectURL(currentImage.current.previewUrl);
+    currentImage.current = undefined;
+    setDraft({});
+  }, []);
   const [submitted, setSubmitted] = useState(false);
   const markSubmitted = useCallback(() => setSubmitted(true), []);
+
+  useLayoutEffect(
+    () => () => {
+      reset();
+      setSubmitted(false);
+    },
+    [reset],
+  );
 
   const value = useMemo(
     () => ({ draft, update, reset, submitted, markSubmitted }),
