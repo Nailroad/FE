@@ -41,7 +41,9 @@ export default function DesignDetailContainer({ designId }: DesignDetailContaine
   if (isPending) {
     return (
       <StatusMessage>
-        <span role="status" className="sr-only">디자인 정보를 불러오는 중이에요.</span>
+        <span role="status" className="sr-only">
+          디자인 정보를 불러오는 중이에요.
+        </span>
       </StatusMessage>
     );
   }
@@ -79,6 +81,7 @@ export default function DesignDetailContainer({ designId }: DesignDetailContaine
       onBookmarkClick={handleBookmarkClick}
       showBookmarkToast={bookmarked && toastDesignId === designId}
       shop={{
+        id: data.shopId,
         name: data.shopName,
         address: data.shopAddress || "주소 정보 없음",
         profileImage: defaultPhoto,
