@@ -92,6 +92,6 @@ export type EstimateDetail = EstimateSummary & {
   extensionCount?: number | null;
   removalType: RemovalType;
   customerRequest: string | null;
-  preferredSlots: { date: string }[];
+  preferredSlots: EstimatePreferredSlot[];
   answers: EstimateAnswer[];
 };

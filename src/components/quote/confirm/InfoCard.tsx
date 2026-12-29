@@ -1,6 +1,6 @@
 type InfoCardProps = {
   title: string;
-  rows: { label: string; value: string; emphasize?: boolean }[];
+  rows: { label: string; value: string; emphasize?: boolean; multiline?: boolean }[];
   compact?: boolean;
 };
 
@@ -11,7 +11,7 @@ export default function InfoCard({ title, rows, compact = false }: InfoCardProps
       <h2 className="typo-heading2-semibold text-gray-900">{title}</h2>
       <hr className="h-px border-0 bg-gray-200" />
       <dl className={`flex flex-col ${compact ? "gap-2" : "gap-medium2"}`}>
-        {rows.map(({ label, value, emphasize }) => (
+        {rows.map(({ label, value, emphasize, multiline }) => (
           <div key={label} className="gap-large flex">
             {/* 4글자 라벨 너비(52px)에 맞춰 3글자 라벨도 값이 같은 위치에서 시작 */}
             <dt
@@ -20,7 +20,7 @@ export default function InfoCard({ title, rows, compact = false }: InfoCardProps
               {label}
             </dt>
             <dd
-              className={`typo-body2-medium line-clamp-2 ${emphasize ? "text-primary-500" : "text-gray-900"}`}
+              className={`typo-body2-medium ${multiline ? "min-w-0 break-words whitespace-pre-line" : "line-clamp-2"} ${emphasize ? "text-primary-500" : "text-gray-900"}`}
             >
               {value}
             </dd>

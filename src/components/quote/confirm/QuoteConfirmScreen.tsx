@@ -10,7 +10,10 @@ import InfoCard from "@/components/quote/confirm/InfoCard";
 import { useQuote } from "@/components/quote/QuoteProvider";
 import QuoteTitle from "@/components/quote/QuoteTitle";
 import QuoteTopBar from "@/components/quote/QuoteTopBar";
-import { formatMonthDay } from "@/components/quote/schedule/dateKey";
+import {
+  preferredScheduleLabels,
+  preferredSlotsForSchedule,
+} from "@/components/quote/schedule/preferredSlots";
 import { useCreateEstimate } from "@/hooks/useCreateEstimate";
 import { useDesignDetail } from "@/hooks/useDesignDetail";
 
@@ -56,7 +59,11 @@ export default function QuoteConfirmScreen() {
     requestType === "direct"
       ? { label: "요청 샵", value: draft.shopName ?? "" }
       : { label: "요청 지역", value: region ? `${region.address} 반경 ${radiusKm}km` : "" },
-    { label: "희망 날짜", value: schedules.map((s) => formatMonthDay(s.date)).join(", ") },
+    {
+      label: "희망 일정",
+      value: preferredScheduleLabels(schedules.flatMap(preferredSlotsForSchedule)).join("\n"),
+      multiline: true,
+    },
   ].filter((row) => row.value);
 
   const handleSubmit = async () => {
