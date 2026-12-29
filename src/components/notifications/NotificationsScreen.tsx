@@ -193,8 +193,7 @@ export default function NotificationsScreen() {
         </div>
       ) : query.isPending ? (
         <ContentNotice loading message="알림을 불러오고 있어요." />
-      ) : query.isError &&
-        (!query.data || notifications.some((item) => item.notificationId < 0)) ? (
+      ) : query.isError && !query.data ? (
         <ContentNotice
           message="알림을 불러오지 못했어요."
           error
