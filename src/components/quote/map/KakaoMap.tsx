@@ -91,7 +91,8 @@ export default function KakaoMap({
     >
       {currentLocation && (
         <CustomOverlayMap position={currentLocation} yAnchor={0.94} zIndex={5}>
-          <span aria-label="내 위치" className="text-primary-500 pointer-events-none block">
+          {/* 누른 위치 핀(빨강)과 구분되게 연한 파랑 */}
+          <span aria-label="내 위치" className="pointer-events-none block text-blue-400">
             <MapPinIcon />
           </span>
         </CustomOverlayMap>
