@@ -43,19 +43,19 @@ export function DetailHeader({
   );
 }
 
-/** 고객 요청 카드: 사진 + 고객 이름 / 연장·제거 여부 (+ 희망 날짜) */
+/** 고객 요청 카드: 사진 + 고객 이름 / 연장·제거 여부 (+ 희망 일정) */
 export function CustomerRequestCard({
   image,
   customer,
   extension,
   removal,
-  dates,
+  preferredSchedules,
 }: {
   image: string | null;
   customer?: string;
   extension: string;
   removal: string;
-  dates?: string[];
+  preferredSchedules?: string[];
 }) {
   return (
     <div className="rounded-medium p-medium flex items-center gap-4 border border-gray-300">
@@ -65,15 +65,13 @@ export function CustomerRequestCard({
         <dl className="typo-body2-medium flex flex-col gap-2">
           <CardRow label="연장 여부" value={extension} />
           <CardRow label="제거 여부" value={removal} />
-          {dates && (
+          {preferredSchedules && (
             <div className="flex gap-2">
-              <dt className="shrink-0 text-gray-600">희망 날짜</dt>
-              {/* 날짜 중간에서 줄이 끊기지 않게 날짜 단위로 묶음 */}
-              <dd className="text-gray-900">
-                {dates.map((date, i) => (
-                  <span key={date} className="whitespace-nowrap">
-                    {date}
-                    {i < dates.length - 1 && ", "}
+              <dt className="shrink-0 text-gray-600">희망 일정</dt>
+              <dd className="min-w-0 flex-1 break-words text-gray-900">
+                {preferredSchedules.map((schedule) => (
+                  <span key={schedule} className="block">
+                    {schedule}
                   </span>
                 ))}
               </dd>

@@ -9,12 +9,19 @@ const TIME_OPTIONS = [
 
 type ScheduleCardProps = {
   schedule: QuoteSchedule;
+  availableHours: readonly number[];
+  available: boolean;
   onChange: (values: Partial<QuoteSchedule>) => void;
 };
 
 /** 선택 날짜 카드: 시간 무관 / 시간 지정 (지정이면 시간 막대) */
-export default function ScheduleCard({ schedule, onChange }: ScheduleCardProps) {
-  const hours = schedule.hours ?? [];
+export default function ScheduleCard({
+  schedule,
+  availableHours,
+  available,
+  onChange,
+}: ScheduleCardProps) {
+  const hours = (schedule.hours ?? []).filter((hour) => availableHours.includes(hour));
 
   return (
     <div className="rounded-medium bg-gray-0 p-small2 gap-large flex w-full flex-col border border-gray-300">
@@ -28,8 +35,11 @@ export default function ScheduleCard({ schedule, onChange }: ScheduleCardProps) 
                 key={value}
                 type="button"
                 aria-pressed={active}
-                onClick={() => onChange({ time: value })}
-                className={`rounded-medium typo-body2-medium cursor-pointer border px-2.5 py-1.5 ${
+                disabled={value === "any" ? !available : !availableHours.length}
+                onClick={() =>
+                  onChange(value === "any" ? { time: value, hours: [] } : { time: value })
+                }
+                className={`rounded-medium typo-body2-medium cursor-pointer border px-2.5 py-1.5 disabled:cursor-not-allowed disabled:opacity-40 ${
                   active
                     ? "border-[#ed5564] bg-[#fff3f5] text-gray-900"
                     : "border-transparent bg-gray-100 text-gray-600"
@@ -45,6 +55,7 @@ export default function ScheduleCard({ schedule, onChange }: ScheduleCardProps) 
       {schedule.time === "custom" && (
         <TimeBar
           selected={hours}
+          availableHours={availableHours}
           onToggle={(hour) =>
             onChange({
               hours: hours.includes(hour)

@@ -64,7 +64,7 @@ export type ShopEstimateDetail = {
   } | null;
 };
 
-/** 견적 전달 - 날짜마다 하나, ANY면 그날 영업시간 전체 / RANGE면 1시간 단위 구간 */
+/** 견적 전달 - 날짜마다 ANY 하나 또는 겹치지 않는 RANGE 여러 개, 디자이너 한 명 */
 export type EstimateProposalRequest = {
   price: number;
   /** 10분 단위, 10분 ~ 12시간 */

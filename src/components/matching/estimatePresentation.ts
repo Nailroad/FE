@@ -44,6 +44,25 @@ export function reservationStart(schedule: ProposalSchedule, time: string) {
   return `${schedule.date}T${time.length === 5 ? `${time}:00` : time}`;
 }
 
+/** 날짜별 예약 가능 시간. 각 시작 시간은 원래 견적 일정 ID를 유지한다. */
+export function proposalDays(schedules: ProposalSchedule[]) {
+  const byDate = new Map<
+    string,
+    { date: string; designerName: string | null; slots: ProposalSchedule[] }
+  >();
+  for (const schedule of schedules) {
+    if (!schedule.startTimes.length) continue;
+    const day = byDate.get(schedule.date) ?? {
+      date: schedule.date,
+      designerName: schedule.designerName,
+      slots: [],
+    };
+    day.slots.push(schedule);
+    byDate.set(schedule.date, day);
+  }
+  return [...byDate.values()].sort((a, b) => a.date.localeCompare(b.date));
+}
+
 export function matchingId(value: string) {
   const id = Number(value);
   return /^[1-9]\d*$/.test(value) && Number.isSafeInteger(id) ? id : undefined;

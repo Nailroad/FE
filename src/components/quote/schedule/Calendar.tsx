@@ -12,10 +12,17 @@ type CalendarProps = {
   minDate: string;
   maxDate: string;
   selected: readonly string[];
+  isDateDisabled?: (date: string) => boolean;
   onSelect: (date: string) => void;
 };
 
-export default function Calendar({ minDate, maxDate, selected, onSelect }: CalendarProps) {
+export default function Calendar({
+  minDate,
+  maxDate,
+  selected,
+  isDateDisabled,
+  onSelect,
+}: CalendarProps) {
   const min = fromDateKey(minDate);
   const max = fromDateKey(maxDate);
   const [month, setMonth] = useState(() => new Date(min.getFullYear(), min.getMonth(), 1));
@@ -70,8 +77,8 @@ export default function Calendar({ minDate, maxDate, selected, onSelect }: Calen
 
         {cells.map((key, i) => {
           if (!key) return <span key={`empty-${i}`} className="w-[49px]" />;
-          const disabled = key < minDate || key > maxDate;
           const active = selected.includes(key);
+          const disabled = !active && (key < minDate || key > maxDate || isDateDisabled?.(key));
           return (
             <button
               key={key}
