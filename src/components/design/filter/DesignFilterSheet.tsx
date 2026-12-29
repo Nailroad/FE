@@ -8,7 +8,7 @@ import { DESIGN_FILTERS, type DesignFilterKey } from "@/components/design/Design
 import BottomSheet from "@/components/design/filter/BottomSheet";
 import ChipOptions from "@/components/design/filter/ChipOptions";
 import ColorOptions from "@/components/design/filter/ColorOptions";
-import { getFilterOptions } from "@/components/design/filter/filterOptions";
+import { getFilterOptions, HASHTAG_GROUP_LABELS } from "@/components/design/filter/filterOptions";
 import FilterTagChip from "@/components/design/filter/FilterTagChip";
 import ShapeOptions from "@/components/design/filter/ShapeOptions";
 import type { useDesignFilters } from "@/hooks/useDesignFilters";
@@ -109,7 +109,9 @@ export default function DesignFilterSheet({
               {tab === "hashtag" &&
                 filterQuery.data?.hashtagGroups.map((group) => (
                   <section key={group.group} className="gap-medium flex flex-col">
-                    <h3 className="px-medium typo-caption1-medium text-gray-600">{group.label}</h3>
+                    <h3 className="px-medium typo-caption1-medium text-gray-600">
+                      {HASHTAG_GROUP_LABELS[group.group] ?? group.label}
+                    </h3>
                     <ChipOptions
                       options={group.items}
                       selected={selected.hashtag}

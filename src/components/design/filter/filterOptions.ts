@@ -145,6 +145,19 @@ export const SHAPE_ICONS: Record<string, ComponentType<SVGProps<SVGSVGElement>>>
 };
 
 /**
+ * 해시태그 그룹 이름 (피그마 기준) - 백엔드 이름(분위기, 무늬 …)과 달라서 그룹 코드로 바꿔 보여줌
+ * - 목록에 없는 그룹은 백엔드 이름 그대로
+ */
+export const HASHTAG_GROUP_LABELS: Record<string, string> = {
+  MOOD: "분위기·콘셉트",
+  PATTERN: "무늬·모티브",
+  FINISH: "세부 표현·마감",
+  OCCASION: "상황·용도",
+  PERSONAL_COLOR: "퍼스널컬러",
+  SEASON: "현재 시즌",
+};
+
+/**
  * 화면 이름 → API 코드 (Swagger 기준)
  * - 해시태그는 백엔드 화이트리스트 기준. 목록에 없는 코드를 보내면 400 에러
  */
