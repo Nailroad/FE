@@ -16,6 +16,8 @@ type MapShopProps = {
   name: string;
   /** 넘기면 눌러서 선택 가능 (샵 지도) */
   onClick?: () => void;
+  /** 손가락이 닿는 순간 (모바일은 지도 클릭이 onClick보다 먼저 와서 미리 표시용) */
+  onPressStart?: () => void;
   selected?: boolean;
 };
 
@@ -26,6 +28,7 @@ export default function MapShop({
   distanceKm,
   name,
   onClick,
+  onPressStart,
   selected = false,
 }: MapShopProps) {
   const maskId = useId();
@@ -35,6 +38,7 @@ export default function MapShop({
       <div
         className={`relative h-9 w-[59px] ${onClick ? "cursor-pointer" : ""}`}
         onClick={onClick}
+        onPointerDown={onPressStart}
         role={onClick ? "button" : undefined}
         tabIndex={onClick ? 0 : undefined}
         aria-pressed={onClick ? selected : undefined}
