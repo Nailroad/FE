@@ -20,6 +20,8 @@ type ShopCardProps = HTMLAttributes<HTMLElement> & {
   selected?: boolean;
   imageUnoptimized?: boolean;
   likeDisabled?: boolean;
+  /** 하트 대신 오른쪽 위에 둘 것 (예: 견적 샵 선택 체크) */
+  trailing?: ReactNode;
 };
 
 export default function ShopCard({
@@ -36,6 +38,7 @@ export default function ShopCard({
   imageUnoptimized,
   likeDisabled,
   showLike = true,
+  trailing,
   className = "",
   ...props
 }: ShopCardProps) {
@@ -70,7 +73,8 @@ export default function ShopCard({
           )}
         </div>
       </div>
-      {showLike && (
+      {trailing}
+      {!trailing && showLike && (
         <button
           type="button"
           className="shrink-0 text-gray-900"
