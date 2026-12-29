@@ -40,6 +40,7 @@ import {
   type OwnerQuote,
   type OwnerQuoteResponse,
   type OwnerSchedule,
+  proposalErrorMessage,
   todayKst,
   toProposalRequest,
   toQuote,
@@ -129,7 +130,7 @@ function QuoteDetail({
       designers={designers}
       businessHours={businessHours}
       pending={action.isPending}
-      error={action.error?.message}
+      error={proposalErrorMessage(action.error)}
       onSubmit={(value) =>
         action.mutate(
           { type: "propose", body: toProposalRequest(value) },
@@ -213,6 +214,8 @@ function QuoteResponseForm({
     validSchedules &&
     durationFits &&
     !pending;
+  const formError =
+    duration > 0 && !durationFits ? "각 예약 가능 시간은 예상 소요 시간 이상이어야 해요." : error;
 
   return (
     <main className="bg-gray-0 flex min-h-[var(--app-height)] flex-col [&_button:enabled]:cursor-pointer">
@@ -303,14 +306,9 @@ function QuoteResponseForm({
       </div>
 
       <div className="px-medium bg-gray-0 sticky bottom-0 mt-auto flex flex-wrap gap-3 pt-2 pb-[max(34px,env(safe-area-inset-bottom))]">
-        {duration > 0 && !durationFits && (
+        {formError && (
           <p role="alert" className="typo-caption1-medium w-full text-center text-red-500">
-            각 예약 가능 시간은 예상 소요 시간 이상이어야 해요.
-          </p>
-        )}
-        {error && (
-          <p role="alert" className="typo-caption1-medium w-full text-center text-red-500">
-            {error}
+            {formError}
           </p>
         )}
         <button

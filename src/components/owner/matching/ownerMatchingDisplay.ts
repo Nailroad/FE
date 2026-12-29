@@ -3,6 +3,7 @@
  * - API 응답 → 화면 모양으로 변환 (화면 코드는 이 모양만 씀)
  */
 
+import { ApiError } from "@/apis/client";
 import { reservationTimestamp } from "@/components/matching/reservationPresentation";
 import {
   preferredScheduleLabels,
@@ -307,6 +308,20 @@ export function toProposalRequest(response: OwnerQuoteResponse): EstimateProposa
       })),
     ),
   };
+}
+
+export function proposalErrorMessage(error: Error | null) {
+  if (error instanceof ApiError) {
+    switch (error.code) {
+      case "ESTIMATE_OVERLAPPING_SLOT400":
+      case "ESTIMATE_OVERLAPPING_SLOT":
+        return "같은 날짜에 겹치는 시간 없이 선택해 주세요. 시간 무관과 시간 지정은 함께 선택할 수 없어요.";
+      case "ESTIMATE_SCHEDULE_TOO_SHORT400":
+      case "ESTIMATE_SCHEDULE_TOO_SHORT":
+        return "각 예약 가능 시간은 예상 소요 시간 이상이어야 해요.";
+    }
+  }
+  return error?.message;
 }
 
 function visitParts(startsAt: string) {
