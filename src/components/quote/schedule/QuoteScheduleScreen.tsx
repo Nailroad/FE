@@ -3,14 +3,22 @@
 import { useRouter } from "next/navigation";
 
 import Button from "@/components/common/Button";
+import ContentNotice from "@/components/common/ContentNotice";
 import BottomActionBar from "@/components/quote/BottomActionBar";
 import { TIME_REQUIRED_MESSAGE, validateQuoteSchedule } from "@/components/quote/estimateRequest";
 import { type QuoteSchedule, useQuote } from "@/components/quote/QuoteProvider";
 import QuoteTitle from "@/components/quote/QuoteTitle";
 import QuoteTopBar from "@/components/quote/QuoteTopBar";
+import {
+  availableTimeCells,
+  hasOpenShop,
+  validateQuoteAvailability,
+} from "@/components/quote/schedule/availability";
 import Calendar from "@/components/quote/schedule/Calendar";
 import { addDateDays, useToday } from "@/components/quote/schedule/dateKey";
+import { preferredSlotsForSchedule } from "@/components/quote/schedule/preferredSlots";
 import ScheduleCard from "@/components/quote/schedule/ScheduleCard";
+import { useQuoteAvailability } from "@/hooks/useQuoteAvailability";
 
 const MAX_DATES = 3;
 const BOOKABLE_DAYS = 14;
@@ -26,11 +34,13 @@ export default function QuoteScheduleScreen() {
   const { draft, update } = useQuote();
   const today = useToday();
   const schedules = draft.schedules ?? [];
+  const availability = useQuoteAvailability(draft);
+  const shops = availability.shops ?? [];
 
   const toggleDate = (date: string) => {
     if (schedules.some((s) => s.date === date)) {
       update({ schedules: schedules.filter((s) => s.date !== date) });
-    } else if (schedules.length < MAX_DATES) {
+    } else if (schedules.length < MAX_DATES && hasOpenShop(date, shops)) {
       update({
         schedules: [...schedules, { date }].sort((a, b) => a.date.localeCompare(b.date)),
       });
@@ -40,8 +50,15 @@ export default function QuoteScheduleScreen() {
   const changeSchedule = (date: string, values: Partial<QuoteSchedule>) =>
     update({ schedules: schedules.map((s) => (s.date === date ? { ...s, ...values } : s)) });
 
-  const error = today && schedules.map((s) => validateQuoteSchedule(s, today)).find(Boolean);
-  const canNext = !!today && schedules.length > 0 && !error;
+  const scheduleError =
+    today && schedules.map((s) => validateQuoteSchedule(s, today)).find(Boolean);
+  const error =
+    scheduleError ||
+    (shops.length && schedules.length
+      ? validateQuoteAvailability(schedules.flatMap(preferredSlotsForSchedule), shops)
+      : null);
+  const ready = !availability.isPending && !availability.isError && !!availability.shops;
+  const canNext = !!today && ready && schedules.length > 0 && !error;
 
   return (
     <main className="bg-gray-0 flex flex-1 flex-col">
@@ -57,25 +74,36 @@ export default function QuoteScheduleScreen() {
 
         <div className="gap-large flex flex-col">
           <div className="px-medium">
-            {today ? (
+            {availability.isError ? (
+              <ContentNotice
+                message="샵 영업시간을 불러오지 못했어요."
+                error
+                onRetry={() => void availability.refetch()}
+              />
+            ) : availability.isPending || !today ? (
+              <div className="h-[320px]" aria-busy="true" />
+            ) : !availability.shops ? (
+              <ContentNotice message="요청 가능한 샵을 다시 선택해 주세요." />
+            ) : (
               <Calendar
                 minDate={addDateDays(today, 1)}
                 maxDate={addDateDays(today, BOOKABLE_DAYS)}
                 selected={schedules.map((s) => s.date)}
                 onSelect={toggleDate}
+                isDateDisabled={(date) => !hasOpenShop(date, shops)}
               />
-            ) : (
-              <div className="h-[320px]" aria-busy="true" />
             )}
           </div>
 
-          {schedules.length > 0 && (
+          {ready && schedules.length > 0 && (
             <section className="px-medium gap-large flex flex-col">
               <h2 className="typo-body1-semibold text-black">선택 날짜</h2>
               {schedules.map((schedule) => (
                 <ScheduleCard
                   key={schedule.date}
                   schedule={schedule}
+                  availableHours={availableTimeCells(schedule.date, shops)}
+                  available={hasOpenShop(schedule.date, shops)}
                   onChange={(values) => changeSchedule(schedule.date, values)}
                 />
               ))}

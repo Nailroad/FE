@@ -19,12 +19,12 @@ function distanceKm(a: LatLng, b: LatLng) {
   return 2 * 6371 * Math.asin(Math.sqrt(h));
 }
 
-export function useNearbyShops(center: LatLng, radiusKm: EstimateRadiusKm) {
+export function useNearbyShops(center: LatLng, radiusKm: EstimateRadiusKm, enabled = true) {
   const session = useAuthSession();
   const auth = session.data;
   return useQuery({
     queryKey: ["estimate-candidate-shops", auth?.user.userId, center.lat, center.lng, radiusKm],
-    enabled: Boolean(auth),
+    enabled: Boolean(auth) && enabled,
     queryFn: async () => {
       const data = await getEstimateCandidateShops(auth!.accessToken, {
         latitude: center.lat,

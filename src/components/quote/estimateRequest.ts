@@ -3,6 +3,7 @@ import type { EstimatePreferredSlot, EstimateRequestFields } from "@/types/estim
 
 import type { QuoteDraft, QuoteSchedule } from "./QuoteProvider";
 import { addDateDays, todayInKorea } from "./schedule/dateKey";
+import { preferredSlotsForSchedule } from "./schedule/preferredSlots";
 
 const removalTypes = { none: "NONE", own: "SAME_SALON", other: "DIFFERENT_SALON" } as const;
 const removalItemCodes = { gel: "GEL", extension: "EXTENSION" } as const;
@@ -26,17 +27,9 @@ export function validateQuoteSchedule(schedule: QuoteSchedule, today: string) {
   if (schedule.time === "any") return null;
   const hours = [...(schedule.hours ?? [])].sort((a, b) => a - b);
   if (schedule.time !== "custom" || hours.length === 0) return TIME_REQUIRED_MESSAGE;
-  if (
-    hours.some(
-      (hour, index) =>
-        !Number.isInteger(hour) ||
-        hour < 0 ||
-        hour > 23 ||
-        (index > 0 && hour !== hours[index - 1] + 1),
-    )
-  ) {
-    return "한 날짜는 연속된 시간대로 선택해 주세요.";
-  }
+  if (hours.some((hour) => !Number.isInteger(hour) || hour < 0 || hour > 23))
+    return "올바른 희망 시간을 선택해 주세요.";
+  if (new Set(hours).size !== hours.length) return "희망 시간이 겹치지 않게 선택해 주세요.";
   if (hours.at(-1) === 23) return "자정을 종료 시각으로 하는 일정은 아직 요청할 수 없어요.";
   return null;
 }
@@ -52,19 +45,13 @@ export function toPreferredSlots(
   ) {
     throw new Error("희망 날짜를 최대 3개까지 선택해 주세요.");
   }
-  return schedules.map((schedule) => {
-    const error = validateQuoteSchedule(schedule, today);
-    if (error) throw new Error(error);
-    if (schedule.time === "any") return { date: schedule.date, timeType: "ANY" };
-    const hours = [...schedule.hours!].sort((a, b) => a - b);
-    const time = (hour: number) => `${String(hour).padStart(2, "0")}:00`;
-    return {
-      date: schedule.date,
-      timeType: "RANGE",
-      startTime: time(hours[0]),
-      endTime: time(hours[hours.length - 1] + 1),
-    };
-  });
+  return [...schedules]
+    .sort((a, b) => a.date.localeCompare(b.date))
+    .flatMap((schedule) => {
+      const error = validateQuoteSchedule(schedule, today);
+      if (error) throw new Error(error);
+      return preferredSlotsForSchedule(schedule);
+    });
 }
 
 export function estimateRequestFields(draft: QuoteDraft): EstimateRequestFields {
