@@ -14,11 +14,13 @@ const NAV_SPACE = "76px + max(34px, env(safe-area-inset-bottom))";
 // 이만큼(px) 넘게 끌면 다음 단계로
 const SNAP_DISTANCE = 60;
 
-// 시트는 화면 전체 높이, 단계마다 아래로 내려서 위쪽만 보이게
-const BASE_OFFSET: Record<SheetState, string> = {
+// 단계별 시트 시작 위치 (위에서부터)
+// - 시트 높이를 보이는 만큼만 두어야 목록 스크롤 영역이 화면 밖으로 안 나감
+//   (전체 높이 시트를 내려서 쓰면 아이폰에서 단계 바꿀 때 스크롤이 멈추거나 잘려 보임)
+const TOP: Record<SheetState, string> = {
   full: "0px",
   expanded: "60%",
-  collapsed: `100% - ${COLLAPSED_PEEK}`,
+  collapsed: `calc(100% - ${COLLAPSED_PEEK})`,
   hidden: "100%",
 };
 
@@ -86,10 +88,10 @@ export default function ShopListSheet({
     <section
       aria-label="샵 목록"
       // 전체 화면일 땐 지도 검색창(z-30)보다 위로
-      className={`absolute inset-0 flex flex-col ${isFull ? "z-40" : "z-20"} ${
-        dragging ? "" : "transition-transform duration-300 ease-out"
+      className={`absolute inset-x-0 bottom-0 flex flex-col ${isFull ? "z-40" : "z-20"} ${
+        dragging ? "" : "transition-[top,transform] duration-300 ease-out"
       }`}
-      style={{ transform: `translateY(calc(${BASE_OFFSET[state]} + ${dragY}px))` }}
+      style={{ top: TOP[state], transform: dragY ? `translateY(${dragY}px)` : undefined }}
     >
       {floating && state !== "hidden" && !isFull && (
         <div className="absolute right-4 bottom-full mb-4">{floating}</div>
@@ -114,13 +116,7 @@ export default function ShopListSheet({
 
       <div
         className={`flex-1 bg-white ${state === "expanded" || isFull ? "overflow-y-auto" : "overflow-hidden"}`}
-        // 시트가 화면 전체 높이라 펼침일 땐 아래 60%가 화면 밖 → 그만큼 더 띄워야 끝까지 보임
-        style={{
-          paddingBottom:
-            state === "expanded"
-              ? `calc(var(--app-height) * 0.6 + ${NAV_SPACE})`
-              : `calc(${NAV_SPACE})`,
-        }}
+        style={{ paddingBottom: `calc(${NAV_SPACE})` }}
       >
         {children}
       </div>
