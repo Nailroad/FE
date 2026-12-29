@@ -3,7 +3,7 @@
 import { useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 
 import { ApiError } from "@/apis/client";
 import { getReservation } from "@/apis/reservation";
@@ -32,15 +32,30 @@ function receivedAtLabel(value: string, now = Date.now()) {
 export default function NotificationsScreen() {
   const router = useRouter();
   const client = useQueryClient();
-  const [opening, setOpening] = useState(false);
+  const [openingSnapshot, setOpeningSnapshot] = useState<{
+    notifications: NotificationItem[];
+    hasNextPage: boolean;
+  } | null>(null);
   const [openError, setOpenError] = useState("");
   const { session, query } = useNotifications();
   const read = useReadNotification();
   const remove = useDeleteNotification();
-  const notifications = query.data?.pages.flatMap((page) => page.items) ?? [];
+  const notifications =
+    openingSnapshot?.notifications ?? query.data?.pages.flatMap((page) => page.items) ?? [];
+  const opening = openingSnapshot !== null;
   const attempted = useRef(new Set<number>());
-  const openingRef = useRef(false);
+  const openingRef = useRef<symbol | null>(null);
   const readingRef = useRef(false);
+
+  // Next.js Activity는 페이지 상태를 보존하므로 화면을 떠날 때 이동 중인 목록을 초기화한다.
+  useLayoutEffect(() => {
+    return () => {
+      openingRef.current = null;
+      setOpeningSnapshot(null);
+      setOpenError("");
+    };
+  }, []);
+
   const { mutate, isPending } = read;
   useEffect(() => {
     if (!query.data || query.isError || isPending || openingRef.current || readingRef.current)
@@ -68,8 +83,9 @@ export default function NotificationsScreen() {
     if (!auth || targetId <= 0 || notificationId <= 0 || openingRef.current || readingRef.current)
       return;
     setOpenError("");
-    openingRef.current = true;
-    setOpening(true);
+    const openingToken = Symbol();
+    openingRef.current = openingToken;
+    setOpeningSnapshot({ notifications, hasNextPage: query.hasNextPage });
 
     try {
       let href: string;
@@ -114,11 +130,15 @@ export default function NotificationsScreen() {
           }
           break;
         default:
-          return;
+          throw new Error("이동할 알림 정보를 확인하지 못했어요.");
       }
 
-      // 이동할 알림은 별도 읽음 요청 없이 삭제한다. 실패하면 목록에 그대로 남긴다.
+      if (openingRef.current !== openingToken) return;
+      router.prefetch(href);
+
+      // 삭제 성공 후에도 이동이 끝날 때까지 기존 목록을 보여준다.
       await remove.mutateAsync(notificationId);
+      if (openingRef.current !== openingToken) return;
       if (
         type === "ESTIMATE_PROPOSED" ||
         type === "ESTIMATE_DECLINED" ||
@@ -128,10 +148,10 @@ export default function NotificationsScreen() {
       }
       router.push(href);
     } catch (error) {
+      if (openingRef.current !== openingToken) return;
       setOpenError(error instanceof Error ? error.message : "알림을 확인하지 못했어요.");
-    } finally {
-      openingRef.current = false;
-      setOpening(false);
+      openingRef.current = null;
+      setOpeningSnapshot(null);
     }
   }
 
@@ -230,10 +250,10 @@ export default function NotificationsScreen() {
           {read.error.message}
         </p>
       )}
-      {query.hasNextPage && (
+      {(openingSnapshot?.hasNextPage ?? query.hasNextPage) && (
         <button
           type="button"
-          disabled={query.isFetchingNextPage}
+          disabled={opening || query.isFetchingNextPage}
           onClick={() => void query.fetchNextPage()}
           className="typo-body2-medium py-4 text-gray-600 underline enabled:cursor-pointer"
         >
