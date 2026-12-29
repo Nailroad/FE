@@ -10,8 +10,6 @@ import type { Design } from "@/types/design";
 type DesignCardProps = {
   design: Design;
   bookmarkDisabled?: boolean;
-  /** TODO(mock): 서버에 데이터가 생기면 삭제 */
-  allowMockDetail?: boolean;
   /** 북마크를 눌렀을 때 (바뀔 북마크 상태가 넘어옴). 실제 저장은 부모가 함 */
   onBookmarkChange?: (id: number, bookmarked: boolean) => void;
   /** 사진이 불러와졌을 때 원본 크기 전달 (API에 사진 크기가 없어서 직접 잼) */
@@ -27,7 +25,6 @@ type DesignCardProps = {
 export default function DesignCard({
   design,
   bookmarkDisabled,
-  allowMockDetail = false,
   onBookmarkChange,
   onImageLoad,
 }: DesignCardProps) {
@@ -57,7 +54,7 @@ export default function DesignCard({
       className="rounded-medium2 relative w-full overflow-hidden bg-gray-200"
       style={{ aspectRatio: `${design.width} / ${design.height}` }}
     >
-      {design.id > 0 || (allowMockDetail && design.id < 0) ? (
+      {design.id > 0 ? (
         <Link href={"/design/" + design.id} className="absolute inset-0">
           {image}
         </Link>
