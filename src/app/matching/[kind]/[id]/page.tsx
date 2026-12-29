@@ -1,6 +1,7 @@
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 
+import PageLoading from "@/components/common/PageLoading";
 import { matchingId } from "@/components/matching/estimatePresentation";
 import { OfferDetails, QuoteDetails } from "@/components/matching/MatchingDetails";
 import ReservationDetails from "@/components/matching/ReservationDetails";
@@ -27,7 +28,7 @@ async function Content({ params }: Pick<PageProps<"/matching/[kind]/[id]">, "par
 
 export default function MatchingDetailsPage({ params }: PageProps<"/matching/[kind]/[id]">) {
   return (
-    <Suspense>
+    <Suspense fallback={<PageLoading />}>
       <Content params={params} />
     </Suspense>
   );

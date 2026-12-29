@@ -75,15 +75,19 @@ export default function MyScreen() {
   ) : undefined;
   return (
     <main className="bg-gray-0 flex flex-1 flex-col">
-      <header className="px-medium flex h-14 shrink-0 items-center justify-between">
-        <h1 className="typo-heading1-bold pl-[5px]">마이</h1>
-        <div className={`flex items-center text-gray-900 ${ownerContent ? "gap-2" : "gap-medium"}`}>
-          <NotificationLink />
-          <Link href="/settings?from=my" aria-label="설정">
-            <SettingIcon />
-          </Link>
-        </div>
-      </header>
+      <div className="pwa-header-slot">
+        <header className="px-medium flex h-14 shrink-0 items-center justify-between">
+          <h1 className="typo-heading1-bold pl-[5px]">마이</h1>
+          <div
+            className={`flex items-center text-gray-900 ${ownerContent ? "gap-2" : "gap-medium"}`}
+          >
+            <NotificationLink />
+            <Link href="/settings?from=my" aria-label="설정">
+              <SettingIcon />
+            </Link>
+          </div>
+        </header>
+      </div>
       <div className={`px-medium gap-medium2 flex flex-col ${ownerContent ? "mt-3" : "mt-2"}`}>
         <section
           aria-label="내 프로필"

@@ -3,10 +3,13 @@
 import { type ReactNode, useEffect, useMemo, useRef, useState } from "react";
 
 import defaultPhoto from "@/assets/images/default_photo.png";
+import LoadingIndicator from "@/components/common/LoadingIndicator";
+import { Skeleton, SkeletonGroup } from "@/components/common/Skeleton";
 import DesignFilter, { EMPTY_FILTERS, type FilterValues } from "@/components/design/DesignFilter";
 import DesignMasonry from "@/components/design/DesignMasonry";
 import DesignTotalNumber from "@/components/design/DesignTotalNumber";
 import { getFilterOptions } from "@/components/design/filter/filterOptions";
+import HeartIcon from "@/components/icons/HeartIcon";
 import { useDesignFilters } from "@/hooks/useDesignFilters";
 import { useDesignLike } from "@/hooks/useDesignLike";
 import { useDesigns } from "@/hooks/useDesigns";
@@ -99,9 +102,23 @@ export default function DesignScreen({ header }: DesignScreenProps) {
       />
       <DesignTotalNumber total={data?.pages[0]?.totalCount} />
       {isPending ? (
-        <p role="status" className="sr-only">
-          불러오는 중...
-        </p>
+        <SkeletonGroup>
+          <div className="px-medium gap-medium2 flex items-start">
+            {[
+              ["aspect-[3/4]", "aspect-square"],
+              ["aspect-square", "aspect-[3/4]"],
+            ].map((column, index) => (
+              <div key={index} className="gap-medium2 flex min-w-0 flex-1 flex-col">
+                {column.map((ratio) => (
+                  <div key={ratio} className="relative">
+                    <Skeleton className={`${ratio} rounded-medium2! w-full`} />
+                    <HeartIcon className="pointer-events-none absolute top-[11.75px] right-[9px] opacity-50" />
+                  </div>
+                ))}
+              </div>
+            ))}
+          </div>
+        </SkeletonGroup>
       ) : isError && designs.length === 0 ? (
         <div className="typo-body2-medium py-large text-center text-gray-500">
           <p role="alert">디자인을 불러오지 못했어요</p>
@@ -126,11 +143,7 @@ export default function DesignScreen({ header }: DesignScreenProps) {
         </p>
       )}
       <div ref={sentinelRef} aria-hidden="true" />
-      {isFetchingNextPage && (
-        <p role="status" className="sr-only">
-          더 불러오는 중...
-        </p>
-      )}
+      {isFetchingNextPage && <LoadingIndicator message="디자인을 더 불러오고 있어요." />}
       {isFetchNextPageError && (
         <button
           type="button"

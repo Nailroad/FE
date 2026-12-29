@@ -63,14 +63,19 @@ export default function MatchingScreen({
     );
   }
 
-  if (session.isPending || redirectToOwner) return <ContentNotice loading message="불러오는 중이에요." />;
+  if (session.isPending || redirectToOwner)
+    return <ContentNotice loading message="불러오는 중이에요." />;
 
   return (
     <main className="bg-gray-0 flex flex-1 flex-col [&_a[href]]:cursor-pointer [&_button:enabled]:cursor-pointer">
-      <header className="px-medium flex h-14 items-center justify-between">
-        <h1 className="typo-heading1-bold">매칭</h1>
-        {ownerId !== undefined && <MatchingModeSwitch mode="customer" userId={ownerId} tab={tab} />}
-      </header>
+      <div className="pwa-header-slot">
+        <header className="px-medium flex h-14 items-center justify-between">
+          <h1 className="typo-heading1-bold">매칭</h1>
+          {ownerId !== undefined && (
+            <MatchingModeSwitch mode="customer" userId={ownerId} tab={tab} />
+          )}
+        </header>
+      </div>
       <div className="px-medium border-b border-gray-200">
         <Tab
           items={tabs}

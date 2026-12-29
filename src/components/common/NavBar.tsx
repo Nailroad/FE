@@ -46,10 +46,11 @@ export default function NavBar() {
 
           return (
             <li key={href} className="flex-1">
+              {/* 배경만 부드럽게: 글자·아이콘 색까지 천천히 바뀌면 채워진 아이콘이 잠깐 검게 보임 */}
               <Link
                 href={href}
                 aria-current={active ? "page" : undefined}
-                className={`typo-caption2-medium gap-small flex h-[52px] w-full flex-col items-center justify-center rounded-full whitespace-nowrap transition-colors ${
+                className={`typo-caption2-medium gap-small flex h-[52px] w-full flex-col items-center justify-center rounded-full whitespace-nowrap transition-[background-color] ${
                   active ? "text-primary-500 bg-[#898989]/[0.23]" : "text-gray-900"
                 }`}
               >

@@ -63,12 +63,14 @@ export default function OwnerMatchingScreen({
 
   return (
     <main className="bg-gray-0 flex flex-1 flex-col [&_a[href]]:cursor-pointer [&_button:enabled]:cursor-pointer">
-      <header className="px-medium flex h-14 items-center justify-between">
-        <h1 className="typo-heading1-bold text-gray-900">매칭</h1>
-        {session?.user.accountType === "SHOP_OWNER" && (
-          <MatchingModeSwitch mode="owner" userId={session.user.userId} tab={tab} />
-        )}
-      </header>
+      <div className="pwa-header-slot">
+        <header className="px-medium flex h-14 items-center justify-between">
+          <h1 className="typo-heading1-bold text-gray-900">매칭</h1>
+          {session?.user.accountType === "SHOP_OWNER" && (
+            <MatchingModeSwitch mode="owner" userId={session.user.userId} tab={tab} />
+          )}
+        </header>
+      </div>
       <div className="px-medium flex flex-col gap-4">
         <Tab
           items={TABS}

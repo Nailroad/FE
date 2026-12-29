@@ -1,6 +1,7 @@
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 
+import PageLoading from "@/components/common/PageLoading";
 import { matchingId } from "@/components/matching/estimatePresentation";
 import OwnerReservationDetailScreen from "@/components/owner/matching/OwnerReservationDetailScreen";
 
@@ -23,7 +24,7 @@ export default function OwnerReservationPage({
   params,
 }: PageProps<"/owner/matching/reservation/[id]">) {
   return (
-    <Suspense>
+    <Suspense fallback={<PageLoading />}>
       <Content params={params} />
     </Suspense>
   );

@@ -16,7 +16,6 @@ import {
   readNotifications,
 } from "@/apis/notification";
 import { authSessionQuery, useAuthSession } from "@/hooks/useAuthSession";
-import { MOCK_NOTIFICATIONS } from "@/mocks/notifications";
 import type { NotificationPage } from "@/types/notification";
 
 export function useNotifications() {
@@ -27,19 +26,7 @@ export function useNotifications() {
     enabled: !!auth,
     staleTime: 0,
     initialPageParam: undefined as number | undefined,
-    queryFn: async ({ pageParam }) => {
-      const page = await getNotifications(auth!.accessToken, pageParam);
-      // TODO(mock): 서버에 데이터가 생기면 삭제
-      if (
-        process.env.NEXT_PUBLIC_USE_MOCK_FALLBACK === "true" &&
-        pageParam === undefined &&
-        page.items.length === 0 &&
-        !page.hasNext
-      ) {
-        return { ...page, items: MOCK_NOTIFICATIONS, size: MOCK_NOTIFICATIONS.length };
-      }
-      return page;
-    },
+    queryFn: ({ pageParam }) => getNotifications(auth!.accessToken, pageParam),
     getNextPageParam: (page) => (page.hasNext ? (page.nextCursor ?? undefined) : undefined),
   });
   return { session, query };

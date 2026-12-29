@@ -27,6 +27,45 @@ body {
   }
 }
 
+/* 콘텐츠의 실제 공간을 먼저 확보하고, 짧은 조회에는 로딩 효과가 길게 남지 않게 한다. */
+.skeleton-placeholder {
+  position: relative;
+  overflow: hidden;
+}
+
+@keyframes skeleton-fade-in {
+  from {
+    opacity: 0.45;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes skeleton-shimmer {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(100%);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .skeleton-group {
+    animation: skeleton-fade-in 160ms ease-out both;
+  }
+
+  .skeleton-placeholder::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    background: linear-gradient(90deg, transparent, rgb(255 255 255 / 0.65), transparent);
+    animation: skeleton-shimmer 1.6s ease-in-out infinite;
+  }
+}
+
 :root {
   --app-height: calc(100dvh - env(safe-area-inset-top, 0px));
 }

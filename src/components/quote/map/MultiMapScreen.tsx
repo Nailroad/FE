@@ -5,6 +5,7 @@ import { useCallback, useRef, useState } from "react";
 
 import defaultPhoto from "@/assets/images/default_photo.png";
 import Button from "@/components/common/Button";
+import LoadingIndicator from "@/components/common/LoadingIndicator";
 import ShopCard from "@/components/common/ShopCard";
 import CenterPin from "@/components/quote/map/CenterPin";
 import {
@@ -226,11 +227,7 @@ export default function MultiMapScreen() {
       <div className="px-medium gap-medium2 absolute inset-x-0 bottom-[max(34px,env(safe-area-inset-bottom))] z-10 flex flex-col">
         <div className="flex items-end justify-between">
           {query.isPending ? (
-            <div>
-              <p role="status" className="sr-only">
-                샵을 불러오는 중이에요.
-              </p>
-            </div>
+            <LoadingIndicator message="샵을 불러오는 중이에요." className="rounded-medium bg-white px-3 py-2! shadow-sm" />
           ) : query.isError ? (
             <button type="button" onClick={() => query.refetch()} className="bg-white px-3 py-2">
               샵 조회 실패 · 다시 시도

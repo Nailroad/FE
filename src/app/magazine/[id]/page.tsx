@@ -1,6 +1,7 @@
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 
+import PageLoading from "@/components/common/PageLoading";
 import MagazineDetailScreen from "@/components/magazine/MagazineDetailScreen";
 
 async function Content({ params }: Pick<PageProps<"/magazine/[id]">, "params">) {
@@ -14,7 +15,7 @@ async function Content({ params }: Pick<PageProps<"/magazine/[id]">, "params">) 
 
 export default function MagazineDetailPage({ params }: PageProps<"/magazine/[id]">) {
   return (
-    <Suspense>
+    <Suspense fallback={<PageLoading />}>
       <Content params={params} />
     </Suspense>
   );

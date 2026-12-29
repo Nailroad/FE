@@ -1,6 +1,7 @@
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 
+import PageLoading from "@/components/common/PageLoading";
 import EventDetailScreen from "@/components/home/EventDetailScreen";
 
 export const instant = false;
@@ -16,7 +17,7 @@ async function Content({ params }: Pick<PageProps<"/banner/[id]">, "params">) {
 
 export default function BannerPage({ params }: PageProps<"/banner/[id]">) {
   return (
-    <Suspense>
+    <Suspense fallback={<PageLoading />}>
       <Content params={params} />
     </Suspense>
   );
