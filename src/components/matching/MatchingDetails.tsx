@@ -11,6 +11,7 @@ import NavArrowDownIcon from "@/components/icons/NavArrowDownIcon";
 import ProfileIcon from "@/components/icons/ProfileIcon";
 import BottomActionBar from "@/components/quote/BottomActionBar";
 import InfoCard from "@/components/quote/confirm/InfoCard";
+import { preferredScheduleLabels } from "@/components/quote/schedule/preferredSlots";
 import { useCustomerEstimate } from "@/hooks/useCustomerEstimates";
 import { useReservationActions } from "@/hooks/useReservations";
 import type { CreateReservationRequest } from "@/types/reservation";
@@ -18,6 +19,7 @@ import type { CreateReservationRequest } from "@/types/reservation";
 import {
   answerLabel,
   estimateLabels,
+  proposalDays,
   quoteBackHref,
   reservationStart,
 } from "./estimatePresentation";
@@ -61,10 +63,9 @@ export function QuoteDetails({ estimateId }: { estimateId: number }) {
                 },
                 { label: "요청 지역", value: estimate.shopName ?? (area || "정보 없음") },
                 {
-                  label: "희망 날짜",
-                  value:
-                    estimate.preferredSlots.map(({ date }) => displayDay(date)).join(", ") ||
-                    "일정 미정",
+                  label: "희망 일정",
+                  value: preferredScheduleLabels(estimate.preferredSlots).join("\n") || "일정 미정",
+                  multiline: true,
                 },
               ]}
             />
@@ -108,7 +109,7 @@ export function OfferDetails({
     ({ estimateResponseId }) => estimateResponseId === responseId,
   );
   const proposal = offer?.proposal;
-  const [opened, setOpened] = useState<number | null | undefined>(undefined);
+  const [opened, setOpened] = useState<string | null | undefined>(undefined);
   const [selected, setSelected] = useState<CreateReservationRequest | null>(null);
   const { create } = useReservationActions();
 
@@ -116,6 +117,7 @@ export function OfferDetails({
   const schedules = canBook
     ? (proposal?.schedules.filter(({ startTimes }) => startTimes.length) ?? [])
     : [];
+  const days = proposalDays(schedules);
   const selectedAvailable = schedules.some(
     (schedule) =>
       schedule.estimateScheduleId === selected?.estimateScheduleId &&
@@ -177,22 +179,23 @@ export function OfferDetails({
                   {schedules.length === 0 && (
                     <p className="typo-body2-medium text-gray-600">예약할 수 있는 시간이 없어요.</p>
                   )}
-                  {schedules.map((schedule) => {
-                    const id = schedule.estimateScheduleId;
-                    const isOpen =
-                      (opened === undefined ? schedules[0].estimateScheduleId : opened) === id;
+                  {days.map(({ date, designerName, slots }) => {
+                    const isOpen = (opened === undefined ? days[0].date : opened) === date;
+                    const selectedOnDay = slots.some(
+                      (slot) => slot.estimateScheduleId === selected?.estimateScheduleId,
+                    );
                     return (
-                      <div key={id} className="rounded-medium border border-gray-300 px-3">
+                      <div key={date} className="rounded-medium border border-gray-300 px-3">
                         <button
                           type="button"
                           aria-expanded={isOpen}
-                          aria-controls={`matching-times-${id}`}
-                          onClick={() => setOpened(isOpen ? null : id)}
+                          aria-controls={`matching-times-${date}`}
+                          onClick={() => setOpened(isOpen ? null : date)}
                           className="typo-body1-medium flex h-12 w-full cursor-pointer items-center gap-2"
                         >
                           <CalendarIcon size={24} />
-                          {displayDay(schedule.date)}
-                          {selected?.estimateScheduleId === id && (
+                          {displayDay(date)}
+                          {selectedOnDay && selected && (
                             <span className="typo-caption1-medium text-primary-500">
                               {selected.startsAt.slice(11, 16)}
                             </span>
@@ -200,39 +203,42 @@ export function OfferDetails({
                           <NavArrowDownIcon className={`ml-auto ${isOpen ? "rotate-180" : ""}`} />
                         </button>
                         <div
-                          id={`matching-times-${id}`}
+                          id={`matching-times-${date}`}
                           hidden={!isOpen}
                           className="border-t border-gray-200 py-3"
                         >
-                          {schedule.designerName && (
+                          {designerName && (
                             <p className="typo-body2-medium mb-2 flex items-center gap-3">
                               <ProfileIcon />
-                              디자이너 {schedule.designerName}
+                              디자이너 {designerName}
                             </p>
                           )}
                           <div className="flex flex-wrap items-center gap-1">
                             <ClockIcon size={20} className="mr-2" />
-                            {schedule.startTimes.map((time) => {
-                              const startsAt = reservationStart(schedule, time);
-                              const active =
-                                selected?.estimateScheduleId === id &&
-                                selected.startsAt === startsAt;
-                              return (
-                                <button
-                                  key={time}
-                                  type="button"
-                                  aria-pressed={active}
-                                  disabled={create.isPending}
-                                  onClick={() => {
-                                    setSelected({ estimateScheduleId: id, startsAt });
-                                    create.reset();
-                                  }}
-                                  className={`rounded-medium typo-body2-medium min-h-8 cursor-pointer border px-3 ${active ? "border-primary-500 bg-[#fff3f5]" : "border-transparent bg-gray-100"}`}
-                                >
-                                  {time.slice(0, 5)}
-                                </button>
-                              );
-                            })}
+                            {slots.flatMap((schedule) =>
+                              schedule.startTimes.map((time) => {
+                                const id = schedule.estimateScheduleId;
+                                const startsAt = reservationStart(schedule, time);
+                                const active =
+                                  selected?.estimateScheduleId === id &&
+                                  selected.startsAt === startsAt;
+                                return (
+                                  <button
+                                    key={`${id}-${time}`}
+                                    type="button"
+                                    aria-pressed={active}
+                                    disabled={create.isPending}
+                                    onClick={() => {
+                                      setSelected({ estimateScheduleId: id, startsAt });
+                                      create.reset();
+                                    }}
+                                    className={`rounded-medium typo-body2-medium min-h-8 cursor-pointer border px-3 ${active ? "border-primary-500 bg-[#fff3f5]" : "border-transparent bg-gray-100"}`}
+                                  >
+                                    {time.slice(0, 5)}
+                                  </button>
+                                );
+                              }),
+                            )}
                           </div>
                         </div>
                       </div>
