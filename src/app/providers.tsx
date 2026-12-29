@@ -4,6 +4,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { type ReactNode, useState } from "react";
 
 import PushTokenSync from "@/components/common/PushTokenSync";
+import PwaInteractionGuard from "@/components/common/PwaInteractionGuard";
 
 /** 앱 전체에서 TanStack Query를 쓸 수 있게 감싸는 컴포넌트 */
 export default function Providers({ children }: { children: ReactNode }) {
@@ -22,6 +23,7 @@ export default function Providers({ children }: { children: ReactNode }) {
 
   return (
     <QueryClientProvider client={queryClient}>
+      <PwaInteractionGuard />
       <PushTokenSync />
       {children}
     </QueryClientProvider>

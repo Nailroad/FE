@@ -97,6 +97,37 @@ body {
   display: contents;
 }
 
+/* 설치형 앱에서 길게 눌렀을 때 나타나는 선택 메뉴와 페이지 확대 제스처를 제한한다. */
+@layer base {
+  :where(html[data-pwa-installed], html[data-pwa-installed] *) {
+    touch-action: pan-x pan-y;
+  }
+
+  :where(html[data-pwa-installed] .pwa-interactive-map) {
+    touch-action: none;
+  }
+
+  :where(html[data-pwa-installed]) {
+    -webkit-touch-callout: none;
+    -webkit-user-select: none;
+    user-select: none;
+  }
+
+  :where(html[data-pwa-installed] img) {
+    -webkit-user-drag: none;
+  }
+
+  /* 입력란의 커서 이동, 선택 및 붙여넣기는 유지한다. */
+  :where(
+    html[data-pwa-installed]
+      :is(input, textarea, select, [contenteditable]:not([contenteditable="false"]))
+  ) {
+    -webkit-touch-callout: default;
+    -webkit-user-select: text;
+    user-select: text;
+  }
+}
+
 /* 설치형 iOS 웹앱에서 상태바와 헤더를 불투명한 고정 영역으로 유지한다. */
 @media (display-mode: standalone) {
   @supports (-webkit-touch-callout: none) {
