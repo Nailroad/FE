@@ -72,14 +72,16 @@ export default function KakaoMap({
   }
 
   if (loading) {
-    return <LoadingIndicator message="지도를 불러오고 있어요." className={`bg-gray-100 ${className}`} />;
+    return (
+      <LoadingIndicator message="지도를 불러오고 있어요." className={`bg-gray-100 ${className}`} />
+    );
   }
 
   return (
     <Map
       center={center}
       level={level}
-      className={className}
+      className={`${className} ${interactive ? "pwa-interactive-map" : ""}`}
       draggable={interactive}
       zoomable={interactive}
       onCreate={onCreate}
