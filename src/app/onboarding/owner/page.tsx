@@ -1,5 +1,6 @@
 import { Suspense } from "react";
 
+import PageLoading from "@/components/common/PageLoading";
 import OwnerShopScreen from "@/components/onboarding/OwnerShopScreen";
 
 async function OwnerOnboardingContent({ searchParams }: Pick<PageProps<"/onboarding/owner">, "searchParams">) {
@@ -9,7 +10,7 @@ async function OwnerOnboardingContent({ searchParams }: Pick<PageProps<"/onboard
 
 export default function OwnerOnboardingPage({ searchParams }: PageProps<"/onboarding/owner">) {
   return (
-    <Suspense>
+    <Suspense fallback={<PageLoading />}>
       <OwnerOnboardingContent searchParams={searchParams} />
     </Suspense>
   );

@@ -8,6 +8,7 @@ import { notFound, useParams, useRouter } from "next/navigation";
 import { useState } from "react";
 
 import { ApiError } from "@/apis/client";
+import LoadingIndicator from "@/components/common/LoadingIndicator";
 import TopBar from "@/components/common/TopBar";
 import NavArrowBackIcon from "@/components/icons/NavArrowBackIcon";
 import { useShopDetail } from "@/hooks/useShopDetail";
@@ -61,12 +62,13 @@ export default function ShopDetailScreen() {
     return (
       <main className="flex min-h-[var(--app-height)] flex-col bg-white">
         {topBar}
-        <p
-          role={isPending ? "status" : "alert"}
-          className={isPending ? "sr-only" : "typo-body2-medium py-10 text-center text-gray-600"}
-        >
-          {isPending ? "불러오는 중..." : "샵 정보를 불러오지 못했어요."}
-        </p>
+        {isPending ? (
+          <LoadingIndicator message="샵 정보를 불러오고 있어요." className="flex-1" />
+        ) : (
+          <p role="alert" className="typo-body2-medium py-10 text-center text-gray-600">
+            샵 정보를 불러오지 못했어요.
+          </p>
+        )}
       </main>
     );
   }

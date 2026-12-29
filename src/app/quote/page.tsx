@@ -3,6 +3,7 @@
 import { useSearchParams } from "next/navigation";
 import { Suspense } from "react";
 
+import PageLoading from "@/components/common/PageLoading";
 import QuoteDesignScreen from "@/components/quote/design/QuoteDesignScreen";
 
 function QuoteDesignStep() {
@@ -16,7 +17,7 @@ function QuoteDesignStep() {
 
 export default function QuoteDesignPage() {
   return (
-    <Suspense>
+    <Suspense fallback={<PageLoading />}>
       <QuoteDesignStep />
     </Suspense>
   );

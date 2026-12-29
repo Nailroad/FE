@@ -3,6 +3,7 @@
 import type { ReactNode } from "react";
 import { CustomOverlayMap, Map, useKakaoLoader } from "react-kakao-maps-sdk";
 
+import LoadingIndicator from "@/components/common/LoadingIndicator";
 import MapPinIcon from "@/components/icons/MapPinIcon";
 
 import { DEFAULT_MAP_CENTER } from "./defaultCenter";
@@ -71,7 +72,7 @@ export default function KakaoMap({
   }
 
   if (loading) {
-    return <div className={`bg-gray-100 ${className}`} aria-busy="true" />;
+    return <LoadingIndicator message="지도를 불러오고 있어요." className={`bg-gray-100 ${className}`} />;
   }
 
   return (
