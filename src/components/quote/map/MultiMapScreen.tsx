@@ -137,7 +137,7 @@ export default function MultiMapScreen() {
   // 지도를 누르면 그 위치를 가운데로 (멈추면 주소 · 주변 샵 다시 조회)
   const handleMapClick = useCallback(
     (map: kakao.maps.Map, { latLng }: kakao.maps.event.MouseEvent) => {
-      if (Date.now() - markerClickedAt.current < 300) return;
+      if (Date.now() - markerClickedAt.current < 500) return;
       map.panTo(latLng);
     },
     [],
@@ -184,6 +184,9 @@ export default function MultiMapScreen() {
             distanceKm={shop.distanceKm}
             name={shop.shopName}
             selected={selectedIds.includes(shop.shopId)}
+            onPressStart={() => {
+              markerClickedAt.current = Date.now();
+            }}
             onClick={() => {
               markerClickedAt.current = Date.now();
               setFocusedId(shop.shopId);

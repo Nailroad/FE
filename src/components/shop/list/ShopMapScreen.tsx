@@ -113,7 +113,7 @@ export default function ShopMapScreen() {
   // 카드가 열려 있으면 닫기만 (닫으려고 누른 곳으로 핀이 옮겨지지 않게)
   const handleMapClick = useCallback(
     (map: kakao.maps.Map, { latLng }: kakao.maps.event.MouseEvent) => {
-      if (Date.now() - markerClickedAt.current < 300) return;
+      if (Date.now() - markerClickedAt.current < 500) return;
       if (locationResults) {
         setLocationResults(null);
         return;
@@ -184,6 +184,9 @@ export default function ShopMapScreen() {
             position={{ lat: shop.latitude, lng: shop.longitude }}
             rating={shop.reviewCount > 0 ? shop.averageRating : null}
             name={shop.shopName}
+            onPressStart={() => {
+              markerClickedAt.current = Date.now();
+            }}
             onClick={() => {
               markerClickedAt.current = Date.now();
               setSelectedId(shop.shopId);
