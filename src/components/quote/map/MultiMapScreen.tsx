@@ -1,12 +1,13 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useCallback, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 
 import defaultPhoto from "@/assets/images/default_photo.png";
 import Button from "@/components/common/Button";
 import LoadingIndicator from "@/components/common/LoadingIndicator";
 import ShopCard from "@/components/common/ShopCard";
+import CheckFillIcon from "@/components/icons/CheckFillIcon";
 import CenterPin from "@/components/quote/map/CenterPin";
 import {
   getAddress,
@@ -55,6 +56,25 @@ export default function MultiMapScreen() {
   const lastCenter = useRef(initialCenter);
   // 샵 말풍선을 누를 때 지도 클릭도 같이 들어오는 경우 무시
   const markerClickedAt = useRef(0);
+
+  // 샵을 체크하면 1초 뒤 카드가 서서히 사라지고 하단 버튼이 다시 보임
+  const [cardClosing, setCardClosing] = useState(false);
+  const cardCloseTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
+  const cancelCardClose = useCallback(() => {
+    clearTimeout(cardCloseTimer.current);
+    setCardClosing(false);
+  }, []);
+  const scheduleCardClose = () => {
+    clearTimeout(cardCloseTimer.current);
+    cardCloseTimer.current = setTimeout(() => {
+      setCardClosing(true);
+      cardCloseTimer.current = setTimeout(() => {
+        setFocusedId(undefined);
+        setCardClosing(false);
+      }, 300);
+    }, 1000);
+  };
+  useEffect(() => () => clearTimeout(cardCloseTimer.current), []);
   const query = useNearbyShops(idleCenter, radiusKm);
   const shops = query.data?.shops ?? [];
   const focused = shops.find((shop) => shop.shopId === focusedId);
@@ -63,6 +83,8 @@ export default function MultiMapScreen() {
   );
   const isMoving = center.lat !== idleCenter.lat || center.lng !== idleCenter.lng;
   const hasShops = shops.some((shop) => shop.requestable === true && shop.shopId > 0);
+  const cardOpen = Boolean(focused) && !isMoving && !query.isError;
+  const focusedChecked = focused ? selectedIds.includes(focused.shopId) : false;
 
   // 처음 한 번: 반경 원이 화면에 다 들어오게 (SDK가 level을 적용한 다음 틱에)
   const handleCreate = useCallback(
@@ -135,12 +157,18 @@ export default function MultiMapScreen() {
   );
 
   // 지도를 누르면 그 위치를 가운데로 (멈추면 주소 · 주변 샵 다시 조회)
+  // 샵 카드가 열려 있으면 닫기만 (샵 고르는 중에 위치가 바뀌어 선택이 풀리지 않게)
   const handleMapClick = useCallback(
     (map: kakao.maps.Map, { latLng }: kakao.maps.event.MouseEvent) => {
       if (Date.now() - markerClickedAt.current < 500) return;
+      if (focusedId !== undefined) {
+        cancelCardClose();
+        setFocusedId(undefined);
+        return;
+      }
       map.panTo(latLng);
     },
-    [],
+    [focusedId, cancelCardClose],
   );
 
   const moveToMyLocation = ({ latitude, longitude }: GeolocationCoordinates) => {
@@ -181,7 +209,7 @@ export default function MultiMapScreen() {
           <MapShop
             key={shop.shopId}
             position={{ lat: shop.latitude, lng: shop.longitude }}
-            distanceKm={shop.distanceKm}
+            rating={shop.averageRating ?? null}
             name={shop.shopName}
             selected={selectedIds.includes(shop.shopId)}
             onPressStart={() => {
@@ -189,6 +217,7 @@ export default function MultiMapScreen() {
             }}
             onClick={() => {
               markerClickedAt.current = Date.now();
+              cancelCardClose();
               setFocusedId(shop.shopId);
             }}
           />
@@ -249,44 +278,48 @@ export default function MultiMapScreen() {
           )}
           <MyLocationButton onLocate={moveToMyLocation} className="shrink-0" />
         </div>
-        {focused && !isMoving && !query.isError && (
-          <div className="gap-small rounded-medium flex flex-col bg-white p-2">
-            <ShopCard
-              imageSrc={focused.imageUrls[0] || defaultPhoto.src}
-              imageUnoptimized
-              imageAlt={focused.shopName}
-              name={focused.shopName}
-              address={focused.shopAddress}
-              showLike={false}
-            />
-            <Button
-              disabled={
-                focused.shopId < 0 ||
-                focused.requestable !== true ||
-                (selected.length >= 30 && !selectedIds.includes(focused.shopId))
-              }
-              onClick={() =>
-                setSelectedIds((ids) =>
-                  ids.includes(focused.shopId)
-                    ? ids.filter((id) => id !== focused.shopId)
-                    : [...ids, focused.shopId],
-                )
-              }
-            >
-              {focused.requestable !== true
-                ? "요청 불가"
-                : selectedIds.includes(focused.shopId)
-                  ? "선택 해제"
-                  : "이 샵 선택"}
-            </Button>
-          </div>
+        {focused && cardOpen ? (
+          <ShopCard
+            className={`transition-opacity duration-300 ${cardClosing ? "opacity-0" : ""}`}
+            imageSrc={focused.imageUrls[0] || defaultPhoto.src}
+            imageUnoptimized
+            imageAlt={focused.shopName}
+            name={focused.shopName}
+            address={focused.shopAddress}
+            trailing={
+              <button
+                type="button"
+                className={`shrink-0 disabled:opacity-40 ${focusedChecked ? "text-[#ed5564]" : "text-gray-300"}`}
+                aria-label={`${focused.shopName} 요청 ${focusedChecked ? "해제" : "선택"}`}
+                aria-pressed={focusedChecked}
+                disabled={
+                  focused.shopId < 0 ||
+                  focused.requestable !== true ||
+                  (selected.length >= 30 && !focusedChecked)
+                }
+                onClick={() => {
+                  if (focusedChecked) {
+                    cancelCardClose();
+                    setSelectedIds((ids) => ids.filter((id) => id !== focused.shopId));
+                  } else {
+                    setSelectedIds((ids) => [...ids, focused.shopId]);
+                    scheduleCardClose();
+                  }
+                }}
+              >
+                <CheckFillIcon />
+              </button>
+            }
+          />
+        ) : (
+          // 샵 카드가 떠 있는 동안은 숨김 (피그마 '칩 클릭 후')
+          <Button
+            disabled={!selected.length || !address || isMoving || query.isError || query.isPending}
+            onClick={handleSelect}
+          >
+            {`이 지역으로 선택 (${selected.length})`}
+          </Button>
         )}
-        <Button
-          disabled={!selected.length || !address || isMoving || query.isError || query.isPending}
-          onClick={handleSelect}
-        >
-          {`이 지역으로 선택 (${selected.length})`}
-        </Button>
       </div>
     </main>
   );

@@ -14,6 +14,8 @@ export type EstimateCandidateShop = {
   imageUrls: string[];
   businessHours: Partial<Record<DayOfWeek, DayHours>>;
   requestable: boolean;
+  /** TODO: 백엔드 응답에 추가 요청 중 (없으면 지도 말풍선에 '-') */
+  averageRating?: number | null;
 };
 export type EstimateCandidateResponse = { shops: EstimateCandidateShop[] };
 export type EstimatePreferredSlot = { date: string } & (
