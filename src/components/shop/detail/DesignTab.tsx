@@ -43,7 +43,6 @@ export default function DesignTab({ shop }: { shop: ShopDetailResponse }) {
       <DesignMasonry
         designs={designs}
         preserveOrder
-        allowMockDetail={shop.shopId < 0}
         onBookmarkChange={changeLike}
         bookmarkDisabled={pending}
       />

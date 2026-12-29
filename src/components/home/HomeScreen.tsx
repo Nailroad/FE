@@ -7,6 +7,7 @@ import nailroadLogo from "@/assets/icons/nailroad-logo.svg";
 import ContentNotice from "@/components/common/ContentNotice";
 import Header from "@/components/common/Header";
 import NotificationLink from "@/components/common/NotificationLink";
+import { Skeleton, SkeletonGroup } from "@/components/common/Skeleton";
 import CustomNailEmptyState from "@/components/custom-nail/CustomNailEmptyState";
 import HomeEventBanners from "@/components/home/HomeEventBanners";
 import SettingIcon from "@/components/icons/SettingIcon";
@@ -25,6 +26,21 @@ function SectionHeader({ title, href }: { title: string; href: string }) {
         더보기
       </Link>
     </div>
+  );
+}
+
+function HomeCardSkeletons({ magazine = false }: { magazine?: boolean }) {
+  return (
+    <SkeletonGroup className="mt-3 overflow-hidden">
+      <div className="gap-medium flex px-4">
+        {Array.from({ length: magazine ? 3 : 4 }, (_, index) => (
+          <Skeleton
+            key={index}
+            className={magazine ? "h-[190px] w-[152px] shrink-0" : "size-[120px] shrink-0"}
+          />
+        ))}
+      </div>
+    </SkeletonGroup>
   );
 }
 
@@ -82,7 +98,7 @@ export default function HomeScreen({ notificationHref = "/notifications" }: Home
             onRetry={() => void session.refetch()}
           />
         ) : session.isPending || (isLoggedIn && recommendations.isPending) ? (
-          <ContentNotice loading message="맞춤형 네일을 불러오고 있어요." />
+          <HomeCardSkeletons />
         ) : isLoggedIn && recommendations.isError && !recommendations.data ? (
           <ContentNotice
             error
@@ -121,7 +137,7 @@ export default function HomeScreen({ notificationHref = "/notifications" }: Home
       <section className="mt-[40px]">
         <SectionHeader title="매거진" href="/magazine" />
         {magazineQuery.isPending ? (
-          <ContentNotice loading message="매거진을 불러오고 있어요." />
+          <HomeCardSkeletons magazine />
         ) : magazineQuery.isError && !magazineQuery.data ? (
           <ContentNotice
             error

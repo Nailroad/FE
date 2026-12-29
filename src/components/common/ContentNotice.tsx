@@ -1,3 +1,5 @@
+import LoadingIndicator from "./LoadingIndicator";
+
 export default function ContentNotice({
   message,
   onRetry,
@@ -9,15 +11,14 @@ export default function ContentNotice({
   error?: boolean;
   loading?: boolean;
 }) {
+  if (loading) return <LoadingIndicator message={message} className="min-h-24" />;
+
   return (
     <div className="px-medium flex flex-col items-center gap-3 py-10 text-center">
-      <p
-        role={error ? "alert" : "status"}
-        className={loading ? "sr-only" : "typo-body2-medium text-gray-600"}
-      >
+      <p role={error ? "alert" : "status"} className="typo-body2-medium text-gray-600">
         {message}
       </p>
-      {onRetry && !loading && (
+      {onRetry && (
         <button
           type="button"
           onClick={onRetry}

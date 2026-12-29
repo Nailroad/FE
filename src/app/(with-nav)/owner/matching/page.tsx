@@ -1,5 +1,6 @@
 import { Suspense } from "react";
 
+import PageLoading from "@/components/common/PageLoading";
 import OwnerMatchingAccess from "@/components/owner/matching/OwnerMatchingAccess";
 import {
   OWNER_QUOTE_FILTERS,
@@ -20,7 +21,7 @@ async function Content({ searchParams }: Pick<PageProps<"/owner/matching">, "sea
 
 export default function OwnerMatchingPage({ searchParams }: PageProps<"/owner/matching">) {
   return (
-    <Suspense>
+    <Suspense fallback={<PageLoading />}>
       <OwnerMatchingAccess>
         <Content searchParams={searchParams} />
       </OwnerMatchingAccess>

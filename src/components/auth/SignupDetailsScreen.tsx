@@ -15,6 +15,8 @@ import {
 import { ApiError } from "@/apis/client";
 import successIcon from "@/assets/icons/success.svg";
 import Button from "@/components/common/Button";
+import LoadingIndicator from "@/components/common/LoadingIndicator";
+import PageLoading from "@/components/common/PageLoading";
 import CheckCircleIcon from "@/components/icons/CheckCircleIcon";
 import MyDialog from "@/components/my/MyDialog";
 import { authSessionQuery, useAuthSession } from "@/hooks/useAuthSession";
@@ -258,12 +260,7 @@ export default function SignupDetailsScreen({
     );
   }
 
-  if (auth.isPending)
-    return (
-      <p role="status" className="sr-only">
-        로그인 상태를 확인하고 있어요.
-      </p>
-    );
+  if (auth.isPending) return <PageLoading />;
   if (!user || user.onboardingComplete) {
     return (
       <Link className="p-medium underline" href={user ? "/home" : "/login"}>
@@ -436,7 +433,7 @@ export default function SignupDetailsScreen({
           )}
         </div>
         <div className="mt-[64px] mb-8">
-          {termsQuery.isPending ? <p role="status" className="sr-only">약관을 불러오고 있어요.</p> : null}
+          {termsQuery.isPending ? <LoadingIndicator message="약관을 불러오고 있어요." /> : null}
           {termsQuery.isError || (termsQuery.isSuccess && terms.length === 0) ? (
             <div role="status">
               약관을 불러오지 못했어요.{" "}

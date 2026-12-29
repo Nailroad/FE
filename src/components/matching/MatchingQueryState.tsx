@@ -1,5 +1,6 @@
 import Link from "next/link";
 
+import LoadingIndicator from "@/components/common/LoadingIndicator";
 import type { useAuthSession } from "@/hooks/useAuthSession";
 
 type Loadable = {
@@ -48,11 +49,7 @@ export default function MatchingQueryState({
 }
 
 function Loading() {
-  return (
-    <p role="status" className="sr-only">
-      불러오고 있어요.
-    </p>
-  );
+  return <LoadingIndicator className="min-h-24" />;
 }
 
 export function MatchingReadError({ message, onRetry }: { message: string; onRetry: () => void }) {

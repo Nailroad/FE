@@ -7,6 +7,7 @@
 import Image from "next/image";
 import { useEffect, useRef } from "react";
 
+import LoadingIndicator from "@/components/common/LoadingIndicator";
 import StarFillIcon from "@/components/icons/StarFillIcon";
 import { useShopReviews, useShopReviewSummary } from "@/hooks/useShopReviews";
 import type { ShopDetail } from "@/types/shop";
@@ -125,7 +126,7 @@ export default function ReviewTab({ shop }: { shop: ShopDetail }) {
         ))}
       </ul>
       {reviewsQuery.isPending ? (
-        <p role="status" className="sr-only">불러오는 중...</p>
+        <LoadingIndicator message="리뷰를 불러오고 있어요." />
       ) : reviewsQuery.isError ? (
         <p className="typo-body2-medium px-medium py-10 text-center text-gray-600">
           리뷰를 불러오지 못했어요.

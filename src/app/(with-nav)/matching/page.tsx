@@ -1,5 +1,6 @@
 import { Suspense } from "react";
 
+import PageLoading from "@/components/common/PageLoading";
 import { QUOTE_FILTERS } from "@/components/matching/estimatePresentation";
 import MatchingScreen from "@/components/matching/MatchingScreen";
 
@@ -16,7 +17,7 @@ async function Content({ searchParams }: Pick<PageProps<"/matching">, "searchPar
 
 export default function MatchingPage({ searchParams }: PageProps<"/matching">) {
   return (
-    <Suspense>
+    <Suspense fallback={<PageLoading />}>
       <Content searchParams={searchParams} />
     </Suspense>
   );

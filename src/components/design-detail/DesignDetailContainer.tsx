@@ -3,6 +3,7 @@
 import { type ReactNode, useEffect, useRef, useState } from "react";
 
 import defaultPhoto from "@/assets/images/default_photo.png";
+import LoadingIndicator from "@/components/common/LoadingIndicator";
 import { getColorSwatch } from "@/components/design/filter/filterOptions";
 import { useDesignDetail } from "@/hooks/useDesignDetail";
 import { useDesignLike } from "@/hooks/useDesignLike";
@@ -41,9 +42,7 @@ export default function DesignDetailContainer({ designId }: DesignDetailContaine
   if (isPending) {
     return (
       <StatusMessage>
-        <span role="status" className="sr-only">
-          디자인 정보를 불러오는 중이에요.
-        </span>
+        <LoadingIndicator message="디자인 정보를 불러오는 중이에요." />
       </StatusMessage>
     );
   }
