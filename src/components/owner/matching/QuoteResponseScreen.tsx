@@ -14,7 +14,15 @@ import { useState } from "react";
 import Button from "@/components/common/Button";
 import ContentNotice from "@/components/common/ContentNotice";
 import NavArrowBackIcon from "@/components/icons/NavArrowBackIcon";
+import {
+  isBusinessDayOpen,
+  ownerAvailableTimeCells,
+  proposalFitsDuration,
+  type ShopAvailability,
+} from "@/components/quote/schedule/availability";
+import { preferredSlotsForSchedule } from "@/components/quote/schedule/preferredSlots";
 import { useOwnerEstimate, useOwnerEstimateAction } from "@/hooks/useOwnerMatching";
+import { useShopDetail } from "@/hooks/useShopDetail";
 
 import {
   CustomerRequestCard,
@@ -35,7 +43,6 @@ import {
   todayKst,
   toProposalRequest,
   toQuote,
-  withoutWeekday,
 } from "./ownerMatchingDisplay";
 import OwnerScheduleCard from "./OwnerScheduleCard";
 import { DurationSheet, QuoteSentDialog, RejectSheet } from "./QuoteSheets";
@@ -51,6 +58,8 @@ type Designer = { id: number; name: string };
 
 export default function QuoteResponseScreen({ quoteId }: { quoteId: number }) {
   const { session, shop, query } = useOwnerEstimate(quoteId);
+  const waiting = query.data?.status === "PENDING";
+  const shopDetail = useShopDetail(waiting ? (shop.data?.shopId ?? 0) : 0);
 
   const notice = (message: string, onRetry?: () => void, loading = false) => (
     <main className="bg-gray-0 flex min-h-[var(--app-height)] flex-col justify-center">
@@ -60,14 +69,19 @@ export default function QuoteResponseScreen({ quoteId }: { quoteId: number }) {
 
   if (session.isPending) return notice("불러오는 중이에요.", undefined, true);
   if (!session.data) return notice("로그인이 필요해요.");
-  if (shop.isPending || (query.isPending && !query.isError)) return notice("불러오는 중이에요.", undefined, true);
+  if (shop.isPending || (query.isPending && !query.isError))
+    return notice("불러오는 중이에요.", undefined, true);
   if (!shop.data) return notice("샵 정보를 불러오지 못했어요.", () => void shop.refetch());
   if (!query.data) return notice("견적을 불러오지 못했어요.", () => void query.refetch());
+  if (waiting && shopDetail.isPending) return notice("불러오는 중이에요.", undefined, true);
+  if (waiting && !shopDetail.data)
+    return notice("샵 영업시간을 불러오지 못했어요.", () => void shopDetail.refetch());
 
   return (
     <QuoteDetail
       quote={toQuote(query.data)}
       shopId={shop.data.shopId}
+      businessHours={shopDetail.data?.businessHours ?? {}}
       designers={(shop.data.designers ?? []).map(({ designerId, name }) => ({
         id: designerId,
         name,
@@ -80,10 +94,12 @@ function QuoteDetail({
   quote,
   shopId,
   designers,
+  businessHours,
 }: {
   quote: OwnerQuote;
   shopId: number;
   designers: Designer[];
+  businessHours: ShopAvailability["businessHours"];
 }) {
   const router = useRouter();
   const action = useOwnerEstimateAction(shopId, quote.id);
@@ -111,6 +127,7 @@ function QuoteDetail({
     <QuoteResponseForm
       quote={quote}
       designers={designers}
+      businessHours={businessHours}
       pending={action.isPending}
       error={action.error?.message}
       onSubmit={(value) =>
@@ -137,6 +154,7 @@ function QuoteDetail({
 function QuoteResponseForm({
   quote,
   designers,
+  businessHours,
   pending,
   error,
   onSubmit,
@@ -144,6 +162,7 @@ function QuoteResponseForm({
 }: {
   quote: OwnerQuote;
   designers: Designer[];
+  businessHours: ShopAvailability["businessHours"];
   pending: boolean;
   error?: string;
   onSubmit: (response: OwnerQuoteResponse) => void;
@@ -151,12 +170,24 @@ function QuoteResponseForm({
 }) {
   const [price, setPrice] = useState("");
   const [duration, setDuration] = useState(0);
+  const allowedHours = (date: string) =>
+    ownerAvailableTimeCells(date, quote.preferredSlots, businessHours);
+  const allowAny = (date: string) =>
+    isBusinessDayOpen(date, businessHours) &&
+    quote.preferredSlots.some((slot) => slot.date === date && slot.timeType === "ANY");
   // 오늘 · 지난 날짜는 서버가 안 받음
   const [schedules, setSchedules] = useState<OwnerSchedule[]>(() => {
     const today = todayKst();
     return quote.dateValues
       .filter((date) => date > today)
-      .map((date) => ({ date, label: dayLabel(date), time: "any", hours: [], designerId: null }));
+      .filter((date) => allowAny(date) || allowedHours(date).length > 0)
+      .map((date) => ({
+        date,
+        label: dayLabel(date),
+        time: allowAny(date) ? "any" : "custom",
+        hours: [],
+        designerId: null,
+      }));
   });
   const [sheet, setSheet] = useState<"duration" | "reject" | null>(null);
 
@@ -165,7 +196,23 @@ function QuoteResponseForm({
     ({ time, hours, designerId }) => designerId !== null && (time === "any" || hours.length),
   );
   const priceNumber = Number(price.replaceAll(",", ""));
-  const canSubmit = priceNumber > 0 && duration > 0 && filledSchedules.length > 0 && !pending;
+  const validSchedules = filledSchedules.every((schedule) =>
+    schedule.time === "any"
+      ? allowAny(schedule.date)
+      : schedule.hours.every((hour) => allowedHours(schedule.date).includes(hour)),
+  );
+  const durationFits = proposalFitsDuration(
+    filledSchedules.flatMap(preferredSlotsForSchedule),
+    businessHours,
+    duration,
+  );
+  const canSubmit =
+    priceNumber > 0 &&
+    duration > 0 &&
+    filledSchedules.length > 0 &&
+    validSchedules &&
+    durationFits &&
+    !pending;
 
   return (
     <main className="bg-gray-0 flex min-h-[var(--app-height)] flex-col [&_button:enabled]:cursor-pointer">
@@ -189,7 +236,7 @@ function QuoteResponseForm({
           image={quote.image}
           extension={quote.extension}
           removal={quote.removal}
-          dates={quote.dates.map(withoutWeekday)}
+          preferredSchedules={quote.preferredSchedules}
         />
 
         <label className="flex flex-col gap-2">
@@ -241,6 +288,8 @@ function QuoteResponseForm({
               key={schedule.date}
               schedule={schedule}
               designers={designers}
+              availableHours={allowedHours(schedule.date)}
+              allowAny={allowAny(schedule.date)}
               onChange={(values) =>
                 setSchedules((prev) =>
                   prev.map((item, i) => (i === index ? { ...item, ...values } : item)),
@@ -254,6 +303,11 @@ function QuoteResponseForm({
       </div>
 
       <div className="px-medium bg-gray-0 sticky bottom-0 mt-auto flex flex-wrap gap-3 pt-2 pb-[max(34px,env(safe-area-inset-bottom))]">
+        {duration > 0 && !durationFits && (
+          <p role="alert" className="typo-caption1-medium w-full text-center text-red-500">
+            각 예약 가능 시간은 예상 소요 시간 이상이어야 해요.
+          </p>
+        )}
         {error && (
           <p role="alert" className="typo-caption1-medium w-full text-center text-red-500">
             {error}
@@ -318,6 +372,7 @@ function QuoteSummary({
           customer={quote.customer}
           extension={quote.extension}
           removal={quote.removal}
+          preferredSchedules={quote.preferredSchedules}
         />
         {response && (
           <InfoSection title="견적 응답 정보">
@@ -330,7 +385,7 @@ function QuoteSummary({
                   <li key={schedule.date}>
                     {[
                       schedule.label,
-                      schedule.time === "any" ? "시간무관" : formatHours(schedule.hours),
+                      schedule.time === "any" ? "시간무관" : formatHours(schedule),
                       schedule.designerName,
                     ]
                       .filter(Boolean)

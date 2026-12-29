@@ -4,7 +4,11 @@
  */
 
 import { reservationTimestamp } from "@/components/matching/reservationPresentation";
-import type { EstimateRemovalItem } from "@/types/estimate";
+import {
+  preferredScheduleLabels,
+  preferredSlotsForSchedule,
+} from "@/components/quote/schedule/preferredSlots";
+import type { EstimatePreferredSlot, EstimateRemovalItem } from "@/types/estimate";
 import type {
   EstimateProposalRequest,
   OwnerReservationDetail,
@@ -13,6 +17,7 @@ import type {
   ShopEstimateDetail,
   ShopEstimateFilter,
   ShopEstimateListItem,
+  ShopEstimateProposalSchedule,
   ShopEstimateStatus,
   TimeSlot,
 } from "@/types/ownerMatching";
@@ -52,7 +57,7 @@ export type OwnerSchedule = {
   /** "11월 7일 (토)" */
   label: string;
   time: "any" | "custom";
-  /** 시간 지정: 고른 시간 칸 (이어진 구간) */
+  /** 시간 지정: 고른 시간 칸 */
   hours: number[];
   designerId: number | null;
   designerName?: string;
@@ -77,6 +82,9 @@ export type OwnerQuoteCard = {
 export type OwnerQuote = OwnerQuoteCard & {
   /** 고객 희망 날짜 ("YYYY-MM-DD") */
   dateValues: string[];
+  /** 날짜별 고객 희망 시간대 표시 */
+  preferredSchedules: string[];
+  preferredSlots: EstimatePreferredSlot[];
   extension: string;
   removal: string;
   note: string;
@@ -189,11 +197,11 @@ export function formatDuration(minutes: number) {
   return rest ? `${hours}시간 ${rest}분` : `${hours}시간`;
 }
 
-/** 선택한 시간 칸 [12, 13, 14] → "12:00~15:00" */
-export function formatHours(hours: number[]) {
-  if (!hours.length) return "";
-  const pad = (hour: number) => `${String(hour).padStart(2, "0")}:00`;
-  return `${pad(Math.min(...hours))}~${pad(Math.max(...hours) + 1)}`;
+/** 선택한 시간 칸을 연속 구간별로 표시한다. */
+export function formatHours(schedule: OwnerSchedule) {
+  return preferredSlotsForSchedule(schedule)
+    .flatMap((slot) => (slot.timeType === "RANGE" ? [`${slot.startTime}~${slot.endTime}`] : []))
+    .join(", ");
 }
 
 const REMOVAL_LABEL: Record<RemovalType, string> = {
@@ -223,6 +231,29 @@ function slotHours(slot: TimeSlot) {
   return Array.from({ length: Math.max(0, end - start) }, (_, i) => start + i);
 }
 
+/** 같은 날짜는 디자이너 한 명과 여러 시간 구간을 함께 표시한다. */
+function proposalSchedulesByDate(schedules: ShopEstimateProposalSchedule[]): OwnerSchedule[] {
+  const byDate = new Map<string, OwnerSchedule>();
+  for (const schedule of schedules) {
+    const existing = byDate.get(schedule.date);
+    if (existing) {
+      existing.hours = [...new Set([...existing.hours, ...slotHours(schedule)])].sort(
+        (a, b) => a - b,
+      );
+      continue;
+    }
+    byDate.set(schedule.date, {
+      date: schedule.date,
+      label: dayLabel(schedule.date),
+      time: schedule.timeType === "RANGE" ? "custom" : "any",
+      hours: slotHours(schedule),
+      designerId: schedule.designerId,
+      designerName: schedule.designerName ?? undefined,
+    });
+  }
+  return [...byDate.values()].sort((a, b) => a.date.localeCompare(b.date));
+}
+
 /* ───────────── API → 화면 ───────────── */
 
 export function toQuoteCard(item: ShopEstimateListItem): OwnerQuoteCard {
@@ -237,7 +268,8 @@ export function toQuoteCard(item: ShopEstimateListItem): OwnerQuoteCard {
 }
 
 export function toQuote(detail: ShopEstimateDetail): OwnerQuote {
-  const dateValues = [...new Set((detail.preferredSlots ?? []).map(({ date }) => date))];
+  const preferredSlots = detail.preferredSlots ?? [];
+  const dateValues = [...new Set(preferredSlots.map(({ date }) => date))].sort();
   const { proposal } = detail;
 
   return {
@@ -247,6 +279,8 @@ export function toQuote(detail: ShopEstimateDetail): OwnerQuote {
     image: detail.imageUrl,
     dates: dateValues.map(dayLabel),
     dateValues,
+    preferredSchedules: preferredScheduleLabels(preferredSlots),
+    preferredSlots,
     requestedAgo: timeAgo(detail.requestedAt),
     extension: extensionLabel(detail.extensionRequired, detail.extensionCount),
     removal: removalLabel(detail.removalType, detail.removalItems),
@@ -255,36 +289,22 @@ export function toQuote(detail: ShopEstimateDetail): OwnerQuote {
       ? {
           price: proposal.price,
           duration: proposal.durationMinutes,
-          schedules: proposal.schedules.map((schedule) => ({
-            date: schedule.date,
-            label: dayLabel(schedule.date),
-            time: schedule.timeType === "RANGE" ? "custom" : "any",
-            hours: slotHours(schedule),
-            designerId: schedule.designerId,
-            designerName: schedule.designerName ?? undefined,
-          })),
+          schedules: proposalSchedulesByDate(proposal.schedules),
         }
       : undefined,
   };
 }
 
-/** 화면 입력 → 견적 전달 요청 (시간 지정은 고른 칸의 처음 ~ 끝+1시간) */
+/** 화면 입력 → 견적 전달 요청 (연속된 시간만 구간으로 묶는다.) */
 export function toProposalRequest(response: OwnerQuoteResponse): EstimateProposalRequest {
-  const time = (hour: number) => `${String(hour).padStart(2, "0")}:00`;
-
   return {
     price: response.price,
     durationMinutes: response.duration,
-    schedules: response.schedules.map(({ date, time: type, hours, designerId }) =>
-      type === "any"
-        ? { date, designerId: designerId!, timeType: "ANY" }
-        : {
-            date,
-            designerId: designerId!,
-            timeType: "RANGE",
-            startTime: time(Math.min(...hours)),
-            endTime: time(Math.max(...hours) + 1),
-          },
+    schedules: response.schedules.flatMap((schedule) =>
+      preferredSlotsForSchedule(schedule).map((slot) => ({
+        ...slot,
+        designerId: schedule.designerId!,
+      })),
     ),
   };
 }
