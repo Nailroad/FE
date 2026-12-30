@@ -143,7 +143,7 @@ function PhotoItem({ photo, label, sortable, onRemove, readOnly }: PhotoItemProp
       style={{ transform: CSS.Transform.toString(transform), transition }}
       {...attributes}
       {...listeners}
-      className={`rounded-medium relative aspect-square overflow-hidden select-none ${
+      className={`rounded-medium relative aspect-square overflow-hidden select-none [-webkit-touch-callout:none] ${
         sortable ? "cursor-grab" : ""
       } ${isDragging ? "z-10 opacity-80" : ""}`}
     >

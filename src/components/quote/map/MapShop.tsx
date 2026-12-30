@@ -67,10 +67,12 @@ export default function MapShop({
             mask={`url(#${maskId})`}
           />
         </svg>
-        <span className="typo-body2-semibold absolute inset-x-0 top-0 flex h-[30px] items-center justify-center text-gray-900">
+        <span
+          className={`typo-body2-semibold absolute inset-x-0 top-0 flex h-[30px] items-center justify-center ${selected ? "text-white" : "text-gray-900"}`}
+        >
           {rating !== undefined ? (
             <>
-              <StarFillIcon className="text-[#ed5564]" />
+              <StarFillIcon className={selected ? "text-white" : "text-[#ed5564]"} />
               {rating == null ? "-" : rating.toFixed(1)}
             </>
           ) : distanceKm !== undefined ? (

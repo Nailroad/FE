@@ -8,7 +8,7 @@ import CalendarIcon from "@/components/icons/CalendarIcon";
 import ClockIcon from "@/components/icons/ClockIcon";
 import CopyIcon from "@/components/icons/CopyIcon";
 import DepositMoneyIcon from "@/components/icons/DepositMoneyIcon";
-import LocationIcon from "@/components/icons/LocationIcon";
+import PinIcon from "@/components/icons/PinIcon";
 import type { ReservationDeposit } from "@/types/reservation";
 
 import { displayReservationTime, reservationTimestamp } from "./reservationPresentation";
@@ -62,7 +62,7 @@ export function MatchingCardContent({
         <div className="typo-caption1-medium flex flex-col gap-1 text-gray-600">
           {location && (
             <p className="flex items-center gap-1">
-              <LocationIcon size={14} className="shrink-0" />
+              <PinIcon size={14} className="shrink-0" />
               {location}
             </p>
           )}
