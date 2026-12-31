@@ -143,7 +143,7 @@ export default function MultiMapScreen() {
         Math.abs(position.lat - lastCenter.current.lat) > 0.000001 ||
         Math.abs(position.lng - lastCenter.current.lng) > 0.000001
       ) {
-        setSelectedIds([]);
+        // 선택은 유지 (새 반경 안에 남은 샵만 선택 수에 들어감)
         setFocusedId(undefined);
       }
       lastCenter.current = position;
