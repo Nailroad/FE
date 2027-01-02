@@ -21,8 +21,13 @@ export default function DesignDetailContainer({ designId }: DesignDetailContaine
   const [toastDesignId, setToastDesignId] = useState<number | null>(null);
   const toastTimeout = useRef<number | undefined>(undefined);
 
+  // 화면을 나가면 토스트도 끔 (Next가 화면을 숨겨 두면 타이머만 취소되고 상태가 남아,
+  // 다시 들어왔을 때 토스트가 또 뜨던 문제)
   useEffect(() => {
-    return () => window.clearTimeout(toastTimeout.current);
+    return () => {
+      window.clearTimeout(toastTimeout.current);
+      setToastDesignId(null);
+    };
   }, []);
 
   function handleBookmarkClick() {

@@ -9,6 +9,7 @@ import DesignFilter, { EMPTY_FILTERS, type FilterValues } from "@/components/des
 import DesignMasonry from "@/components/design/DesignMasonry";
 import DesignTotalNumber from "@/components/design/DesignTotalNumber";
 import { getFilterOptions } from "@/components/design/filter/filterOptions";
+import { BOOKMARK_TOAST_DURATION_MS } from "@/components/design-detail/DesignDetailScreen";
 import HeartIcon from "@/components/icons/HeartIcon";
 import { useDesignFilters } from "@/hooks/useDesignFilters";
 import { useDesignLike } from "@/hooks/useDesignLike";
@@ -60,6 +61,24 @@ export default function DesignScreen({ header }: DesignScreenProps) {
   } = useDesigns(filters);
 
   const { changeLike, pending, error } = useDesignLike();
+
+  // 목록에서 하트로 찜해도 상세처럼 토스트 (key를 바꿔 연속으로 눌러도 애니메이션 처음부터)
+  const [toastKey, setToastKey] = useState<number | null>(null);
+  const toastTimeout = useRef<number | undefined>(undefined);
+  // 화면을 나가면 토스트도 끔 (숨겨진 화면에 상태가 남아 다시 들어왔을 때 또 뜨지 않게)
+  useEffect(() => {
+    return () => {
+      window.clearTimeout(toastTimeout.current);
+      setToastKey(null);
+    };
+  }, []);
+  const handleBookmarkChange = (designId: number, liked: boolean) =>
+    changeLike(designId, liked, () => {
+      window.clearTimeout(toastTimeout.current);
+      if (!liked) return setToastKey(null);
+      setToastKey(Date.now());
+      toastTimeout.current = window.setTimeout(() => setToastKey(null), BOOKMARK_TOAST_DURATION_MS);
+    });
 
   // API의 원본 이미지 크기를 바로 사용
   const designs = useMemo<Design[]>(
@@ -135,7 +154,21 @@ export default function DesignScreen({ header }: DesignScreenProps) {
           조건에 맞는 디자인이 없어요
         </p>
       ) : (
-        <DesignMasonry designs={designs} onBookmarkChange={changeLike} bookmarkDisabled={pending} />
+        <DesignMasonry
+          designs={designs}
+          onBookmarkChange={handleBookmarkChange}
+          bookmarkDisabled={pending}
+        />
+      )}
+      {toastKey !== null && (
+        <p
+          key={toastKey}
+          role="status"
+          className="rounded-medium typo-body2-medium pointer-events-none fixed bottom-[calc(76px+max(34px,env(safe-area-inset-bottom))+8px)] left-1/2 z-50 flex h-10 -translate-x-1/2 items-center bg-gray-800 px-4 whitespace-nowrap text-white motion-safe:animate-[toast-fade-out_ease-out_forwards]"
+          style={{ animationDuration: `${BOOKMARK_TOAST_DURATION_MS}ms` }}
+        >
+          찜에 추가되었습니다.
+        </p>
       )}
       {error && (
         <p role="alert" className="px-medium typo-body2-medium text-center text-gray-600">

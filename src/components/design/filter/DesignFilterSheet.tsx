@@ -71,7 +71,11 @@ export default function DesignFilterSheet({
           <hr className="border-gray-300" />
         </div>
 
-        <div className="gap-large flex min-h-0 flex-1 flex-col self-stretch overflow-y-auto pb-4">
+        {/* key: 탭을 바꾸면 목록을 새로 그려 맨 위부터 보이게 (이전 탭 스크롤 위치가 남지 않게) */}
+        <div
+          key={tab}
+          className="gap-large flex min-h-0 flex-1 flex-col self-stretch overflow-y-auto pb-4"
+        >
           <h2 className="typo-body1-semibold text-center text-gray-900">{tabLabel}</h2>
           {filterQuery.isPending ? (
             <ContentNotice loading message="필터를 불러오고 있어요." />
