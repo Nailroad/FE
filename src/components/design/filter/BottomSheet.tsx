@@ -36,15 +36,29 @@ export default function BottomSheet({
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === "Escape") onClose();
     };
-    const prevOverflow = document.body.style.overflow;
-
-    document.body.style.overflow = "hidden";
     window.addEventListener("keydown", handleKeyDown);
-    return () => {
-      document.body.style.overflow = prevOverflow;
-      window.removeEventListener("keydown", handleKeyDown);
-    };
+    return () => window.removeEventListener("keydown", handleKeyDown);
   }, [open, onClose]);
+
+  // 뒤 화면 스크롤 막기: 실제로 스크롤되는 건 html이라 body overflow만으로는 안 막힘 (iOS 포함)
+  // → body를 지금 위치에 고정했다가 닫을 때 원래 위치로 복원
+  useEffect(() => {
+    if (!open) return;
+
+    const { body } = document;
+    const scrollY = window.scrollY;
+    const prev = { position: body.style.position, top: body.style.top, width: body.style.width };
+
+    body.style.position = "fixed";
+    body.style.top = `-${scrollY}px`;
+    body.style.width = "100%";
+    return () => {
+      body.style.position = prev.position;
+      body.style.top = prev.top;
+      body.style.width = prev.width;
+      window.scrollTo(0, scrollY);
+    };
+  }, [open]);
 
   return (
     <div

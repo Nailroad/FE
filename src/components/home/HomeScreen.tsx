@@ -10,7 +10,6 @@ import NotificationLink from "@/components/common/NotificationLink";
 import { Skeleton, SkeletonGroup } from "@/components/common/Skeleton";
 import CustomNailEmptyState from "@/components/custom-nail/CustomNailEmptyState";
 import HomeEventBanners from "@/components/home/HomeEventBanners";
-import SettingIcon from "@/components/icons/SettingIcon";
 import { useDesignRecommendations } from "@/hooks/useDesignRecommendations";
 import { useMagazines } from "@/hooks/useMagazines";
 
@@ -69,17 +68,11 @@ export default function HomeScreen({ notificationHref = "/notifications" }: Home
         }
         right={
           <div className="flex shrink-0 items-center gap-2">
+            {/* 설정은 마이페이지와 겹쳐서 뺌 (UT 의견) */}
             <NotificationLink
               href={notificationHref}
               className="flex size-6 items-center justify-center text-gray-900"
             />
-            <Link
-              href="/settings?from=home"
-              aria-label="설정"
-              className="flex size-6 items-center justify-center text-gray-900"
-            >
-              <SettingIcon />
-            </Link>
           </div>
         }
       />
